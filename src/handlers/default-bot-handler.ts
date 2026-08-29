@@ -3,7 +3,7 @@ import { GameHandler, HandlerData } from '../game-handler.js';
 import { SelectActiveCardResponseMessage, SetupCompleteResponseMessage, EvolveResponseMessage, AttackResponseMessage, PlayCardResponseMessage, EndTurnResponseMessage, AttachEnergyResponseMessage, SelectTargetResponseMessage, SelectEnergyResponseMessage, SelectCardResponseMessage, SelectChoiceResponseMessage } from '../messages/response/index.js';
 import { ResponseMessage } from '../messages/response-message.js';
 import { CardRepository } from '../repository/card-repository.js';
-import { getCurrentTemplateId, getCurrentInstanceId } from '../utils/field-card-utils.js';
+import { getCurrentTemplateId } from '../utils/field-card-utils.js';
 import { isPendingEnergySelection, isPendingCardSelection, isPendingChoiceSelection, isPendingFieldSelection } from '../effects/pending-selection-types.js';
 import { ActionValidator } from '../effects/action-validator.js';
 
@@ -29,36 +29,11 @@ export class DefaultBotHandler extends GameHandler {
             }
         }
 
-        // 2. Attack if ready
+        // 2. Attack if ready (canUseAttack also rules out asleep/paralyzed active creatures)
         const activeCard = handlerData.field.creatures[currentPlayer]?.[0];
-        if (activeCard && handlerData.energy) {
-            const creatureData = this.cardRepository.getCreature(getCurrentTemplateId(activeCard));
-            const attack = creatureData?.attacks[0];
-            if (attack) {
-                const instanceId = getCurrentInstanceId(activeCard);
-                const attachedEnergy = handlerData.energy.attachedEnergyByInstance?.[instanceId] ?? {};
-                const totalEnergy = Object.values(attachedEnergy).reduce((sum: number, count: unknown) => sum + (typeof count === 'number' ? count : 0), 0);
-                let canAttack = true;
-                for (const requirement of attack.energyRequirements) {
-                    if (requirement.type === 'any' || requirement.type === 'colorless') {
-                        if (totalEnergy < requirement.amount) {
-                            canAttack = false;
-                            break;
-                        }
-                    } else {
-                        const typeCount = typeof attachedEnergy[requirement.type as keyof typeof attachedEnergy] === 'number'
-                            ? attachedEnergy[requirement.type as keyof typeof attachedEnergy] as number : 0;
-                        if (typeCount < requirement.amount) {
-                            canAttack = false;
-                            break;
-                        }
-                    }
-                }
-                if (canAttack) {
-                    responsesQueue.push(new AttackResponseMessage(0));
-                    return;
-                }
-            }
+        if (activeCard && handlerData.energy && ActionValidator.canUseAttack(handlerData, this.cardRepository, currentPlayer, 0)) {
+            responsesQueue.push(new AttackResponseMessage(0));
+            return;
         }
 
         // 3. Bench basic creatures (validated)
