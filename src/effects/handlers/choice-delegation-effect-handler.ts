@@ -6,6 +6,7 @@ import { HandlerData } from '../../game-handler.js';
 import { CardRepository } from '../../repository/card-repository.js';
 import { EffectApplier } from '../effect-applier.js';
 import { EffectQueueProcessor } from '../effect-queue-processor.js';
+import { ChoiceDelegationMessage } from '../../messages/status/choice-delegation-message.js';
 
 /**
  * Handler for choice delegation effects.
@@ -49,10 +50,7 @@ export class ChoiceDelegationEffectHandler extends AbstractEffectHandler<ChoiceD
             return;
         }
 
-        controllers.players.messageAll({
-            type: 'status',
-            components: [ `${context.effectName} chose ${selectedOption.name}!` ],
-        });
+        controllers.players.messageAll(new ChoiceDelegationMessage([ `${context.effectName} chose ${selectedOption.name}!` ]));
 
         if (selectedOption.effects.length > 0) {
             controllers.effects.pushPendingEffect(selectedOption.effects, context);

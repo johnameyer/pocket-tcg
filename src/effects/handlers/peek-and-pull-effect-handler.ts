@@ -4,6 +4,8 @@ import { EffectContext } from '../effect-context.js';
 import { AbstractEffectHandler, ResolutionRequirement } from '../interfaces/effect-handler-interface.js';
 import { CardCriteriaFilter } from '../filters/card-criteria-filter.js';
 import { HandlerData } from '../../game-handler.js';
+import { PeekAndPullMessage } from '../../messages/status/peek-and-pull-message.js';
+import { ShuffleMessage } from '../../messages/status/shuffle-message.js';
 
 export class PeekAndPullEffectHandler extends AbstractEffectHandler<PeekAndPullEffect> {
     getResolutionRequirements(_effect: PeekAndPullEffect): ResolutionRequirement[] {
@@ -23,10 +25,7 @@ export class PeekAndPullEffectHandler extends AbstractEffectHandler<PeekAndPullE
         const matching = CardCriteriaFilter.filter(topCards, effect.criteria, cardRepository);
 
         if (matching.length === 0) {
-            controllers.players.messageAll({
-                type: 'status',
-                components: [ `${context.effectName} found no matching cards in the top ${effect.n}!` ],
-            });
+            controllers.players.messageAll(new PeekAndPullMessage([ `${context.effectName} found no matching cards in the top ${effect.n}!` ]));
         } else {
             for (const card of matching) {
                 const idx = deck.findIndex(c => c.instanceId === card.instanceId);
@@ -35,17 +34,11 @@ export class PeekAndPullEffectHandler extends AbstractEffectHandler<PeekAndPullE
                     controllers.hand.getHand(playerId).push(card);
                 }
             }
-            controllers.players.messageAll({
-                type: 'status',
-                components: [ `${context.effectName} put ${matching.length} card${matching.length !== 1 ? 's' : ''} into hand!` ],
-            });
+            controllers.players.messageAll(new PeekAndPullMessage([ `${context.effectName} put ${matching.length} card${matching.length !== 1 ? 's' : ''} into hand!` ]));
         }
 
         controllers.deck.shuffle(playerId);
-        controllers.players.messageAll({
-            type: 'status',
-            components: [ `${context.effectName} shuffles the deck!` ],
-        });
+        controllers.players.messageAll(new ShuffleMessage([ `${context.effectName} shuffles the deck!` ]));
     }
 }
 

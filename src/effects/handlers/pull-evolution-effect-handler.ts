@@ -9,6 +9,8 @@ import { FieldTargetResolver } from '../target-resolvers/field-target-resolver.j
 import { CardCriteriaFilter } from '../filters/card-criteria-filter.js';
 import { CreatureCardCriteria } from '../../repository/criteria/card-criteria.js';
 import { GameCard } from '../../controllers/card-types.js';
+import { PullEvolutionMessage } from '../../messages/status/pull-evolution-message.js';
+import { EvolutionMessage } from '../../messages/status/evolution-message.js';
 
 /**
  * Handler for pull evolution effects that pull an evolution from deck and immediately evolve the target.
@@ -60,10 +62,7 @@ export class PullEvolutionEffectHandler extends AbstractEffectHandler<PullEvolut
             );
 
             if (evolutionIndex === -1) {
-                controllers.players.messageAll({
-                    type: 'status',
-                    components: [ `${context.effectName} found no valid evolution in deck for ${targetData.name}!` ],
-                });
+                controllers.players.messageAll(new PullEvolutionMessage([ `${context.effectName} found no valid evolution in deck for ${targetData.name}!` ]));
                 continue;
             }
 
@@ -78,10 +77,7 @@ export class PullEvolutionEffectHandler extends AbstractEffectHandler<PullEvolut
             }
 
             const evolutionData = controllers.cardRepository.getCreature(evolutionCard.templateId);
-            controllers.players.messageAll({
-                type: 'status',
-                components: [ `${context.effectName} evolved ${targetData.name} into ${evolutionData.name}!` ],
-            });
+            controllers.players.messageAll(new EvolutionMessage(targetData.name, evolutionData.name, `Player ${playerId + 1}`, evolutionCard.templateId));
         }
     }
 

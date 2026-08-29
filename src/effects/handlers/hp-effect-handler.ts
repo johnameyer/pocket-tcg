@@ -6,6 +6,7 @@ import { AbstractEffectHandler, ResolutionRequirement } from '../interfaces/effe
 import { getEffectValue, getCreatureFromTarget } from '../effect-utils.js';
 import { CardRepository } from '../../repository/card-repository.js';
 import { HealResultMessage } from '../../messages/status/heal-result-message.js';
+import { HpEffectMessage } from '../../messages/status/hp-effect-message.js';
 import { FieldCard } from '../../controllers/field-controller.js';
 import { HandlerData } from '../../game-handler.js';
 import { FieldTargetResolver } from '../target-resolvers/field-target-resolver.js';
@@ -72,10 +73,7 @@ export class HpEffectHandler extends AbstractEffectHandler<HpEffect> {
         for (const { playerId, fieldIndex, hitCount } of aggregated.values()) {
             // For healing effects, we can only target our own creature
             if (effect.operation === 'heal' && playerId !== context.sourcePlayer) {
-                controllers.players.messageAll({
-                    type: 'status',
-                    components: [ `${context.effectName} cannot heal opponent's creature!` ],
-                });
+                controllers.players.messageAll(new HpEffectMessage([ `${context.effectName} cannot heal opponent's creature!` ]));
                 continue;
             }
             
@@ -83,10 +81,7 @@ export class HpEffectHandler extends AbstractEffectHandler<HpEffect> {
             const targetCreature = getCreatureFromTarget(controllers, playerId, fieldIndex);
             
             if (!targetCreature) {
-                controllers.players.messageAll({
-                    type: 'status',
-                    components: [ `${context.effectName} target creature not found!` ],
-                });
+                controllers.players.messageAll(new HpEffectMessage([ `${context.effectName} target creature not found!` ]));
                 continue;
             }
         
@@ -241,10 +236,7 @@ export class HpEffectHandler extends AbstractEffectHandler<HpEffect> {
             const creatureData = controllers.cardRepository.getCreature(creature.templateId);
             const creatureName = customName || creatureData.name;
             
-            controllers.players.messageAll({
-                type: 'status',
-                components: [ `${context.effectName} deals ${damageDealt} damage${customName ? ' to ' + customName : ''}!` ],
-            });
+            controllers.players.messageAll(new HpEffectMessage([ `${context.effectName} deals ${damageDealt} damage${customName ? ' to ' + customName : ''}!` ]));
             
             /*
              * Trigger when-damaged effects by calling TriggerProcessor

@@ -4,6 +4,7 @@ import { EffectContext } from '../effect-context.js';
 import { AbstractEffectHandler, ResolutionRequirement } from '../interfaces/effect-handler-interface.js';
 import { getEffectValue } from '../effect-utils.js';
 import { HandlerData } from '../../game-handler.js';
+import { DrawMessage } from '../../messages/status/draw-message.js';
 
 /**
  * Handler for draw effects that allow players to draw cards.
@@ -88,10 +89,7 @@ export class DrawEffectHandler extends AbstractEffectHandler<DrawEffect> {
         
         // If the deck is empty, show a message and return
         if (deckSize === 0) {
-            controllers.players.messageAll({
-                type: 'status',
-                components: [ `${context.effectName} couldn't draw any cards because the deck is empty!` ],
-            });
+            controllers.players.messageAll(new DrawMessage([ `${context.effectName} couldn't draw any cards because the deck is empty!` ]));
             return;
         }
         
@@ -104,17 +102,11 @@ export class DrawEffectHandler extends AbstractEffectHandler<DrawEffect> {
         }
         
         // Send a message about the cards drawn
-        controllers.players.messageAll({
-            type: 'status',
-            components: [ `${context.effectName} drew ${actualAmount} card${actualAmount !== 1 ? 's' : ''}!` ],
-        });
+        controllers.players.messageAll(new DrawMessage([ `${context.effectName} drew ${actualAmount} card${actualAmount !== 1 ? 's' : ''}!` ]));
         
         // If we couldn't draw all the requested cards, show a message
         if (actualAmount < amount) {
-            controllers.players.messageAll({
-                type: 'status',
-                components: [ `${context.effectName} couldn't draw all ${amount} cards because the deck only had ${deckSize} cards!` ],
-            });
+            controllers.players.messageAll(new DrawMessage([ `${context.effectName} couldn't draw all ${amount} cards because the deck only had ${deckSize} cards!` ]));
         }
     }
 }

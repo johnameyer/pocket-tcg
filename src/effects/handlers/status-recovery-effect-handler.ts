@@ -9,6 +9,7 @@ import { HandlerData } from '../../game-handler.js';
 import { FieldTargetResolver } from '../target-resolvers/field-target-resolver.js';
 import { FieldCard } from '../../controllers/field-controller.js';
 import { StatusEffectType } from '../../controllers/status-effect-controller.js';
+import { StatusRecoveryMessage } from '../../messages/status/status-recovery-message.js';
 
 /**
  * Handler for status recovery effects that remove status conditions from creatures.
@@ -126,18 +127,12 @@ export class StatusRecoveryEffectHandler extends AbstractEffectHandler<StatusRec
                 }
                 
                 const conditionNames = effect.conditions.join(' and ');
-                controllers.players.messageAll({
-                    type: 'status',
-                    components: [ `${context.effectName} cures ${conditionNames} from ${creatureName}!` ],
-                });
+                controllers.players.messageAll(new StatusRecoveryMessage([ `${context.effectName} cures ${conditionNames} from ${creatureName}!` ]));
             } else {
                 // Remove all status conditions
                 controllers.statusEffects.clearAllStatusEffects(playerId);
                 
-                controllers.players.messageAll({
-                    type: 'status',
-                    components: [ `${context.effectName} cures all status conditions from ${creatureName}!` ],
-                });
+                controllers.players.messageAll(new StatusRecoveryMessage([ `${context.effectName} cures all status conditions from ${creatureName}!` ]));
             }
         }
     }

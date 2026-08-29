@@ -5,6 +5,7 @@ import { AbstractEffectHandler, ResolutionRequirement } from '../interfaces/effe
 import { CardRepository } from '../../repository/card-repository.js';
 import { HandlerData } from '../../game-handler.js';
 import { FieldTargetResolver } from '../target-resolvers/field-target-resolver.js';
+import { RemoveFieldCardMessage } from '../../messages/status/remove-field-card-message.js';
 
 /**
  * Handler for remove field card effects that remove field cards to deck, hand, or discard.
@@ -122,27 +123,18 @@ export class RemoveFieldCardEffectHandler extends AbstractEffectHandler<RemoveFi
                 for (const gameCard of gameCards) {
                     hand.push(gameCard);
                 }
-                controllers.players.messageAll({
-                    type: 'status',
-                    components: [ `${context.effectName} returned ${creatureData.name} to hand!` ],
-                });
+                controllers.players.messageAll(new RemoveFieldCardMessage([ `${context.effectName} returned ${creatureData.name} to hand!` ]));
             } else if (effect.destination === 'deck') {
                 // Shuffle each card into the owner's deck
                 for (const gameCard of gameCards) {
                     controllers.deck.addCard(playerId, gameCard);
                 }
                 controllers.deck.shuffle(playerId);
-                controllers.players.messageAll({
-                    type: 'status',
-                    components: [ `${context.effectName} shuffled ${creatureData.name} into the deck!` ],
-                });
+                controllers.players.messageAll(new RemoveFieldCardMessage([ `${context.effectName} shuffled ${creatureData.name} into the deck!` ]));
             } else {
                 // destination === 'discard'
                 controllers.discard.discardFieldCard(playerId, instancedCard);
-                controllers.players.messageAll({
-                    type: 'status',
-                    components: [ `${context.effectName} discarded ${creatureData.name}!` ],
-                });
+                controllers.players.messageAll(new RemoveFieldCardMessage([ `${context.effectName} discarded ${creatureData.name}!` ]));
             }
         }
     }

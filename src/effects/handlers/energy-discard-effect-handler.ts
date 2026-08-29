@@ -6,6 +6,7 @@ import { HandlerData } from '../../game-handler.js';
 import { ResolvedMultiEnergyTarget } from '../target-resolvers/energy-target-resolver.js';
 import { EnergyTarget } from '../../repository/targets/energy-target.js';
 import { AttachableEnergyType } from '../../repository/energy-types.js';
+import { EnergyDiscardMessage } from '../../messages/status/energy-discard-message.js';
 
 /**
  * Handler for energy discard effects that discard energy from creatures.
@@ -63,10 +64,7 @@ export class EnergyDiscardEffectHandler extends AbstractEffectHandler<EnergyDisc
         }
 
         if (totalDiscarded === 0) {
-            controllers.players.messageAll({
-                type: 'status',
-                components: [ `${context.effectName} could not discard any energy` ],
-            });
+            controllers.players.messageAll(new EnergyDiscardMessage([ `${context.effectName} could not discard any energy` ]));
         }
     }
 
@@ -79,10 +77,7 @@ export class EnergyDiscardEffectHandler extends AbstractEffectHandler<EnergyDisc
     ): number {
         const sourceInstanceId = controllers.field.getFieldInstanceId(playerId, fieldIndex);
         if (!sourceInstanceId) {
-            controllers.players.messageAll({
-                type: 'status',
-                components: [ `${effectName} source creature not found!` ],
-            });
+            controllers.players.messageAll(new EnergyDiscardMessage([ `${effectName} source creature not found!` ]));
             return 0;
         }
         
@@ -103,10 +98,7 @@ export class EnergyDiscardEffectHandler extends AbstractEffectHandler<EnergyDisc
         }
         
         if (discardedCount > 0) {
-            controllers.players.messageAll({
-                type: 'status',
-                components: [ `${effectName} discarded ${discardedCount} energy!` ],
-            });
+            controllers.players.messageAll(new EnergyDiscardMessage([ `${effectName} discarded ${discardedCount} energy!` ]));
         }
         return discardedCount;
     }

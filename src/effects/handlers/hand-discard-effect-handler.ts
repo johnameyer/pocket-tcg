@@ -7,6 +7,7 @@ import { GameCard } from '../../controllers/card-types.js';
 import { HandlerData } from '../../game-handler.js';
 import { CardCriteriaFilter } from '../filters/card-criteria-filter.js';
 import { CardRepository } from '../../repository/card-repository.js';
+import { HandDiscardMessage } from '../../messages/status/hand-discard-message.js';
 
 /**
  * Handler for hand discard effects that discard cards from a player's hand.
@@ -52,10 +53,7 @@ export class HandDiscardEffectHandler extends AbstractEffectHandler<HandDiscardE
             const actualDiscardAmount = Math.min(discardAmount, eligibleCards.length);
 
             if (eligibleCards.length === 0) {
-                controllers.players.messageAll({
-                    type: 'status',
-                    components: [ `${context.effectName} has no cards to discard!` ],
-                });
+                controllers.players.messageAll(new HandDiscardMessage([ `${context.effectName} has no cards to discard!` ]));
                 return;
             }
 
@@ -113,10 +111,7 @@ export class HandDiscardEffectHandler extends AbstractEffectHandler<HandDiscardE
         const hand = controllers.hand.getHand(playerId);
 
         if (hand.length === 0) {
-            controllers.players.messageAll({
-                type: 'status',
-                components: [ `${context.effectName} has no cards to discard for player ${playerId}!` ],
-            });
+            controllers.players.messageAll(new HandDiscardMessage([ `${context.effectName} has no cards to discard for player ${playerId}!` ]));
             return;
         }
 
@@ -149,16 +144,10 @@ export class HandDiscardEffectHandler extends AbstractEffectHandler<HandDiscardE
                 controllers.deck.addCard(playerId, card);
             }
             controllers.deck.shuffle(playerId);
-            controllers.players.messageAll({
-                type: 'status',
-                components: [ `${context.effectName} shuffles ${count} card${count !== 1 ? 's' : ''} from hand into the deck!` ],
-            });
+            controllers.players.messageAll(new HandDiscardMessage([ `${context.effectName} shuffles ${count} card${count !== 1 ? 's' : ''} from hand into the deck!` ]));
         } else {
             controllers.hand.removeCards(playerId, cardsToDiscard);
-            controllers.players.messageAll({
-                type: 'status',
-                components: [ `${context.effectName} discards ${count} card${count !== 1 ? 's' : ''}!` ],
-            });
+            controllers.players.messageAll(new HandDiscardMessage([ `${context.effectName} discards ${count} card${count !== 1 ? 's' : ''}!` ]));
         }
     }
 }

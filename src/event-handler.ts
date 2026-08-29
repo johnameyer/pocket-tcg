@@ -3,7 +3,7 @@ import { EventHandler, buildEventHandler } from '@cards-ts/core';
 import { Controllers } from './controllers/controllers.js';
 import { ResponseMessage } from './messages/response-message.js';
 import { SelectActiveCardResponseMessage, SetupCompleteResponseMessage, EvolveResponseMessage, AttackResponseMessage, PlayCardResponseMessage, EndTurnResponseMessage, AttachEnergyResponseMessage, UseAbilityResponseMessage, SelectTargetResponseMessage, RetreatResponseMessage, SelectEnergyResponseMessage, SelectCardResponseMessage, SelectChoiceResponseMessage } from './messages/response/index.js';
-import { AttackResultMessage, EvolutionMessage, CardPlayedMessage } from './messages/status/index.js';
+import { AttackResultMessage, EvolutionMessage, CardPlayedMessage, SwitchMessage, ConfusionSelfDamageMessage, TurnEndedMessage, EnergyAttachedMessage } from './messages/status/index.js';
 import { GameCard } from './controllers/card-types.js';
 import { EffectApplier } from './effects/effect-applier.js';
 import { AttackEffectContext, AbilityEffectContext, CardPlayedEffectContext } from './effects/effect-context.js';
@@ -69,10 +69,7 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
             controllers.field.promoteToBattle(sourceHandler, message.benchIndex);
             
             const newActiveCard = controllers.field.getCardByPosition(sourceHandler, 0);
-            controllers.players.messageAll({
-                type: 'card-switch',
-                components: [ `Player ${sourceHandler + 1} sent out ${newActiveCard.name}!` ],
-            });
+            controllers.players.messageAll(new SwitchMessage([ `Player ${sourceHandler + 1} sent out ${newActiveCard.name}!` ]));
         },
     },
     'attack-response': {
@@ -130,10 +127,7 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                 if (confusionResult.selfDamage > 0) {
                     controllers.field.applyDamage(sourceHandler, confusionResult.selfDamage, 0);
                 }
-                controllers.players.messageAll({
-                    type: 'status',
-                    components: [ `${playerCard.templateId} is confused and hurt itself in its confusion!` ],
-                });
+                controllers.players.messageAll(new ConfusionSelfDamageMessage([ `${playerCard.templateId} is confused and hurt itself in its confusion!` ]));
                 controllers.turnState.setShouldEndTurn(true);
                 return;
             }
@@ -533,10 +527,7 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
              */
             controllers.effects.clearEndOfTurnEffects();
 
-            controllers.players.messageAll({
-                type: 'turn-ended',
-                components: [ `Player ${sourceHandler + 1} ended their turn.` ],
-            });
+            controllers.players.messageAll(new TurnEndedMessage([ `Player ${sourceHandler + 1} ended their turn.` ]));
             controllers.turnState.setShouldEndTurn(true);
         },
     },
@@ -803,10 +794,8 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
             const success = controllers.energy.attachEnergyToInstance(currentPlayer, fieldInstanceId, energyType);
             
             if (success) {
-                controllers.players.messageAll({
-                    type: 'energy-attached',
-                    components: [ `Player ${currentPlayer + 1} attached ${energyType} energy!` ],
-                });
+                const attachedCard = controllers.field.getCardByPosition(currentPlayer, message.fieldPosition);
+                controllers.players.messageAll(new EnergyAttachedMessage(energyType, attachedCard?.data.name ?? 'creature', currentPlayer + 1));
                 
                 // Process energy-attachment triggers for all field cards (all players),
                 // passing the trigger-target (the creature that just received energy).

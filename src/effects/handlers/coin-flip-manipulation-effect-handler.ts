@@ -2,6 +2,7 @@ import { Controllers } from '../../controllers/controllers.js';
 import { CoinFlipManipulationEffect } from '../../repository/effect-types.js';
 import { EffectContext } from '../effect-context.js';
 import { AbstractEffectHandler, ResolutionRequirement } from '../effect-handler.js';
+import { CoinFlipManipulationMessage } from '../../messages/status/coin-flip-manipulation-message.js';
 
 /**
  * Handler for coin flip manipulation effects that guarantee the next coin flip result.
@@ -41,10 +42,7 @@ export class CoinFlipManipulationEffectHandler extends AbstractEffectHandler<Coi
         }
         
         // Send a message about the coin flip manipulation
-        controllers.players.messageAll({
-            type: 'status',
-            components: [ `${context.effectName} guarantees the next coin flip will be ${effect.guaranteeNextHeads ? 'heads' : 'tails'}!` ],
-        });
+        controllers.players.messageAll(new CoinFlipManipulationMessage([ `${context.effectName} guarantees the next coin flip will be ${effect.guaranteeNextHeads ? 'heads' : 'tails'}!` ]));
     }
 }
 
