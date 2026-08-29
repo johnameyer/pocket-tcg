@@ -10,6 +10,7 @@ import { StatusEffectController } from './status-effect-controller.js';
 import { DiscardController } from './discard-controller.js';
 import { EffectController } from './effect-controller.js';
 import { TurnCounterController } from './turn-counter-controller.js';
+import { FieldTargetCriteriaFilter } from '../effects/filters/field-target-criteria-filter.js';
 
 export type FieldCard = {
     instanceId: string; // Unique instance ID for this specific card copy
@@ -329,29 +330,38 @@ export class FieldController extends GlobalController<FieldState, FieldDependenc
     private getEffectiveMaxHp(card: InstancedFieldCard, playerId: number): number {
         const templateId = getCurrentTemplateId(card);
         const { maxHp } = this.controllers.cardRepository.getCreature(templateId);
-        
-        // Get HP bonus passive effects that apply to this creature
+        const fieldCard = toFieldCard(card);
+
+        // getEffectiveMaxHp is only ever called for the active creature (fieldIndex 0) today -
+        // see isKnockedOut's caller above.
+        const fieldIndex = 0;
+
+        // Get HP bonus passive effects that apply to this creature. Routed through the same
+        // FieldTargetCriteriaFilter every other passive-effect consumer uses, so fieldCriteria
+        // (e.g. Leaf Cape's grass-type-only restriction) is honored, rather than the previous
+        // ad hoc player+position check which ignored it entirely.
         const hpBonusEffects = this.controllers.effects.getPassiveEffectsByType('hp-bonus');
-        
-        // Calculate total HP bonus from all passive effects
+
         let totalBonus = 0;
-        for (const passiveEffectWrapper of hpBonusEffects) {
-            const passiveEffect = passiveEffectWrapper.effect;
-            /*
-             * Check if the effect targets the active creature of this player
-             * For passive effects, 'self' should refer to the sourcePlayer (who owns the tool/ability)
-             */
-            const sourcPlayer = passiveEffectWrapper.sourcePlayer;
-            const targetPlayer = passiveEffect.target?.player === 'self' ? sourcPlayer : passiveEffect.target?.player;
-            
-            if (targetPlayer === playerId && (passiveEffect.target?.position === 'active' || !passiveEffect.target?.position)) {
-                // Extract constant value directly (HP bonuses are always constants)
-                if (passiveEffect.amount && passiveEffect.amount.type === 'constant') {
-                    totalBonus += passiveEffect.amount.value;
-                }
+        for (const passiveEffect of hpBonusEffects) {
+            if (!FieldTargetCriteriaFilter.matchesContextual(
+                passiveEffect.effect.target,
+                fieldCard,
+                fieldIndex,
+                playerId,
+                passiveEffect,
+                card.fieldInstanceId,
+                this.controllers.cardRepository.cardRepository,
+            )) {
+                continue;
+            }
+
+            // Extract constant value directly (HP bonuses are always constants)
+            if (passiveEffect.effect.amount && passiveEffect.effect.amount.type === 'constant') {
+                totalBonus += passiveEffect.effect.amount.value;
             }
         }
-        
+
         return maxHp + totalBonus;
     }
 

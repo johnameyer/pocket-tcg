@@ -115,6 +115,36 @@ describe('HP Bonus Effect', () => {
         expect(state.tools.attachedTools['low-hp-creature-0-0'].templateId).to.equal('hp-tool');
     });
 
+    it('should not apply HP bonus to a different creature occupying the tool holder\'s old position', () => {
+        /*
+         * Tool is attached to the BENCHED creature, not the active one - simulates the real
+         * traced bug (Giant Cape's holder retreats, a different creature becomes active) without
+         * needing to drive a full retreat/promotion sequence through the state machine.
+         *
+         * Damage is capped separately (FieldController.applyDamage reads the bonus straight off
+         * the tools controller by field instance id, which was never affected by this bug), so
+         * this asserts on the actual knockout decision (isKnockedOut / points awarded) rather
+         * than on damageTaken - 20 pre-damage + 60 attack damage lands exactly on
+         * basic-creature's own 80 HP, which must knock it out; the bug would have it survive by
+         * wrongly inheriting the benched tool holder's +30.
+         */
+        const { state, getExecutedCount } = runTestGame({
+            actions: [ new AttackResponseMessage(0) ],
+            customRepository: testRepository,
+            stateCustomizer: StateBuilder.combine(
+                StateBuilder.withCreatures(0, 'low-hp-creature'),
+                StateBuilder.withCreatures(1, 'basic-creature', [ 'low-hp-creature' ]),
+                StateBuilder.withTool('low-hp-creature-1-0', 'hp-tool'), // tool on the BENCH creature
+                StateBuilder.withEnergy('low-hp-creature-0', { grass: 1 }),
+                StateBuilder.withDamage('basic-creature-1', 20),
+            ),
+        });
+
+        expect(getExecutedCount()).to.equal(1, 'Should have executed attack');
+        expect(state.field.creatures[1][0].damageTaken).to.equal(80, 'Should have taken 80 total damage');
+        expect(state.points[0]).to.equal(1, 'Player 0 should have knocked out the active creature - it must not inherit the benched tool holder\'s HP bonus');
+    });
+
     it('should prevent tool attachment when Pokemon already has one', () => {
         const { state, getExecutedCount } = runTestGame({
             actions: [ new PlayCardResponseMessage('hp-tool', 'tool', 0, 0) ],
