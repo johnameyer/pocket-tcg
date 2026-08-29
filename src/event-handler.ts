@@ -3,7 +3,7 @@ import { EventHandler, buildEventHandler } from '@cards-ts/core';
 import { Controllers } from './controllers/controllers.js';
 import { ResponseMessage } from './messages/response-message.js';
 import { SelectActiveCardResponseMessage, SetupCompleteResponseMessage, EvolveResponseMessage, AttackResponseMessage, PlayCardResponseMessage, EndTurnResponseMessage, AttachEnergyResponseMessage, UseAbilityResponseMessage, SelectTargetResponseMessage, RetreatResponseMessage, SelectEnergyResponseMessage, SelectCardResponseMessage, SelectChoiceResponseMessage } from './messages/response/index.js';
-import { AttackResultMessage, EvolutionMessage, CreaturePlayedMessage, ItemPlayedMessage, SupporterPlayedMessage, ToolPlayedMessage, StadiumPlayedMessage } from './messages/status/index.js';
+import { AttackResultMessage, EvolutionMessage, CardPlayedMessage } from './messages/status/index.js';
 import { GameCard } from './controllers/card-types.js';
 import { EffectApplier } from './effects/effect-applier.js';
 import { AttackEffectContext, AbilityEffectContext, CardPlayedEffectContext } from './effects/effect-context.js';
@@ -343,11 +343,12 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
             if (message.cardType === 'creature') {
                 controllers.field.addToBench(sourceHandler, message.templateId, cardInstanceId);
                 const { name } = controllers.cardRepository.getCreature(message.templateId);
-                controllers.players.messageAll(new CreaturePlayedMessage(
+                controllers.players.messageAll(new CardPlayedMessage(
                     sourceHandler,
                     `Player ${sourceHandler + 1}`,
                     message.templateId,
                     name,
+                    'creature',
                 ));
                 
                 // Trigger on-play effects for the played creature
@@ -381,11 +382,12 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                 
                 // Apply supporter effects
                 const supporterData = controllers.cardRepository.getSupporter(message.templateId);
-                controllers.players.messageAll(new SupporterPlayedMessage(
+                controllers.players.messageAll(new CardPlayedMessage(
                     sourceHandler,
                     `Player ${sourceHandler + 1}`,
                     message.templateId,
                     supporterData.name,
+                    'supporter',
                 ));
                 const context: CardPlayedEffectContext = { type: 'card-played', sourcePlayer: sourceHandler, effectName: supporterData.name, cardType: 'supporter', sourceInstanceId: cardInstanceId };
 
@@ -407,11 +409,12 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
             } else if (message.cardType === 'item') {
                 // Apply item effects
                 const itemData = controllers.cardRepository.getItem(message.templateId);
-                controllers.players.messageAll(new ItemPlayedMessage(
+                controllers.players.messageAll(new CardPlayedMessage(
                     sourceHandler,
                     `Player ${sourceHandler + 1}`,
                     message.templateId,
                     itemData.name,
+                    'item',
                 ));
                 const context: CardPlayedEffectContext = { type: 'card-played', sourcePlayer: sourceHandler, effectName: itemData.name, cardType: 'item' };
 
@@ -443,11 +446,12 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                     controllers.tools.attachTool(rawTargetCard.fieldInstanceId, message.templateId, toolInstanceId);
                     
                     const targetCard = controllers.field.getCards(targetPlayerId)[targetFieldIndex];
-                    controllers.players.messageAll(new ToolPlayedMessage(
+                    controllers.players.messageAll(new CardPlayedMessage(
                         sourceHandler,
                         `Player ${sourceHandler + 1}`,
                         message.templateId,
                         toolData.name,
+                        'tool',
                         targetPlayerId,
                         targetFieldIndex,
                         targetCard.templateId,
@@ -477,11 +481,12 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                 // Play the new stadium (this will automatically discard the old one if present)
                 controllers.stadium.playStadium(message.templateId, cardInstanceId!, sourceHandler, stadiumData.name);
                 
-                controllers.players.messageAll(new StadiumPlayedMessage(
+                controllers.players.messageAll(new CardPlayedMessage(
                     sourceHandler,
                     `Player ${sourceHandler + 1}`,
                     message.templateId,
                     stadiumData.name,
+                    'stadium',
                 ));
                 
                 // Apply passive stadium effects at play time (triggered effects fire via use-stadium-response)
