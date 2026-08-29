@@ -676,10 +676,12 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
             
             // Get the current turn number (default to 0 if not available)
             const turnNumber = controllers.turnCounter.getTurnNumber();
-            
+
+            let fromName = 'Previous Form';
             if (message.position === 0) {
                 const targetCard = controllers.field.getCardByPosition(sourceHandler, 0);
                 if (targetCard) {
+                    fromName = targetCard.data.name;
                     // Mark evolution using the original instance ID (not the current form)
                     const rawCard = controllers.field.state.creatures[sourceHandler]?.[0];
                     const originalInstanceId = rawCard?.evolutionStack?.[0]?.instanceId ?? targetCard.instanceId;
@@ -712,6 +714,7 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                 const benchedCards = controllers.field.getCards(sourceHandler).slice(1);
                 const targetCard = benchedCards[message.position - 1];
                 if (targetCard) {
+                    fromName = targetCard.data.name;
                     // Mark evolution using the original instance ID (not the current form)
                     const rawCard = controllers.field.state.creatures[sourceHandler]?.[message.position];
                     const originalInstanceId = rawCard?.evolutionStack?.[0]?.instanceId ?? targetCard.instanceId;
@@ -744,9 +747,10 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
             
             const { name } = controllers.cardRepository.getCreature(message.evolutionTemplateId);
             controllers.players.messageAll(new EvolutionMessage(
-                'Previous Form',
+                fromName,
                 name,
                 `Player ${sourceHandler + 1}`,
+                message.evolutionTemplateId,
             ));
         },
     },
