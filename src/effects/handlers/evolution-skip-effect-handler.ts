@@ -9,6 +9,7 @@ import { HandlerData } from '../../game-handler.js';
 import { GameCard } from '../../controllers/card-types.js';
 import { FieldCard } from '../../controllers/field-controller.js';
 import { getCurrentTemplateId, toFieldCard } from '../../utils/field-card-utils.js';
+import { EvolutionMessage } from '../../messages/status/evolution-message.js';
 
 /**
  * Handler for the "Rare Candy"-style evolution-skip effect: evolve a Basic creature
@@ -103,18 +104,41 @@ export class EvolutionSkipEffectHandler extends AbstractEffectHandler<EvolutionS
 
         const currentData = controllers.cardRepository.getCreature(getCurrentTemplateId(raw));
 
+        /*
+         * Mirror the normal (non-skip) evolve path in event-handler.ts: mark evolved-this-turn
+         * (otherwise Rare Candy silently allows a second, rules-illegal evolution the same turn),
+         * clear status conditions (evolving cures Asleep/Paralyzed/Confused/Poisoned per game
+         * rules - only meaningful for the active slot, matching the normal path), and clear
+         * passive effects tied to the pre-evolution instance (e.g. a tool-holder's stale effect
+         * registration). fieldInstanceId is stable across evolution, so this must run BEFORE
+         * evolveActiveCard/evolveBenchedCard only in the sense of reading raw/fieldIndex - the
+         * clears themselves are keyed by the instance, not the evolution stage, so order relative
+         * to the evolve call itself doesn't matter here.
+         */
+        const fieldInstanceId = controllers.field.getFieldInstanceId(playerId, fieldIndex);
+        if (fieldInstanceId) {
+            controllers.turnState.markEvolvedThisTurn(fieldInstanceId);
+            controllers.effects.clearEffectsForInstance(fieldInstanceId);
+        }
         if (fieldIndex === 0) {
-            controllers.field.evolveActiveCard(playerId, stage2Card.templateId);
+            controllers.statusEffects.clearAllStatusEffects(playerId);
+        }
+
+        const turnNumber = controllers.turnCounter.getTurnNumber();
+        if (fieldIndex === 0) {
+            controllers.field.evolveActiveCard(playerId, stage2Card.templateId, stage2Card.instanceId, turnNumber);
         } else {
-            controllers.field.evolveBenchedCard(playerId, fieldIndex - 1, stage2Card.templateId);
+            controllers.field.evolveBenchedCard(playerId, fieldIndex - 1, stage2Card.templateId, stage2Card.instanceId, turnNumber);
         }
 
         controllers.hand.removeCards(playerId, [ stage2Card ]);
 
-        controllers.players.messageAll({
-            type: 'status',
-            components: [ `${context.effectName} evolved ${currentData.name} directly to ${controllers.cardRepository.getCreature(stage2Card.templateId).name}!` ],
-        });
+        controllers.players.messageAll(new EvolutionMessage(
+            currentData.name,
+            controllers.cardRepository.getCreature(stage2Card.templateId).name,
+            `Player ${playerId + 1}`,
+            stage2Card.templateId,
+        ));
     }
 
     /** Returns the field card's creature data if it's a Basic eligible to evolve this turn, otherwise undefined. */
