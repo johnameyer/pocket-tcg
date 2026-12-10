@@ -2,11 +2,11 @@ import { Controllers } from '../controllers/controllers.js';
 import { CreatureAttack } from '../repository/card-types.js';
 import { FieldCard } from '../controllers/field-controller.js';
 import { DamageBoostEffect, DamageReductionEffect } from '../repository/effect-types.js';
+import { PassiveEffect } from '../controllers/effect-controller.js';
 import { EffectContext, AttackEffectContext } from './effect-context.js';
 import { getEffectValue } from './effect-utils.js';
 import { FieldTargetCriteriaFilter } from './filters/field-target-criteria-filter.js';
 import { PassiveEffectMatcher } from './passive-effect-matcher.js';
-import { PassiveEffect } from '../controllers/effect-controller.js';
 
 /**
  * Utility class for resolving attack damage based on various damage calculation types.

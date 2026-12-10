@@ -5,8 +5,8 @@ import { FieldCard } from '../../controllers/field-controller.js';
 import { getFieldInstanceId } from '../../utils/field-card-utils.js';
 import { AttachableEnergyType } from '../../repository/energy-types.js';
 import { FieldCriteria } from '../../repository/criteria/field-target-criteria.js';
-import { CardCriteriaFilter } from './card-criteria-filter.js';
 import { PassiveEffect } from '../../controllers/effect-controller.js';
+import { CardCriteriaFilter } from './card-criteria-filter.js';
 
 /**
  * Filters field cards (creatures) based on targeting criteria.
