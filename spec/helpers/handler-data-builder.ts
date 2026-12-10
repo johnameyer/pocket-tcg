@@ -172,6 +172,16 @@ export class HandlerDataBuilder {
     }
 
     /**
+     * Set which player is currently acting (handlerData.turn).
+     * @param player Player ID (0 or 1)
+     */
+    static withCurrentPlayer(player: number): HandlerDataCustomizer {
+        return (data: HandlerData) => {
+            data.turn = player;
+        };
+    }
+
+    /**
      * Set whether a supporter has been played this turn.
      * @param played Whether a supporter has been played
      */

@@ -85,6 +85,9 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                     const isPrevented = PassiveEffectMatcher.isAttackPrevented(controllers, source, 0);
                     return isPrevented;
                 }),
+                EventHandler.validate('Asleep or paralyzed cannot attack', (controllers: Controllers, source: number, message: AttackResponseMessage) => {
+                    return !controllers.statusEffects.canAttack(source);
+                }),
                 EventHandler.validate('Insufficient energy for attack', (controllers: Controllers, source: number, message: AttackResponseMessage) => {
                     const fieldInstanceId = controllers.field.getFieldInstanceId(source, 0);
                     if (!fieldInstanceId) {
