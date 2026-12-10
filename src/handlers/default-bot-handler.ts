@@ -21,7 +21,8 @@ export class DefaultBotHandler extends GameHandler {
 
         // 1. Attach energy if available
         if (handlerData.energy) {
-            const hasCurrentEnergy = handlerData.energy.currentEnergy[currentPlayer] != null;
+            const hasCurrentEnergy = handlerData.energy.currentEnergy[currentPlayer] !== null
+                && handlerData.energy.currentEnergy[currentPlayer] !== undefined;
             if (hasCurrentEnergy && !handlerData.energy.isAbsoluteFirstTurn) {
                 responsesQueue.push(new AttachEnergyResponseMessage(0));
                 return;
@@ -40,11 +41,17 @@ export class DefaultBotHandler extends GameHandler {
                 let canAttack = true;
                 for (const requirement of attack.energyRequirements) {
                     if (requirement.type === 'any' || requirement.type === 'colorless') {
-                        if (totalEnergy < requirement.amount) { canAttack = false; break; }
+                        if (totalEnergy < requirement.amount) {
+                            canAttack = false;
+                            break;
+                        }
                     } else {
                         const typeCount = typeof attachedEnergy[requirement.type as keyof typeof attachedEnergy] === 'number'
                             ? attachedEnergy[requirement.type as keyof typeof attachedEnergy] as number : 0;
-                        if (typeCount < requirement.amount) { canAttack = false; break; }
+                        if (typeCount < requirement.amount) {
+                            canAttack = false;
+                            break;
+                        }
                     }
                 }
                 if (canAttack) {
@@ -55,9 +62,7 @@ export class DefaultBotHandler extends GameHandler {
         }
 
         // 3. Bench basic creatures (validated)
-        const benchCreature = hand.find(card =>
-            card.type === 'creature' && ActionValidator.canPlayCard(handlerData, this.cardRepository, card.templateId, currentPlayer),
-        );
+        const benchCreature = hand.find(card => card.type === 'creature' && ActionValidator.canPlayCard(handlerData, this.cardRepository, card.templateId, currentPlayer));
         if (benchCreature) {
             responsesQueue.push(new PlayCardResponseMessage(benchCreature.templateId, 'creature'));
             return;
@@ -67,15 +72,21 @@ export class DefaultBotHandler extends GameHandler {
         const fieldCreatures = handlerData.field.creatures[currentPlayer] ?? [];
         for (let pos = 0; pos < fieldCreatures.length; pos++) {
             const creature = fieldCreatures[pos];
-            if (!creature) continue;
-            if (!ActionValidator.canEvolveCreature(handlerData, this.cardRepository, currentPlayer, pos)) continue;
+            if (!creature) {
+                continue;
+            }
+            if (!ActionValidator.canEvolveCreature(handlerData, this.cardRepository, currentPlayer, pos)) {
+                continue;
+            }
             const currentTemplateId = getCurrentTemplateId(creature);
             const creatureData = this.cardRepository.getCreature(currentTemplateId);
             const evolutionCard = hand.find(card => {
                 try {
                     const data = this.cardRepository.getCreature(card.templateId);
                     return data?.previousStageName === creatureData.name || data?.previousStageName === currentTemplateId;
-                } catch { return false; }
+                } catch {
+                    return false;
+                }
             });
             if (evolutionCard) {
                 responsesQueue.push(new EvolveResponseMessage(evolutionCard.templateId, pos));
@@ -84,29 +95,23 @@ export class DefaultBotHandler extends GameHandler {
         }
 
         // 5. Play supporter (validated)
-        const supporterCard = hand.find(card =>
-            card.type === 'supporter' && ActionValidator.canPlayCard(handlerData, this.cardRepository, card.templateId, currentPlayer),
-        );
+        const supporterCard = hand.find(card => card.type === 'supporter' && ActionValidator.canPlayCard(handlerData, this.cardRepository, card.templateId, currentPlayer));
         if (supporterCard) {
             responsesQueue.push(new PlayCardResponseMessage(supporterCard.templateId, 'supporter'));
             return;
         }
 
         // 6. Play item (validated)
-        const itemCard = hand.find(card =>
-            card.type === 'item' && ActionValidator.canPlayCard(handlerData, this.cardRepository, card.templateId, currentPlayer),
-        );
+        const itemCard = hand.find(card => card.type === 'item' && ActionValidator.canPlayCard(handlerData, this.cardRepository, card.templateId, currentPlayer));
         if (itemCard) {
             responsesQueue.push(new PlayCardResponseMessage(itemCard.templateId, 'item', currentPlayer, 0));
             return;
         }
 
         // 7. Attach tool to first creature without one
-        const toolCard = hand.find(card =>
-            card.type === 'tool' && ActionValidator.canPlayCard(handlerData, this.cardRepository, card.templateId, currentPlayer),
-        );
+        const toolCard = hand.find(card => card.type === 'tool' && ActionValidator.canPlayCard(handlerData, this.cardRepository, card.templateId, currentPlayer));
         if (toolCard) {
-            const attachedTools = (handlerData as any).tools?.attachedTools ?? {};
+            const attachedTools = handlerData.tools.attachedTools;
             const targetPos = fieldCreatures.findIndex(c => c?.fieldInstanceId && !attachedTools[c.fieldInstanceId]);
             if (targetPos !== -1) {
                 responsesQueue.push(new PlayCardResponseMessage(toolCard.templateId, 'tool', currentPlayer, targetPos));
@@ -115,9 +120,7 @@ export class DefaultBotHandler extends GameHandler {
         }
 
         // 8. Play stadium (validated)
-        const stadiumCard = hand.find(card =>
-            card.type === 'stadium' && ActionValidator.canPlayCard(handlerData, this.cardRepository, card.templateId, currentPlayer),
-        );
+        const stadiumCard = hand.find(card => card.type === 'stadium' && ActionValidator.canPlayCard(handlerData, this.cardRepository, card.templateId, currentPlayer));
         if (stadiumCard) {
             responsesQueue.push(new PlayCardResponseMessage(stadiumCard.templateId, 'stadium'));
             return;

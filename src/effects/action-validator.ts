@@ -39,7 +39,7 @@ export class ActionValidator {
      */
     static canAttachEnergy(handlerData: HandlerData, cardRepository: CardRepository, playerId: number, energyType?: string): boolean {
         // Check if energy is available (currentEnergy is not null)
-        if (handlerData.energy.currentEnergy[playerId] == null) {
+        if (handlerData.energy.currentEnergy[playerId] === null || handlerData.energy.currentEnergy[playerId] === undefined) {
             return false;
         }
         
@@ -230,7 +230,7 @@ export class ActionValidator {
      */
     private static canPlayToolCard(handlerData: HandlerData, cardId: string, playerId: number): boolean {
         const creatures = handlerData.field?.creatures?.[playerId] ?? [];
-        const attachedTools = (handlerData as any).tools?.attachedTools ?? {};
+        const attachedTools = handlerData.tools.attachedTools;
         return creatures.some(creature => {
             const fid = creature?.fieldInstanceId;
             return fid && !attachedTools[fid];
