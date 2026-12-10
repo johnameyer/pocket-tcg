@@ -122,7 +122,8 @@ const processKnockouts = {
             
             // Check bench card knockouts
             const benchCards = controllers.field.getCards(i).slice(1); // Skip active card
-            for (let benchIndex = 0; benchIndex < benchCards.length; benchIndex++) {
+            // Last first, so removing a card doesn't shift the positions still to be checked
+            for (let benchIndex = benchCards.length - 1; benchIndex >= 0; benchIndex--) {
                 const benchCard = benchCards[benchIndex];
                 
                 if (benchCard.damageTaken >= controllers.field.getMaxHp(i, benchIndex + 1)) {
