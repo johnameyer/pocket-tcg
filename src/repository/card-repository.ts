@@ -136,27 +136,29 @@ export class CardRepository {
         | { data: ItemData; type: 'item' }
         | { data: ToolData; type: 'tool' }
         | { data: StadiumData; type: 'stadium' } {
-        try {
-            return { data: this.getCreature(id), type: 'creature' };
-        } catch (e) {
-            try {
-                return { data: this.getSupporter(id), type: 'supporter' };
-            } catch (e) {
-                try {
-                    return { data: this.getItem(id), type: 'item' };
-                } catch (e) {
-                    try {
-                        return { data: this.getTool(id), type: 'tool' };
-                    } catch (e) {
-                        try {
-                            return { data: this.getStadium(id), type: 'stadium' };
-                        } catch (e) {
-                            throw new Error(`Card not found: ${id}`);
-                        }
-                    }
-                }
-            }
+        // Direct existence checks instead of try/catch cascades through
+        // getCreature/getSupporter/etc: those throw on a miss, and for any
+        // card that isn't a creature this used to pay full V8 exception cost
+        // (stack capture + JIT deopt) up to four times per lookup - a real
+        // hot path, since this runs on every card resolved during ISMCTS
+        // state reconstruction. Behavior (return shape, final "not found"
+        // error) is unchanged.
+        if (id in this.creatureData) {
+            return { data: this.creatureData[id], type: 'creature' };
         }
+        if (id in this.supporterData) {
+            return { data: this.supporterData[id], type: 'supporter' };
+        }
+        if (id in this.itemData) {
+            return { data: this.itemData[id], type: 'item' };
+        }
+        if (id in this.fieldCardToolData) {
+            return { data: this.fieldCardToolData[id], type: 'tool' };
+        }
+        if (id in this.stadiumData) {
+            return { data: this.stadiumData[id], type: 'stadium' };
+        }
+        throw new Error(`Card not found: ${id}`);
     }
     
     /**
