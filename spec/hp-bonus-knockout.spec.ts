@@ -35,4 +35,18 @@ describe('HP bonuses and knockouts', () => {
         expect(state.field.creatures[0]).to.have.length(2);
         expect(state.points[1]).to.equal(0);
     });
+
+    it('removes exactly the knocked out cards when several benched cards go down together', () => {
+        const { state } = runTestGame({
+            actions: [ new EndTurnResponseMessage() ],
+            stateCustomizer: StateBuilder.combine(
+                StateBuilder.withCreatures(0, 'basic-creature', [ 'basic-creature', 'basic-creature', 'high-hp-creature' ]),
+                StateBuilder.withDamage('basic-creature-0-0', 60),
+                StateBuilder.withDamage('basic-creature-0-1', 60),
+            ),
+        });
+
+        expect(state.field.creatures[0].map(card => card.fieldInstanceId)).to.deep.equal([ 'basic-creature-0', 'high-hp-creature-0-2' ]);
+        expect(state.points[1]).to.equal(2);
+    });
 });
