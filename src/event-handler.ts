@@ -13,11 +13,11 @@ import { AttackDamageResolver } from './effects/attack-damage-resolver.js';
 import { ActionValidator } from './effects/action-validator.js';
 import { ControllerUtils } from './utils/controller-utils.js';
 import { EffectQueueProcessor } from './effects/effect-queue-processor.js';
+import { isBasicCreature } from './utils/creature-utils.js';
 import { getCurrentTemplateId } from './utils/field-card-utils.js';
 import { isPendingEnergySelection, isPendingCardSelection, isPendingChoiceSelection, isPendingFieldSelection } from './effects/pending-selection-types.js';
 import { PassiveEffectMatcher } from './effects/passive-effect-matcher.js';
 import { matchesPlayerTarget } from './utils/player-target-utils.js';
-import { isBasicCreature } from './utils/creature-utils.js';
 
 // Template ids of the cards in hand that can be placed during setup
 const getSetupCreatureIds = (controllers: Controllers, playerId: number): string[] => controllers.hand.getHand(playerId)

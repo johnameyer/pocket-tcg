@@ -1,10 +1,10 @@
 import { AbstractController, GenericControllerProvider, ParamsController } from '@cards-ts/core';
 import { GameParams } from '../game-params.js';
+import { isBasicCreature } from '../utils/creature-utils.js';
 import { GameCard } from './card-types.js';
 import { DeckController } from './deck-controller.js';
 import { DiscardController } from './discard-controller.js';
 import { CardRepositoryController } from './card-repository-controller.js';
-import { isBasicCreature } from '../utils/creature-utils.js';
 
 type HandDependencies = {
     deck: DeckController;
