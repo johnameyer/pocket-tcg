@@ -1061,9 +1061,17 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
             // Clear passive effects targeting the retreating creature (e.g., from attack effects)
             controllers.effects.clearEffectsForInstance(fieldInstanceId);
             
+            // Capture the incoming bench creature's instance ID before the swap
+            const incomingBenchCard = controllers.field.getCardByPosition(sourceHandler, message.benchIndex + 1);
+
             // Switch active creature with bench creature
             controllers.field.retreat(sourceHandler, message.benchIndex);
-            
+
+            // Track the newly active Pokemon for bench-entry conditions (e.g. Mega Scizor ex)
+            if (incomingBenchCard) {
+                controllers.turnState.markMovedFromBenchThisTurn(incomingBenchCard.instanceId);
+            }
+
             // Mark that retreat has been used this turn
             controllers.turnState.setRetreatedThisTurn(true);
             

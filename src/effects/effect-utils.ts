@@ -126,6 +126,18 @@ export function getEffectValue(effectValue: EffectValue, controllers: Controller
             default:
                 return 0;
         }
+    } else if (effectValue.type === 'turn-context') {
+        switch (effectValue.source) {
+            case 'supporter-played':
+                return controllers.turnState.hasSupporterBeenPlayedThisTurn() ? 1 : 0;
+            case 'moved-from-bench':
+                if (context.type !== 'attack') {
+                    return 0;
+                }
+                return controllers.turnState.hasMovedFromBenchThisTurn(context.attackerInstanceId) ? 1 : 0;
+            default:
+                return 0;
+        }
     } else if (effectValue.type === 'multiplication') {
         const baseValue = getEffectValue(effectValue.base, controllers, context);
         const multiplierValue = getEffectValue(effectValue.multiplier, controllers, context);

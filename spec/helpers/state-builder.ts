@@ -72,6 +72,7 @@ export class StateBuilder {
                 evolvedInstancesThisTurn: [],
                 usedAbilitiesThisTurn: [],
                 pendingSelection: undefined,
+                movedFromBenchThisTurn: [],
             },
             statusEffects: {
                 activeStatusEffects: [[], []], // No status effects for either player

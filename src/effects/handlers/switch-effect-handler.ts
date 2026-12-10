@@ -56,12 +56,17 @@ export class SwitchEffectHandler extends AbstractEffectHandler<SwitchEffect> {
                  * The forceSwitch method expects a 0-based bench index (0, 1, 2)
                  */
                 const benchIndex = fieldIndex - 1;
-                
+
+                // Capture the incoming bench creature's instance ID before the swap
+                const incomingBenchCard = controllers.field.getCardByPosition(playerId, fieldIndex);
+
                 controllers.field.forceSwitch(playerId, benchIndex);
 
-                // Get the active creature after the switch
-                const newActivecreature = controllers.field.getCardByPosition(playerId, 0);
-                
+                // Track the newly active Pokemon for bench-entry conditions (e.g. Mega Scizor ex)
+                if (incomingBenchCard) {
+                    controllers.turnState.markMovedFromBenchThisTurn(incomingBenchCard.instanceId);
+                }
+
                 this.notifySwitch(controllers, playerId);
             } else {
                 throw new Error(`Invalid creature index ${fieldIndex}`);

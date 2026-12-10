@@ -132,4 +132,13 @@ export type CountValue = FieldCountValue | EnergyCountValue | CardCountValue | D
  * Union type representing all possible effect values.
  * Used to define dynamic values in effects that can be resolved at runtime.
  */
-export type EffectValue = ConstantValue | PlayerContextResolvedValue | MultiplicationValue | CoinFlipValue | AdditionValue | ConditionalValue | ComparisonValue | CountValue;
+/**
+ * Represents a boolean (0/1) value resolved from turn or attack context.
+ * These have no player axis — they describe the current turn state or attacker state.
+ */
+export type TurnContextValue = {
+    type: 'turn-context';
+    source: 'supporter-played' | 'moved-from-bench';
+};
+
+export type EffectValue = ConstantValue | PlayerContextResolvedValue | TurnContextValue | MultiplicationValue | CoinFlipValue | AdditionValue | ConditionalValue | ComparisonValue | CountValue;

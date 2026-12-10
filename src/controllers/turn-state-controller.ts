@@ -9,6 +9,7 @@ export type TurnStateData = {
     evolvedInstancesThisTurn: string[]; // Track evolved creatures by instance ID
     usedAbilitiesThisTurn: string[]; // Track ability usage by "instanceId-abilityName"
     pendingSelection?: PendingSelection;
+    movedFromBenchThisTurn: string[]; // Instance IDs of Pokemon that moved from bench to active this turn
 };
 
 type TurnStateDependencies = {};
@@ -27,6 +28,7 @@ export class TurnStateControllerProvider implements GenericControllerProvider<Tu
             evolvedInstancesThisTurn: [],
             usedAbilitiesThisTurn: [],
             pendingSelection: undefined,
+            movedFromBenchThisTurn: [],
         };
     }
     
@@ -71,6 +73,7 @@ export class TurnStateController extends GlobalController<TurnStateData, TurnSta
         this.state.retreatedThisTurn = false;
         this.state.evolvedInstancesThisTurn = [];
         this.state.usedAbilitiesThisTurn = [];
+        this.state.movedFromBenchThisTurn = [];
     }
     
     public markEvolvedThisTurn(instanceId: string): void {
@@ -101,9 +104,19 @@ export class TurnStateController extends GlobalController<TurnStateData, TurnSta
     public setRetreatedThisTurn(value: boolean): void {
         this.state.retreatedThisTurn = value;
     }
-    
+
     public hasRetreatedThisTurn(): boolean {
         return this.state.retreatedThisTurn;
+    }
+
+    public markMovedFromBenchThisTurn(instanceId: string): void {
+        if (!this.state.movedFromBenchThisTurn.includes(instanceId)) {
+            this.state.movedFromBenchThisTurn.push(instanceId);
+        }
+    }
+
+    public hasMovedFromBenchThisTurn(instanceId: string): boolean {
+        return this.state.movedFromBenchThisTurn.includes(instanceId);
     }
 
     public setPendingSelection(selection: PendingSelection | undefined): void {
