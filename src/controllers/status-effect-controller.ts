@@ -190,42 +190,20 @@ export class StatusEffectController extends GlobalController<StatusEffectState, 
         return { poisonDamage, burnDamage };
     }
 
-    // Process end-of-turn status effect checks (coin flips for sleep, burn, paralysis removal)
-    public processEndOfTurnChecks(playerId: number): { removedEffects: StatusEffectType[]; coinFlipResults: { effect: StatusEffectType; result: boolean }[] } {
-        const effects = this.getActiveStatusEffects(playerId);
-        
-        const removedEffects: StatusEffectType[] = [];
-        const coinFlipResults: { effect: StatusEffectType; result: boolean }[] = [];
-
-        // Check asleep - coin flip to wake up
-        if (effects.some(e => e.type === StatusEffectType.ASLEEP)) {
-            const coinFlip = this.controllers.coinFlip.performCoinFlip(); // Use coinFlip controller
-            
-            coinFlipResults.push({ effect: StatusEffectType.ASLEEP, result: coinFlip });
-            if (coinFlip) {
-                this.removeStatusEffect(playerId, StatusEffectType.ASLEEP);
-                removedEffects.push(StatusEffectType.ASLEEP);
+    /*
+     * Process recovery during the checkup between turns. Asleep and burned cards flip a coin at every checkup,
+     * while paralysis only wears off at the checkup following its owner's turn.
+     */
+    public processCheckupRecovery(endingPlayerId: number): void {
+        for (let playerId = 0; playerId < this.controllers.players.count; playerId++) {
+            for (const effect of [ StatusEffectType.ASLEEP, StatusEffectType.BURNED ]) {
+                if (this.hasStatusEffect(playerId, effect) && this.controllers.coinFlip.performCoinFlip()) {
+                    this.removeStatusEffect(playerId, effect);
+                }
             }
         }
 
-        // Check burned - coin flip to recover
-        if (effects.some(e => e.type === StatusEffectType.BURNED)) {
-            const coinFlip = this.controllers.coinFlip.performCoinFlip(); // Use coinFlip controller
-            
-            coinFlipResults.push({ effect: StatusEffectType.BURNED, result: coinFlip });
-            if (coinFlip) {
-                this.removeStatusEffect(playerId, StatusEffectType.BURNED);
-                removedEffects.push(StatusEffectType.BURNED);
-            }
-        }
-
-        // Paralysis is automatically removed at end of next turn
-        if (effects.some(e => e.type === StatusEffectType.PARALYZED)) {
-            this.removeStatusEffect(playerId, StatusEffectType.PARALYZED);
-            removedEffects.push(StatusEffectType.PARALYZED);
-        }
-
-        return { removedEffects, coinFlipResults };
+        this.removeStatusEffect(endingPlayerId, StatusEffectType.PARALYZED);
     }
 
     // Handle confusion coin flip when attacking
