@@ -111,7 +111,8 @@ const processKnockouts = {
                     const opponentId = (i + 1) % controllers.players.count;
                     const pointsToAward = calculateKnockoutPoints(cardData);
                     controllers.points.increaseScore(opponentId, pointsToAward);
-                    
+                    controllers.knockoutCount.incrementKnockoutCount(i);
+
                     // If no benched cards available, remove immediately and end game
                     // Otherwise, let promoteToBattle handle the discard during promotion
                     if (!hasRemaining) {
@@ -152,7 +153,8 @@ const processKnockouts = {
                     const opponentId = (i + 1) % controllers.players.count;
                     const pointsToAward = calculateKnockoutPoints(cardData);
                     controllers.points.increaseScore(opponentId, pointsToAward);
-                    
+                    controllers.knockoutCount.incrementKnockoutCount(i);
+
                     // Remove the knocked out bench card (automatically discards)
                     controllers.field.removeBenchCard(i, benchIndex);
                 }

@@ -115,6 +115,7 @@ export class StateBuilder {
             stadium: {
                 activeStadium: undefined,
             },
+            knockoutCount: [ 0, 0 ],
         } satisfies ControllerState<Controllers>;
         
         // Apply customization if provided

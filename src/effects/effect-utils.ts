@@ -123,6 +123,9 @@ export function getEffectValue(effectValue: EffectValue, controllers: Controller
                 const currentPoints = controllers.points.get(playerIdToUse);
                 return currentPoints !== null && currentPoints !== undefined ? currentPoints : 0;
             }
+            case 'knocked-out-count': {
+                return controllers.knockoutCount.getKnockoutCount(playerIdToUse);
+            }
             default:
                 return 0;
         }
