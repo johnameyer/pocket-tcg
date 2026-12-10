@@ -162,6 +162,9 @@ export class FieldController extends GlobalController<FieldState, FieldDependenc
             return undefined;
         }
         const removedCard = creatures[fieldIndex];
+        if (fieldIndex === 0) {
+            this.controllers.statusEffects.clearAllStatusEffects(playerId);
+        }
         creatures.splice(fieldIndex, 1);
         return removedCard;
     }
@@ -501,6 +504,9 @@ export class FieldController extends GlobalController<FieldState, FieldDependenc
         // Remove from bench
         this.state.creatures[playerId].splice(benchPosition, 1);
         
+        // Conditions belong to the outgoing card, not the one replacing it
+        this.controllers.statusEffects.clearAllStatusEffects(playerId);
+        
         // Set as active (position 0)
         this.state.creatures[playerId][0] = card;
     }
@@ -523,6 +529,9 @@ export class FieldController extends GlobalController<FieldState, FieldDependenc
          * Note: evolutionInstanceId comes from the card in hand
          */
         const newInstanceId = evolutionInstanceId ?? `${evolutionTemplateId}-${Date.now()}-${Math.random()}`;
+        
+        // Evolving removes conditions
+        this.controllers.statusEffects.clearAllStatusEffects(playerId);
         
         // Add the evolution to the stack (keeping all previous forms)
         this.state.creatures[playerId][0] = addEvolution(
@@ -598,6 +607,9 @@ export class FieldController extends GlobalController<FieldState, FieldDependenc
         // Get the current active card and the bench card
         const activeCard = this.state.creatures[playerId][0];
         const benchCard = this.state.creatures[playerId][benchPosition];
+        
+        // Moving to the bench removes conditions
+        this.controllers.statusEffects.clearAllStatusEffects(playerId);
         
         // Swap them
         this.state.creatures[playerId][0] = benchCard;
