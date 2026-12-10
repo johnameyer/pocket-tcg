@@ -43,6 +43,13 @@ export class CardRepository {
         }
     }
 
+    /**
+     * Basic creatures don't evolve from another, and are the only ones that can be put into play directly
+     */
+    public isBasicCreature(templateId: string): boolean {
+        return !this.getCreature(templateId).previousStageName;
+    }
+
     public getCreature(templateId: string): CreatureData {
         const fieldCard = this.creatureData[templateId];
         if (!fieldCard) {

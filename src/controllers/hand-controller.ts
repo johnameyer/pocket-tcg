@@ -71,16 +71,8 @@ export class HandController extends AbstractController<GameCard[][], HandDepende
         const hand = this.state[playerId];
         const deck = this.controllers.deck.getDeck(playerId);
         
-        // Helper function to check if a creature is basic
-        const isBasicCreature = (card: GameCard): boolean => {
-            const cardResult = this.controllers.cardRepository.getCard(card.templateId);
-            if (cardResult.type !== 'creature') {
-                return false;
-            }
-            const creatureData = cardResult.data;
-            // A creature is basic if it has no previousStageName (doesn't evolve from another form)
-            return !creatureData.previousStageName;
-        };
+        const isBasicCreature = (card: GameCard): boolean => card.type === 'creature'
+            && this.controllers.cardRepository.cardRepository.isBasicCreature(card.templateId);
         
         // Shuffle the deck
         this.controllers.deck.shuffleDeck(playerId);
