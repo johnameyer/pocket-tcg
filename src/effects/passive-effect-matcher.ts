@@ -182,16 +182,18 @@ export class PassiveEffectMatcher {
         const handlerData = ControllerUtils.createPlayerView(controllers, playerId);
         
         // Apply retreat cost modification effects
+        const fieldInstanceId = controllers.field.getFieldInstanceId(playerId, fieldIndex);
         const modificationEffects = controllers.effects.getPassiveEffectsByType('retreat-cost-modification');
         for (const passiveEffect of modificationEffects) {
             const effect = passiveEffect.effect;
-            
+
             if (!FieldTargetCriteriaFilter.matchesContextual(
                 effect.target,
                 creature,
                 fieldIndex,
                 playerId,
-                passiveEffect.sourcePlayer,
+                passiveEffect,
+                fieldInstanceId,
                 controllers.cardRepository.cardRepository,
             )) {
                 continue;
@@ -234,12 +236,14 @@ export class PassiveEffectMatcher {
         if (!creature) {
             return false;
         }
+        const fieldInstanceId = controllers.field.getFieldInstanceId(playerId, fieldIndex);
         return preventEffects.some(passiveEffect => FieldTargetCriteriaFilter.matchesContextual(
             passiveEffect.effect.target,
             creature,
             fieldIndex,
             playerId,
-            passiveEffect.sourcePlayer,
+            passiveEffect,
+            fieldInstanceId,
             controllers.cardRepository.cardRepository,
         ));
     }
@@ -262,12 +266,14 @@ export class PassiveEffectMatcher {
         if (!creature) {
             return false;
         }
+        const fieldInstanceId = controllers.field.getFieldInstanceId(playerId, fieldIndex);
         return preventEffects.some(passiveEffect => FieldTargetCriteriaFilter.matchesContextual(
             passiveEffect.effect.target,
             creature,
             fieldIndex,
             playerId,
-            passiveEffect.sourcePlayer,
+            passiveEffect,
+            fieldInstanceId,
             controllers.cardRepository.cardRepository,
         ));
     }

@@ -5,6 +5,7 @@ import { FieldCard } from '../../controllers/field-controller.js';
 import { getFieldInstanceId } from '../../utils/field-card-utils.js';
 import { AttachableEnergyType } from '../../repository/energy-types.js';
 import { FieldCriteria } from '../../repository/criteria/field-target-criteria.js';
+import { PassiveEffect } from '../../controllers/effect-controller.js';
 import { CardCriteriaFilter } from './card-criteria-filter.js';
 
 /**
@@ -126,7 +127,12 @@ export class FieldTargetCriteriaFilter {
      * @param creature The creature to check
      * @param fieldIndex The creature's field position (0 = active, 1+ = bench)
      * @param creaturePlayerId The player ID that owns the creature
-     * @param effectSourcePlayer The player ID that owns the effect (for resolving 'self'/'opponent')
+     * @param passiveEffect The effect being matched — used to resolve 'self'/'opponent' via
+     *   `sourcePlayer`, and (see below) to bind tool-sourced effects to their one holder
+     * @param creatureFieldInstanceId The creature's stable field instance id (persists through
+     *   evolution) — distinct from `creature.instanceId`, which is only the current evolution
+     *   stage's id. Needed to check `passiveEffect.cardInstanceId` correctly for a creature that
+     *   evolved after a tool was attached to it.
      * @param cardRepository Card repository for card-attribute lookups
      */
     static matchesContextual(
@@ -134,14 +140,35 @@ export class FieldTargetCriteriaFilter {
         creature: FieldCard,
         fieldIndex: number,
         creaturePlayerId: number,
-        effectSourcePlayer: number,
+        passiveEffect: Pick<PassiveEffect, 'sourcePlayer' | 'toolInstanceId' | 'cardInstanceId'>,
+        creatureFieldInstanceId: string | undefined,
         cardRepository: CardRepository,
     ): boolean {
+        const effectSourcePlayer = passiveEffect.sourcePlayer;
+
         if (criteria.player !== undefined) {
             const expectedPlayerId = criteria.player === 'self' ? effectSourcePlayer : 1 - effectSourcePlayer;
             if (expectedPlayerId !== creaturePlayerId) {
                 return false;
             }
+        }
+
+        /*
+         * A Tool card is always bound to the one Pokemon it's attached to — never a field-wide
+         * effect — regardless of what its own target criteria otherwise says (e.g. Giant Cape's
+         * "+20 HP" has no explicit instance restriction in its criteria, but by game rule can
+         * never apply to any Pokemon but its holder). `cardInstanceId` is already that holder's
+         * stable field instance id for tool-sourced effects (only `toolInstanceId` is set),
+         * captured at attach time — so this stops a tool's bonus/reduction/cost-modification/etc.
+         * from "sticking to a slot" once its actual holder moves elsewhere and a different
+         * creature occupies that slot. This applies uniformly to every modifier type routed
+         * through here (hp-bonus, damage-boost, damage-reduction, retreat-cost-modification, ...)
+         * — not special-cased per type. Ability/attack-sourced effects (`toolInstanceId`
+         * undefined) are unaffected; their targeting is governed purely by the criteria itself.
+         */
+        if (criteria.player === 'self' && passiveEffect.toolInstanceId !== undefined
+            && creatureFieldInstanceId !== passiveEffect.cardInstanceId) {
+            return false;
         }
 
         if (criteria.position === 'active' && fieldIndex !== 0) {

@@ -2,6 +2,7 @@ import { Controllers } from '../controllers/controllers.js';
 import { CreatureAttack } from '../repository/card-types.js';
 import { FieldCard } from '../controllers/field-controller.js';
 import { DamageBoostEffect, DamageReductionEffect } from '../repository/effect-types.js';
+import { PassiveEffect } from '../controllers/effect-controller.js';
 import { EffectContext, AttackEffectContext } from './effect-context.js';
 import { getEffectValue } from './effect-utils.js';
 import { FieldTargetCriteriaFilter } from './filters/field-target-criteria-filter.js';
@@ -96,7 +97,7 @@ export class AttackDamageResolver {
         const damageBoostEffects = controllers.effects.getPassiveEffectsByType('damage-boost');
         for (const passiveEffect of damageBoostEffects) {
             const boost = passiveEffect.effect;
-            if (this.shouldApplyDamageBoost(boost, passiveEffect.sourcePlayer, playercreature, currentPlayer, targetcreature, targetId, controllers)) {
+            if (this.shouldApplyDamageBoost(boost, passiveEffect, playercreature, currentPlayer, targetcreature, targetId, controllers)) {
                 const amount = typeof boost.amount === 'object' && 'value' in boost.amount ? boost.amount.value : 0;
                 totalDamage += amount;
             }
@@ -121,7 +122,7 @@ export class AttackDamageResolver {
         for (const passiveEffect of damageReductionEffects) {
             if (!this.shouldApplyDamageReduction(
                 passiveEffect.effect,
-                passiveEffect.sourcePlayer,
+                passiveEffect,
                 playercreature,
                 targetcreature,
                 currentPlayer,
@@ -221,7 +222,7 @@ export class AttackDamageResolver {
      */
     private static shouldApplyDamageBoost(
         boost: DamageBoostEffect,
-        boostSourcePlayer: number,
+        passiveEffect: Pick<PassiveEffect, 'sourcePlayer' | 'toolInstanceId' | 'cardInstanceId'>,
         sourceCreature: FieldCard | undefined,
         attackingPlayerId: number,
         targetCreature: FieldCard | undefined,
@@ -231,13 +232,18 @@ export class AttackDamageResolver {
         if (!sourceCreature || !targetCreature) {
             return false;
         }
-        return FieldTargetCriteriaFilter.matchesContextual(boost.damageSource, sourceCreature, 0, attackingPlayerId, boostSourcePlayer, controllers.cardRepository.cardRepository)
-            && FieldTargetCriteriaFilter.matchesContextual(boost.target, targetCreature, 0, defendingPlayerId, boostSourcePlayer, controllers.cardRepository.cardRepository);
+        return FieldTargetCriteriaFilter.matchesContextual(
+            boost.damageSource, sourceCreature, 0, attackingPlayerId, passiveEffect,
+            controllers.field.getFieldInstanceId(attackingPlayerId, 0), controllers.cardRepository.cardRepository,
+        ) && FieldTargetCriteriaFilter.matchesContextual(
+            boost.target, targetCreature, 0, defendingPlayerId, passiveEffect,
+            controllers.field.getFieldInstanceId(defendingPlayerId, 0), controllers.cardRepository.cardRepository,
+        );
     }
 
     private static shouldApplyDamageReduction(
         reduction: DamageReductionEffect,
-        reductionSourcePlayer: number,
+        passiveEffect: Pick<PassiveEffect, 'sourcePlayer' | 'toolInstanceId' | 'cardInstanceId'>,
         sourceCreature: FieldCard | undefined,
         targetCreature: FieldCard | undefined,
         attackingPlayerId: number,
@@ -247,13 +253,19 @@ export class AttackDamageResolver {
         if (!sourceCreature || !targetCreature) {
             return false;
         }
-        if (reductionSourcePlayer !== defendingPlayerId) {
+        if (passiveEffect.sourcePlayer !== defendingPlayerId) {
             return false;
         }
-        if (!FieldTargetCriteriaFilter.matchesContextual(reduction.target, targetCreature, 0, defendingPlayerId, reductionSourcePlayer, controllers.cardRepository.cardRepository)) {
+        if (!FieldTargetCriteriaFilter.matchesContextual(
+            reduction.target, targetCreature, 0, defendingPlayerId, passiveEffect,
+            controllers.field.getFieldInstanceId(defendingPlayerId, 0), controllers.cardRepository.cardRepository,
+        )) {
             return false;
         }
-        return FieldTargetCriteriaFilter.matchesContextual(reduction.damageSource, sourceCreature, 0, attackingPlayerId, reductionSourcePlayer, controllers.cardRepository.cardRepository);
+        return FieldTargetCriteriaFilter.matchesContextual(
+            reduction.damageSource, sourceCreature, 0, attackingPlayerId, passiveEffect,
+            controllers.field.getFieldInstanceId(attackingPlayerId, 0), controllers.cardRepository.cardRepository,
+        );
     }
     
     /**
