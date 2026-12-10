@@ -2,6 +2,7 @@ import { Controllers } from '../../controllers/controllers.js';
 import { RegisterPassiveEffect } from '../../repository/effect-types.js';
 import { EffectContext, isTriggerContext } from '../effect-context.js';
 import { AbstractEffectHandler, ResolutionRequirement } from '../interfaces/effect-handler-interface.js';
+import { PassiveEffectActivatedMessage } from '../../messages/status/passive-effect-activated-message.js';
 
 /**
  * Handler for the unified passive effect type.
@@ -38,10 +39,7 @@ export class PassiveEffectHandler extends AbstractEffectHandler<RegisterPassiveE
             sourceToolInstanceId,
         );
 
-        controllers.players.messageAll({
-            type: 'status',
-            components: [ `${context.effectName} is now active!` ],
-        });
+        controllers.players.messageAll(new PassiveEffectActivatedMessage([ `${context.effectName} is now active!` ]));
     }
 }
 

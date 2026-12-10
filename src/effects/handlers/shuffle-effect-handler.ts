@@ -5,6 +5,8 @@ import { EffectContext } from '../effect-context.js';
 import { AbstractEffectHandler, ResolutionRequirement } from '../interfaces/effect-handler-interface.js';
 import { getEffectValue } from '../effect-utils.js';
 import { HandlerData } from '../../game-handler.js';
+import { ShuffleMessage } from '../../messages/status/shuffle-message.js';
+import { DrawMessage } from '../../messages/status/draw-message.js';
 
 /**
  * Handler for shuffle effects that shuffle a player's deck.
@@ -100,10 +102,7 @@ export class ShuffleEffectHandler extends AbstractEffectHandler<ShuffleEffect> {
         controllers.deck.shuffle(playerId);
         
         // Send a message about the shuffle
-        controllers.players.messageAll({
-            type: 'status',
-            components: [ `${context.effectName} shuffles the ${effect.target === 'self' ? 'hand' : 'opponent\'s hand'} into the deck!` ],
-        });
+        controllers.players.messageAll(new ShuffleMessage([ `${context.effectName} shuffles the ${effect.target === 'self' ? 'hand' : 'opponent\'s hand'} into the deck!` ]));
         
         // Draw cards if specified
         if (effect.drawAfter && drawAmount > 0) {
@@ -129,10 +128,7 @@ export class ShuffleEffectHandler extends AbstractEffectHandler<ShuffleEffect> {
         controllers.deck.shuffle(playerId);
         
         // Send a message about the shuffle
-        controllers.players.messageAll({
-            type: 'status',
-            components: [ `${context.effectName} shuffles the deck!` ],
-        });
+        controllers.players.messageAll(new ShuffleMessage([ `${context.effectName} shuffles the deck!` ]));
         
         // Draw cards if specified
         if (effect.drawAfter) {
@@ -166,10 +162,7 @@ export class ShuffleEffectHandler extends AbstractEffectHandler<ShuffleEffect> {
         
         // If the deck is empty, show a message and return
         if (deckSize === 0) {
-            controllers.players.messageAll({
-                type: 'status',
-                components: [ `${context.effectName} couldn't draw any cards because the deck is empty!` ],
-            });
+            controllers.players.messageAll(new DrawMessage([ `${context.effectName} couldn't draw any cards because the deck is empty!` ]));
             return;
         }
         
@@ -182,19 +175,11 @@ export class ShuffleEffectHandler extends AbstractEffectHandler<ShuffleEffect> {
         }
         
         // Send a message about the draw
-        controllers.players.messageAll({
-            type: 'status',
-            components: [
-                `${context.effectName} ${target === 'self' ? 'draws' : 'makes the opponent draw'} ${actualDrawAmount} card${actualDrawAmount !== 1 ? 's' : ''}!`,
-            ],
-        });
+        controllers.players.messageAll(new DrawMessage([ `${context.effectName} ${target === 'self' ? 'draws' : 'makes the opponent draw'} ${actualDrawAmount} card${actualDrawAmount !== 1 ? 's' : ''}!` ]));
         
         // If we couldn't draw all the requested cards, show a message
         if (actualDrawAmount < drawAmount) {
-            controllers.players.messageAll({
-                type: 'status',
-                components: [ `${context.effectName} couldn't draw all ${drawAmount} cards because the deck only had ${deckSize} cards!` ],
-            });
+            controllers.players.messageAll(new DrawMessage([ `${context.effectName} couldn't draw all ${drawAmount} cards because the deck only had ${deckSize} cards!` ]));
         }
     }
 }

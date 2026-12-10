@@ -1,6 +1,6 @@
 import { sequence, loop, game, conditionalState, handleSingle } from '@cards-ts/state-machine';
 import { Controllers } from './controllers/controllers.js';
-import { GameOverMessage, KnockedOutMessage, TurnSummaryMessage } from './messages/status/index.js';
+import { GameOverMessage, KnockedOutMessage, TurnSummaryMessage, StatusEffectDamageMessage } from './messages/status/index.js';
 import { EffectQueueProcessor } from './effects/effect-queue-processor.js';
 import { CreatureData } from './repository/card-types.js';
 import { isPendingEnergySelection, isPendingCardSelection } from './effects/pending-selection-types.js';
@@ -607,18 +607,22 @@ const gameTurn = loop<Controllers>({
                         if (activeCard) {
                             if (damageResult.poisonDamage > 0) {
                                 const actualDamage = controllers.field.applyDamage(playerId, damageResult.poisonDamage);
-                                controllers.players.messageAll({
-                                    type: 'status-effect-damage',
-                                    components: [ `Player ${playerId + 1}'s card takes ${damageResult.poisonDamage} poison damage!` ],
-                                });
+                                controllers.players.messageAll(new StatusEffectDamageMessage(
+                                    [ `Player ${playerId + 1}'s card takes ${damageResult.poisonDamage} poison damage!` ],
+                                    playerId,
+                                    'poison',
+                                    damageResult.poisonDamage,
+                                ));
                             }
                         
                             if (damageResult.burnDamage > 0) {
                                 const actualDamage = controllers.field.applyDamage(playerId, damageResult.burnDamage);
-                                controllers.players.messageAll({
-                                    type: 'status-effect-damage', 
-                                    components: [ `Player ${playerId + 1}'s card takes ${damageResult.burnDamage} burn damage!` ],
-                                });
+                                controllers.players.messageAll(new StatusEffectDamageMessage(
+                                    [ `Player ${playerId + 1}'s card takes ${damageResult.burnDamage} burn damage!` ],
+                                    playerId,
+                                    'burn',
+                                    damageResult.burnDamage,
+                                ));
                             }
                         }
                     } catch (error) {

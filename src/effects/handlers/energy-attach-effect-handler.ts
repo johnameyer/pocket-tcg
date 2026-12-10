@@ -5,6 +5,8 @@ import { AbstractEffectHandler, ResolutionRequirement } from '../interfaces/effe
 import { getEffectValue, getCreatureFromTarget } from '../effect-utils.js';
 import { HandlerData } from '../../game-handler.js';
 import { TriggerProcessor } from '../trigger-processor.js';
+import { EnergyAttachMessage } from '../../messages/status/energy-attach-message.js';
+import { EnergyAttachedMessage } from '../../messages/status/energy-attached-message.js';
 
 /**
  * Handler for energy attach effects that attach energy to creatures.
@@ -58,10 +60,7 @@ export class EnergyAttachEffectHandler extends AbstractEffectHandler<EnergyAttac
         const targets = effect.target.targets;
         
         if (targets.length === 0) {
-            controllers.players.messageAll({
-                type: 'status',
-                components: [ `${context.effectName} has no valid targets` ],
-            });
+            controllers.players.messageAll(new EnergyAttachMessage([ `${context.effectName} has no valid targets` ]));
             return;
         }
         
@@ -70,10 +69,7 @@ export class EnergyAttachEffectHandler extends AbstractEffectHandler<EnergyAttac
             
             const fieldInstanceId = controllers.field.getFieldInstanceId(playerId, fieldIndex);
             if (!fieldInstanceId) {
-                controllers.players.messageAll({
-                    type: 'status',
-                    components: [ `${context.effectName} target creature not found!` ],
-                });
+                controllers.players.messageAll(new EnergyAttachMessage([ `${context.effectName} target creature not found!` ]));
                 continue;
             }
             
@@ -91,10 +87,7 @@ export class EnergyAttachEffectHandler extends AbstractEffectHandler<EnergyAttac
             );
             
             if (success) {
-                controllers.players.messageAll({
-                    type: 'status',
-                    components: [ `${context.effectName} attached ${amount} ${energyType} energy to ${creatureName}!` ],
-                });
+                controllers.players.messageAll(new EnergyAttachedMessage(energyType, creatureName, context.sourcePlayer + 1));
                 
                 TriggerProcessor.processEnergyAttachment(
                     controllers,

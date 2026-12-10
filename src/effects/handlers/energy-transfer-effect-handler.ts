@@ -8,6 +8,7 @@ import { AttachableEnergyType } from '../../repository/energy-types.js';
 import { EnergyTargetResolver, ResolvedMultiEnergyTarget } from '../target-resolvers/energy-target-resolver.js';
 import { FieldTargetResolver } from '../target-resolvers/field-target-resolver.js';
 import { ResolvedFieldTarget } from '../../repository/targets/field-target.js';
+import { EnergyTransferMessage } from '../../messages/status/energy-transfer-message.js';
 
 /**
  * Handler for energy transfer effects that move energy from one field card to another.
@@ -107,15 +108,9 @@ export class EnergyTransferEffectHandler extends AbstractEffectHandler<EnergyTra
         }
 
         if (transferred > 0) {
-            controllers.players.messageAll({
-                type: 'status',
-                components: [ `${context.effectName} transferred ${transferred} energy!` ],
-            });
+            controllers.players.messageAll(new EnergyTransferMessage([ `${context.effectName} transferred ${transferred} energy!` ]));
         } else {
-            controllers.players.messageAll({
-                type: 'status',
-                components: [ `${context.effectName} could not transfer energy!` ],
-            });
+            controllers.players.messageAll(new EnergyTransferMessage([ `${context.effectName} could not transfer energy!` ]));
         }
     }
 }

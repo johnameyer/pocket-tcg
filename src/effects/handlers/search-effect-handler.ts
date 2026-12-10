@@ -7,6 +7,8 @@ import { CardRepository } from '../../repository/card-repository.js';
 import { HandlerData } from '../../game-handler.js';
 import { CardTargetResolver } from '../target-resolvers/card-target-resolver.js';
 import { GameCard } from '../../controllers/card-types.js';
+import { SearchMessage } from '../../messages/status/search-message.js';
+import { ShuffleMessage } from '../../messages/status/shuffle-message.js';
 
 /**
  * Handler for search effects that search for cards in a specified location.
@@ -65,10 +67,7 @@ export class SearchEffectHandler extends AbstractEffectHandler<SearchEffect> {
         const availableCards = CardTargetResolver.getAvailableCards(effect.source, controllers, context);
 
         if (availableCards.length === 0) {
-            controllers.players.messageAll({
-                type: 'status',
-                components: [ `${context.effectName} found no matching cards!` ],
-            });
+            controllers.players.messageAll(new SearchMessage([ `${context.effectName} found no matching cards!` ]));
             return;
         }
         
@@ -85,10 +84,7 @@ export class SearchEffectHandler extends AbstractEffectHandler<SearchEffect> {
         this.moveCardsToHand(controllers, cardsToAdd, effect, context);
         
         // Send a message about the search
-        controllers.players.messageAll({
-            type: 'status',
-            components: [ `${context.effectName} found ${actualSearchAmount} card${actualSearchAmount !== 1 ? 's' : ''}!` ],
-        });
+        controllers.players.messageAll(new SearchMessage([ `${context.effectName} found ${actualSearchAmount} card${actualSearchAmount !== 1 ? 's' : ''}!` ]));
         
         // Shuffle the source location if it was the deck
         const location = 'location' in effect.source ? effect.source.location : 'deck';
@@ -96,10 +92,7 @@ export class SearchEffectHandler extends AbstractEffectHandler<SearchEffect> {
             const player = 'player' in effect.source ? (effect.source.player === 'self' ? context.sourcePlayer : 1 - context.sourcePlayer) : context.sourcePlayer;
             controllers.deck.shuffle(player);
             
-            controllers.players.messageAll({
-                type: 'status',
-                components: [ `${context.effectName} shuffles the deck!` ],
-            });
+            controllers.players.messageAll(new ShuffleMessage([ `${context.effectName} shuffles the deck!` ]));
         }
     }
     

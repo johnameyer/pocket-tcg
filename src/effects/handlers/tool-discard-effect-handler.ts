@@ -8,6 +8,7 @@ import { CardRepository } from '../../repository/card-repository.js';
 import { HandlerData } from '../../game-handler.js';
 import { FieldTargetResolver } from '../target-resolvers/field-target-resolver.js';
 import { FieldCard } from '../../controllers/field-controller.js';
+import { ToolDiscardMessage } from '../../messages/status/tool-discard-message.js';
 
 /**
  * Handler for tool discard effects that remove tools from creatures.
@@ -105,10 +106,7 @@ export class ToolDiscardEffectHandler extends AbstractEffectHandler<ToolDiscardE
             });
             
             // Message players
-            controllers.players.messageAll({
-                type: 'status',
-                components: [ `${context.effectName} discards ${toolData.name} from ${creatureData.name}!` ],
-            });
+            controllers.players.messageAll(new ToolDiscardMessage([ `${context.effectName} discards ${toolData.name} from ${creatureData.name}!` ]));
         }
     }
 }

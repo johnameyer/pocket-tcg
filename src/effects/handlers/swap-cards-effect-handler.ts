@@ -5,6 +5,7 @@ import { AbstractEffectHandler } from '../interfaces/effect-handler-interface.js
 import { getEffectValue } from '../effect-utils.js';
 import { CardRepository } from '../../repository/card-repository.js';
 import { HandlerData } from '../../game-handler.js';
+import { SwapCardsMessage } from '../../messages/status/swap-cards-message.js';
 
 /**
  * Handler for swap cards effects that discard cards and draw new ones.
@@ -72,15 +73,9 @@ export class SwapCardsEffectHandler extends AbstractEffectHandler<SwapCardsEffec
         
         // Message players
         if (effect.maxDrawn !== undefined && drawAmount > effect.maxDrawn) {
-            controllers.players.messageAll({
-                type: 'status',
-                components: [ `${context.effectName} causes you to discard ${cardsToDiscard.length} card(s) and draw up to ${effect.maxDrawn} card(s)!` ],
-            });
+            controllers.players.messageAll(new SwapCardsMessage([ `${context.effectName} causes you to discard ${cardsToDiscard.length} card(s) and draw up to ${effect.maxDrawn} card(s)!` ]));
         } else {
-            controllers.players.messageAll({
-                type: 'status',
-                components: [ `${context.effectName} causes you to discard ${cardsToDiscard.length} card(s) and draw ${actualDrawAmount} card(s)!` ],
-            });
+            controllers.players.messageAll(new SwapCardsMessage([ `${context.effectName} causes you to discard ${cardsToDiscard.length} card(s) and draw ${actualDrawAmount} card(s)!` ]));
         }
     }
 }

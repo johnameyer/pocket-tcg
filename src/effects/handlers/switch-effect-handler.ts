@@ -5,6 +5,7 @@ import { AbstractEffectHandler, ResolutionRequirement } from '../interfaces/effe
 import { HandlerData } from '../../game-handler.js';
 import { CardRepository } from '../../repository/card-repository.js';
 import { FieldTargetResolver } from '../target-resolvers/field-target-resolver.js';
+import { SwitchMessage } from '../../messages/status/switch-message.js';
 
 /**
  * Handler for switch effects that move a creature from the bench to the active position
@@ -81,10 +82,7 @@ export class SwitchEffectHandler extends AbstractEffectHandler<SwitchEffect> {
             // Get the creature data
             const pokemonName = controllers.cardRepository.getCreature(newActivecreature.templateId).name;
 
-            controllers.players.messageAll({
-                type: 'status',
-                components: [ `${pokemonName} was switched to active position!` ],
-            });
+            controllers.players.messageAll(new SwitchMessage([ `${pokemonName} was switched to active position!` ]));
         } catch (error) {
             // Error handling for notification
         }
