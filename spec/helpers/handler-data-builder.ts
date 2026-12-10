@@ -69,6 +69,12 @@ export class HandlerDataBuilder {
             statusEffects: {
                 activeStatusEffects: [[], []],
             },
+            effects: {
+                immediatelyPendingEffects: [],
+                activePassiveEffects: [],
+                scheduledDelayedEffects: [],
+                nextEffectId: 0,
+            },
         };
         
         // Apply customizers
