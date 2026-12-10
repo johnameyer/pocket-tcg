@@ -282,6 +282,15 @@ export class ActionValidator {
         
         const ability = creatureData.ability;
 
+        // Only manual abilities are used by the player; the rest apply or trigger on their own
+        if (ability.trigger.type !== 'manual') {
+            return false;
+        }
+
+        if (!ability.trigger.unlimited && handlerData.turnState.usedAbilitiesThisTurn.includes(`${getCurrentInstanceId(creature)}-${ability.name}`)) {
+            return false;
+        }
+
         if (ability.effects && ability.effects.length > 0) {
             const effectName = `${creatureData.name}'s ${ability.name}`;
             const instanceId = getCurrentInstanceId(creature);
