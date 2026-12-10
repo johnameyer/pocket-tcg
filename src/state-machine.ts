@@ -631,8 +631,7 @@ const gameTurn = loop<Controllers>({
                     }
                 }
                 
-                // Process end-of-turn status effect checks for current player
-                const endOfTurnResult = controllers.statusEffects.processEndOfTurnChecks(currentPlayer);
+                controllers.statusEffects.processCheckupRecovery(currentPlayer);
 
                 controllers.effects.processDueDelayedEffects(controllers, 'end-of-turn');
                 
