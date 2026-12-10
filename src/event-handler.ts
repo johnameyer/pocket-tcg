@@ -17,10 +17,11 @@ import { getCurrentTemplateId } from './utils/field-card-utils.js';
 import { isPendingEnergySelection, isPendingCardSelection, isPendingChoiceSelection, isPendingFieldSelection } from './effects/pending-selection-types.js';
 import { PassiveEffectMatcher } from './effects/passive-effect-matcher.js';
 import { matchesPlayerTarget } from './utils/player-target-utils.js';
+import { isBasicCreature } from './utils/creature-utils.js';
 
 // Template ids of the cards in hand that can be placed during setup
 const getSetupCreatureIds = (controllers: Controllers, playerId: number): string[] => controllers.hand.getHand(playerId)
-    .filter(card => card.type === 'creature' && controllers.cardRepository.cardRepository.isBasicCreature(card.templateId))
+    .filter(card => card.type === 'creature' && isBasicCreature(controllers.cardRepository.cardRepository, card.templateId))
     .map(card => card.templateId);
 
 /**
@@ -260,7 +261,7 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                 }),
                 EventHandler.validate('Cannot play evolved creature directly', (controllers: Controllers, source: number, message: PlayCardResponseMessage) => {
                     if (message.cardType === 'creature') {
-                        return !controllers.cardRepository.cardRepository.isBasicCreature(message.templateId);
+                        return !isBasicCreature(controllers.cardRepository.cardRepository, message.templateId);
                     }
                     return false;
                 }),

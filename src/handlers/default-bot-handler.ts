@@ -6,6 +6,7 @@ import { CardRepository } from '../repository/card-repository.js';
 import { getCurrentTemplateId } from '../utils/field-card-utils.js';
 import { isPendingEnergySelection, isPendingCardSelection, isPendingChoiceSelection, isPendingFieldSelection } from '../effects/pending-selection-types.js';
 import { ActionValidator } from '../effects/action-validator.js';
+import { isBasicCreature } from '../utils/creature-utils.js';
 
 export class DefaultBotHandler extends GameHandler {
     private cardRepository: CardRepository;
@@ -112,7 +113,7 @@ export class DefaultBotHandler extends GameHandler {
     handleSetup(handlerData: HandlerData, responsesQueue: HandlerResponsesQueue<ResponseMessage>): void {
         const hand = handlerData.hand.hand;
         // The opening hand always holds at least one basic creature
-        const [ activeCard, ...benchCards ] = hand.filter(card => card.type === 'creature' && this.cardRepository.isBasicCreature(card.templateId));
+        const [ activeCard, ...benchCards ] = hand.filter(card => card.type === 'creature' && isBasicCreature(this.cardRepository, card.templateId));
         
         // Bot selects first basic creature as active, others for bench (max 3 bench)
         responsesQueue.push(new SetupCompleteResponseMessage(

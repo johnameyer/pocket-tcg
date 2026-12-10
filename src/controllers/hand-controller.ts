@@ -4,6 +4,7 @@ import { GameCard } from './card-types.js';
 import { DeckController } from './deck-controller.js';
 import { DiscardController } from './discard-controller.js';
 import { CardRepositoryController } from './card-repository-controller.js';
+import { isBasicCreature } from '../utils/creature-utils.js';
 
 type HandDependencies = {
     deck: DeckController;
@@ -71,8 +72,8 @@ export class HandController extends AbstractController<GameCard[][], HandDepende
         const hand = this.state[playerId];
         const deck = this.controllers.deck.getDeck(playerId);
         
-        const isBasicCreature = (card: GameCard): boolean => card.type === 'creature'
-            && this.controllers.cardRepository.cardRepository.isBasicCreature(card.templateId);
+        const isBasic = (card: GameCard): boolean => card.type === 'creature'
+            && isBasicCreature(this.controllers.cardRepository.cardRepository, card.templateId);
         
         // Shuffle the deck
         this.controllers.deck.shuffleDeck(playerId);
@@ -90,7 +91,7 @@ export class HandController extends AbstractController<GameCard[][], HandDepende
             }
             
             // Check if this hand has at least one basic creature
-            if (hand.some(isBasicCreature)) {
+            if (hand.some(isBasic)) {
                 return;
             }
             
