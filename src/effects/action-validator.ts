@@ -39,8 +39,8 @@ export class ActionValidator {
      */
     static canAttachEnergy(handlerData: HandlerData, cardRepository: CardRepository, playerId: number, energyType?: string): boolean {
         // Check if energy is available (currentEnergy is not null)
-        if (handlerData.energy.currentEnergy[playerId] === null) {
-            return false; 
+        if (handlerData.energy.currentEnergy[playerId] === null || handlerData.energy.currentEnergy[playerId] === undefined) {
+            return false;
         }
         
         if (handlerData.energy.isAbsoluteFirstTurn) {
@@ -142,6 +142,8 @@ export class ActionValidator {
                 return this.canPlaySupporterCard(handlerData, cardRepository, cardId, playerId);
             case 'stadium':
                 return this.canPlayStadiumCard(handlerData, cardRepository, cardId, playerId);
+            case 'tool':
+                return this.canPlayToolCard(handlerData, cardId, playerId);
             default:
                 return false;
         }
@@ -223,6 +225,18 @@ export class ActionValidator {
         return true;
     }
     
+    /**
+     * Checks if a tool card can be played (requires a creature on field without a tool).
+     */
+    private static canPlayToolCard(handlerData: HandlerData, cardId: string, playerId: number): boolean {
+        const creatures = handlerData.field?.creatures?.[playerId] ?? [];
+        const attachedTools = handlerData.tools.attachedTools;
+        return creatures.some(creature => {
+            const fid = creature?.fieldInstanceId;
+            return fid && !attachedTools[fid];
+        });
+    }
+
     /**
      * Checks if the active stadium has a usable manual effect this turn.
      */
