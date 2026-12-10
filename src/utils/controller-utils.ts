@@ -1,4 +1,3 @@
-import { reconstruct } from '@cards-ts/core';
 import { Controllers } from '../controllers/controllers.js';
 import { HandlerData } from '../game-handler.js';
 
@@ -30,22 +29,58 @@ export class ControllerUtils {
         if (this.isHandlerData(controllers)) {
             return controllers as HandlerData;
         }
-        
-        // Create a HandlerData view by calling getFor on each controller
-        return Object.fromEntries(
-            Object.entries(controllers).map(([ key, value ]) => {
-                // Skip null or undefined values
-                if (value === null || value === undefined) {
-                    return [ key, value ];
-                }
-                
-                // Call getFor on controllers that have this method
-                const handlerData = hasGetFor(value) ? value.getFor(position) : value;
-                
-                // Deep clone the handler data to avoid modifying the original
-                return [ key, reconstruct(handlerData) ];
-            }),
-        ) as HandlerData;
+
+        /*
+         * getFor() itself is cheap (GlobalController.getFor() just returns
+         * `this.state`, no cloning) - call it eagerly for every controller so
+         * every key's raw data reflects the exact same instant, matching the
+         * old eager implementation's atomicity. Only structuredClone() - the
+         * actually expensive part, and the dominant remaining CPU cost during
+         * ISMCTS tree search - is deferred to first read of that key, and
+         * cached on `target` so repeat reads are free.
+         *
+         * This laziness must stay per-clone, not per-getFor(): controllers
+         * hold mutable state that the game engine updates in place as effects
+         * apply, and a single createPlayerView() result can be read from
+         * multiple call sites across one synchronous decision. Deferring
+         * getFor() itself (as an earlier version of this code did) let two
+         * keys on the same view reflect different points in time if state
+         * mutated between reads - e.g. `energy` reflecting a post-knockout
+         * update while `field` still reflected the pre-knockout snapshot -
+         * producing states FieldController.validate() correctly rejected as
+         * inconsistent (energy attached to a field instance that no longer
+         * existed). Capturing raw state up front closes that gap.
+         */
+        const raw = {} as Record<string, unknown>;
+        for (const [ key, value ] of Object.entries(controllers)) {
+            raw[key] = value === null || value === undefined
+                ? value
+                : (hasGetFor(value) ? value.getFor(position) : value);
+        }
+        const target = {} as Record<string, unknown>;
+        const materialize = (prop: string): void => {
+            if (prop in target || !(prop in controllers)) {
+                return;
+            }
+            const value = raw[prop];
+            target[prop] = value === undefined ? undefined : structuredClone(value);
+        };
+        return new Proxy(target, {
+            get(_target, prop: string) {
+                materialize(prop);
+                return target[prop];
+            },
+            has(_target, prop: string) {
+                return prop in target || prop in controllers;
+            },
+            ownKeys(_target) {
+                return [ ...new Set([ ...Reflect.ownKeys(target), ...Reflect.ownKeys(controllers) ]) ];
+            },
+            getOwnPropertyDescriptor(_target, prop: string) {
+                materialize(prop);
+                return Reflect.getOwnPropertyDescriptor(target, prop);
+            },
+        }) as HandlerData;
     }
     
     /**
