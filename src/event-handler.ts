@@ -200,9 +200,8 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
 
             // Process before-knockout triggers for any cards knocked out during this attack
             for (let playerId = 0; playerId < controllers.players.count; playerId++) {
-                for (const card of controllers.field.getCards(playerId)) {
-                    const { maxHp } = controllers.cardRepository.getCreature(card.templateId);
-                    if (card.damageTaken >= maxHp) {
+                for (const [ fieldIndex, card ] of controllers.field.getCards(playerId).entries()) {
+                    if (card.damageTaken >= controllers.field.getMaxHp(playerId, fieldIndex)) {
                         TriggerProcessor.processBeforeKnockout(
                             controllers,
                             playerId,

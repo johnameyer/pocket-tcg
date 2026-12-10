@@ -43,8 +43,9 @@ export class IntermediaryHandler extends GameHandler {
         const benchedCardsData = handlerData.field.creatures[playerId].map(toFieldCard);
         
         // Convert raw card data to display format with names and HP
-        const benchedCards = benchedCardsData.map((card: FieldCard) => {
-            const { name, maxHp } = cardRepo.getCreature(card.templateId);
+        const benchedCards = benchedCardsData.map((card: FieldCard, fieldIndex: number) => {
+            const { name } = cardRepo.getCreature(card.templateId);
+            const maxHp = helpers.getFieldMaxHp(cardRepo, handlerData, playerId, fieldIndex);
             return {
                 ...card,
                 name,
@@ -57,7 +58,7 @@ export class IntermediaryHandler extends GameHandler {
             const benchOptions = benchedCards.map((card: FieldCard, index: number) => {
                 const cardData = this.cardRepository.getCreature(card.templateId);
                 return {
-                    name: `${cardData.name} (HP: ${cardData.maxHp})`,
+                    name: `${cardData.name} (HP: ${helpers.getFieldMaxHp(this.cardRepository, handlerData, playerId, index)})`,
                     value: index,
                 };
             });
