@@ -257,3 +257,42 @@ describe('Switch Effect', () => {
         expect(getCurrentTemplateId(state.field.creatures[1][1])).to.equal('basic-creature', 'Original active should be on bench');
     });
 });
+
+describe('Selection by the opponent', () => {
+    const repository = new MockCardRepository({
+        supporters: {
+            'forced-switch': {
+                templateId: 'forced-switch',
+                name: 'Forced Switch',
+                effects: [{
+                    type: 'switch',
+                    target: { type: 'fixed', player: 'opponent', position: 'active' },
+                    switchWith: { type: 'single-choice', chooser: 'opponent', criteria: { player: 'opponent', location: 'field', position: 'bench' }},
+                }],
+            },
+        },
+    });
+
+    const setup = (card: string) => StateBuilder.combine(
+        StateBuilder.withCreatures(0, 'basic-creature'),
+        StateBuilder.withCreatures(1, 'basic-creature', [ 'high-hp-creature', 'tank-creature' ]),
+        StateBuilder.withHand(0, [{ templateId: card, type: 'supporter' }]),
+        StateBuilder.withDeck(0, Array(5).fill({ templateId: 'basic-creature' })),
+    );
+
+    it('asks the opponent which creature to switch in', () => {
+        const { state } = runTestGame({
+            actions: [ new PlayCardResponseMessage('forced-switch', 'supporter') ],
+            customRepository: repository,
+            stateCustomizer: setup('forced-switch'),
+        });
+        const { state: chosen } = runTestGame({
+            actions: [ new SelectTargetResponseMessage([{ playerId: 1, fieldIndex: 2 }]) ],
+            customRepository: repository,
+            resumeFrom: state,
+            playerPosition: 1,
+        });
+
+        expect(getCurrentTemplateId(chosen.field.creatures[1][0])).to.equal('tank-creature');
+    });
+});
