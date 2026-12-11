@@ -13,9 +13,15 @@ import { AttackDamageResolver } from './effects/attack-damage-resolver.js';
 import { ActionValidator } from './effects/action-validator.js';
 import { ControllerUtils } from './utils/controller-utils.js';
 import { EffectQueueProcessor } from './effects/effect-queue-processor.js';
+import { isBasicCreature } from './utils/creature-utils.js';
 import { getCurrentTemplateId } from './utils/field-card-utils.js';
 import { isPendingEnergySelection, isPendingCardSelection, isPendingChoiceSelection, isPendingFieldSelection } from './effects/pending-selection-types.js';
 import { PassiveEffectMatcher } from './effects/passive-effect-matcher.js';
+
+// Template ids of the cards in hand that can be placed during setup
+const getSetupCreatureIds = (controllers: Controllers, playerId: number): string[] => controllers.hand.getHand(playerId)
+    .filter(card => card.type === 'creature' && isBasicCreature(controllers.cardRepository.cardRepository, card.templateId))
+    .map(card => card.templateId);
 
 /**
  * FALLBACK HANDLING NOTES:
@@ -227,8 +233,7 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                 }),
                 EventHandler.validate('Cannot play evolved creature directly', (controllers: Controllers, source: number, message: PlayCardResponseMessage) => {
                     if (message.cardType === 'creature') {
-                        const creatureData = controllers.cardRepository.getCreature(message.templateId);
-                        return creatureData.previousStageName !== undefined;
+                        return !isBasicCreature(controllers.cardRepository.cardRepository, message.templateId);
                     }
                     return false;
                 }),
@@ -511,23 +516,20 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
         validateEvent: {
             validators: [
                 EventHandler.validate('Invalid active card', (controllers: Controllers, source: number, message: SetupCompleteResponseMessage) => {
-                    const hand = controllers.hand.getHand(source);
-                    return !hand.some(card => card.templateId === message.activeCardId && card.type === 'creature');
+                    return !getSetupCreatureIds(controllers, source).includes(message.activeCardId);
                 }),
                 EventHandler.validate('Invalid bench cards', (controllers: Controllers, source: number, message: SetupCompleteResponseMessage) => {
-                    const hand = controllers.hand.getHand(source);
-                    return message.benchCardIds.some(cardId => !hand.some(card => card.templateId === cardId && card.type === 'creature'),
-                    );
+                    const creatureIds = getSetupCreatureIds(controllers, source);
+                    return message.benchCardIds.some(cardId => !creatureIds.includes(cardId));
                 }),
             ],
             fallback: (controllers: Controllers, source: number, message: SetupCompleteResponseMessage) => {
                 // Smart fallback: provide fallback creature selection
-                const hand = controllers.hand.getHand(source);
-                const creatureCards = hand.filter(card => card.type === 'creature');
+                const creatureIds = getSetupCreatureIds(controllers, source);
                 
-                if (creatureCards.length > 0) {
-                    const activeCardId = creatureCards[0].templateId;
-                    const benchCardIds = creatureCards.slice(1, Math.min(4, creatureCards.length)).map(card => card.templateId);
+                if (creatureIds.length > 0) {
+                    const activeCardId = creatureIds[0];
+                    const benchCardIds = creatureIds.slice(1, 4);
                     return new SetupCompleteResponseMessage(activeCardId, benchCardIds);
                 }
                 
