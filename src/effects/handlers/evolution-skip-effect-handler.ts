@@ -4,6 +4,7 @@ import { EvolutionSkipEffect } from '../../repository/effect-types.js';
 import { CreatureData } from '../../repository/card-types.js';
 import { ResolvedFieldTarget } from '../../repository/targets/field-target.js';
 import { EffectContext } from '../effect-context.js';
+import { registerPassiveAbility } from '../passive-ability.js';
 import { AbstractEffectHandler, ResolutionRequirement } from '../interfaces/effect-handler-interface.js';
 import { HandlerData } from '../../game-handler.js';
 import { GameCard } from '../../controllers/card-types.js';
@@ -118,7 +119,7 @@ export class EvolutionSkipEffectHandler extends AbstractEffectHandler<EvolutionS
         const fieldInstanceId = controllers.field.getFieldInstanceId(playerId, fieldIndex);
         if (fieldInstanceId) {
             controllers.turnState.markEvolvedThisTurn(fieldInstanceId);
-            controllers.effects.clearEffectsForInstance(fieldInstanceId);
+            controllers.effects.clearAbilityEffectsForInstance(fieldInstanceId);
         }
         if (fieldIndex === 0) {
             controllers.statusEffects.clearAllStatusEffects(playerId);
@@ -130,6 +131,7 @@ export class EvolutionSkipEffectHandler extends AbstractEffectHandler<EvolutionS
         } else {
             controllers.field.evolveBenchedCard(playerId, fieldIndex - 1, stage2Card.templateId, stage2Card.instanceId, turnNumber);
         }
+        registerPassiveAbility(controllers, playerId, fieldIndex);
 
         controllers.hand.removeCards(playerId, [ stage2Card ]);
 

@@ -289,8 +289,8 @@ describe('Creature Retreat System', () => {
         });
     });
 
-    describe('Passive effects cleared on retreat', () => {
-        it('should clear tool passive effects when creature retreats', () => {
+    describe('Passive effects after retreat', () => {
+        it('keeps a tool and its effect on the creature that retreats', () => {
             const testRepository = new MockCardRepository({
                 tools: {
                     'retreat-reducer': {
@@ -322,9 +322,11 @@ describe('Creature Retreat System', () => {
                 ),
             });
 
-            // After retreat, the tool passive effect should be cleared because the tool retreated with the creature
-            const retreatReductionEffects = state.effects.activePassiveEffects.filter(e => e.effect.type === 'retreat-cost-modification' && e.effect.operation === 'decrease');
-            expect(retreatReductionEffects).to.have.lengthOf(0, 'Tool passive effect should be cleared when creature with tool retreats');
+            // The tool stays attached to the retreated creature, so its effect stays with it
+            const retreated = state.field.creatures[0][1];
+            expect(state.tools.attachedTools[retreated.fieldInstanceId].templateId).to.equal('retreat-reducer');
+            const retreatReductionEffects = state.effects.activePassiveEffects.filter(e => e.effect.type === 'retreat-cost-modification');
+            expect(retreatReductionEffects.map(e => e.cardInstanceId)).to.deep.equal([ retreated.fieldInstanceId ]);
             
             // The creature should have successfully retreated
             expect(getCurrentTemplateId(state.field.creatures[0][0])).to.equal('high-hp-creature');

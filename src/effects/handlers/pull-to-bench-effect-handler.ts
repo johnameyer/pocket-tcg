@@ -1,3 +1,4 @@
+import { registerPassiveAbility } from '../passive-ability.js';
 import { Controllers } from '../../controllers/controllers.js';
 import { PullToBenchEffect } from '../../repository/effect-types.js';
 import { EffectContext } from '../effect-context.js';
@@ -40,6 +41,7 @@ export class PullToBenchEffectHandler extends AbstractEffectHandler<PullToBenchE
             const placed = controllers.field.addToBench(playerId, card.templateId);
             if (placed) {
                 deck.splice(deckIndex, 1);
+                registerPassiveAbility(controllers, playerId, controllers.field.getCards(playerId).length - 1);
             }
         }
     }
