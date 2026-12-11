@@ -1,5 +1,6 @@
 import { Controllers } from '../../controllers/controllers.js';
 import { PullEvolutionEffect } from '../../repository/effect-types.js';
+import { registerPassiveAbility } from '../passive-ability.js';
 import { EffectContext } from '../effect-context.js';
 import { AbstractEffectHandler, ResolutionRequirement } from '../interfaces/effect-handler-interface.js';
 import { getCreatureFromTarget } from '../effect-utils.js';
@@ -70,11 +71,15 @@ export class PullEvolutionEffectHandler extends AbstractEffectHandler<PullEvolut
             const [ evolutionCard ] = deck.splice(evolutionIndex, 1);
             const turnNumber = controllers.turnCounter.getTurnNumber();
 
+            // The previous form's ability stops applying
+            controllers.effects.clearAbilityEffectsForInstance(controllers.field.getFieldInstanceId(playerId, fieldIndex)!);
+
             if (fieldIndex === 0) {
                 controllers.field.evolveActiveCard(playerId, evolutionCard.templateId, evolutionCard.instanceId, turnNumber);
             } else {
                 controllers.field.evolveBenchedCard(playerId, fieldIndex - 1, evolutionCard.templateId, evolutionCard.instanceId, turnNumber);
             }
+            registerPassiveAbility(controllers, playerId, fieldIndex);
 
             const evolutionData = controllers.cardRepository.getCreature(evolutionCard.templateId);
             controllers.players.messageAll(new EvolutionMessage(targetData.name, evolutionData.name, `Player ${playerId + 1}`, evolutionCard.templateId));
