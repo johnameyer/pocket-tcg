@@ -573,7 +573,7 @@ export class FieldTargetResolver {
      * @param handlerData HandlerData view
      * @returns True if the creature matches the criteria, false otherwise
      */
-    private static creatureMatchesCriteria(
+    static creatureMatchesCriteria(
         creature: FieldCard,
         criteria: FieldTargetCriteria,
         handlerData: HandlerData,

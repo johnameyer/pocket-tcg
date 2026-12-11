@@ -737,9 +737,8 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                     return controllers.energy.isFirstTurnRestricted();
                 }),
                 EventHandler.validate('Energy attachment is prevented', (controllers: Controllers, source: number, message: AttachEnergyResponseMessage) => {
-                    const preventionEffects = controllers.effects.getPassiveEffectsByType('prevent-energy-attachment');
-                    const isPrevented = PassiveEffectMatcher.isEnergyAttachmentPrevented(controllers, source, message.fieldPosition);
-                    return isPrevented;
+                    const handlerData = ControllerUtils.createPlayerView(controllers, source);
+                    return PassiveEffectMatcher.isEnergyAttachmentPrevented(handlerData, controllers.cardRepository.cardRepository, source, message.fieldPosition);
                 }),
             ],
             fallback: (controllers: Controllers, source: number, message: AttachEnergyResponseMessage) => {
@@ -932,47 +931,9 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                     const benchCards = controllers.field.getCards(source).slice(1);
                     return message.benchIndex < 0 || message.benchIndex >= benchCards.length;
                 }),
-                EventHandler.validate('Insufficient energy for retreat', (controllers: Controllers, source: number, message: RetreatResponseMessage) => {
-                    const fieldInstanceId = controllers.field.getFieldInstanceId(source, 0);
-                    if (!fieldInstanceId) {
-                        return true; 
-                    }
-                    
-                    const activeCard = controllers.field.getCardByPosition(source, 0);
-                    if (!activeCard) {
-                        return true; 
-                    }
-                    
-                    const creatureData = controllers.cardRepository.getCreature(activeCard.templateId);
-                    const baseRetreatCost = creatureData.retreatCost;
-                    
-                    // Calculate effective retreat cost with modifiers
-                    const effectiveRetreatCost = PassiveEffectMatcher.calculateEffectiveRetreatCost(
-                        controllers,
-                        source,
-                        0,
-                        baseRetreatCost,
-                    );
-                    
-                    const attachedEnergy = controllers.energy.getAttachedEnergyByInstance(fieldInstanceId);
-                    const totalEnergy = Object.values(attachedEnergy).reduce((sum, amount) => sum + amount, 0);
-                    
-                    return totalEnergy < effectiveRetreatCost;
-                }),
-                EventHandler.validate('Cannot retreat while paralyzed', (controllers: Controllers, source: number, message: RetreatResponseMessage) => {
-                    return controllers.statusEffects.hasStatusEffect(source, 0, 'paralyzed');
-                }),
-                EventHandler.validate('Cannot retreat - retreat prevented', (controllers: Controllers, source: number, message: RetreatResponseMessage) => {
-                    const activeCard = controllers.field.getCardByPosition(source, 0);
-                    if (!activeCard) {
-                        return false; // No active card means validation passes (no prevention)
-                    }
-                    
-                    // Check if there are any retreat-prevention passive effects targeting this creature
-                    const applicableEffects = PassiveEffectMatcher.getApplicableRetreatPreventions(controllers, source, 0);
-                    
-                    // If any applicable effects found, retreat is prevented
-                    return applicableEffects.length > 0;
+                EventHandler.validate('Cannot retreat', (controllers: Controllers, source: number, message: RetreatResponseMessage) => {
+                    const handlerData = ControllerUtils.createPlayerView(controllers, source);
+                    return !ActionValidator.canRetreat(handlerData, controllers.cardRepository.cardRepository, source);
                 }),
             ],
             fallback: (controllers: Controllers, source: number, message: RetreatResponseMessage) => {
@@ -1009,7 +970,8 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
             const creatureData = controllers.cardRepository.getCreature(activeCard.templateId);
             const baseRetreatCost = creatureData.retreatCost;
             const effectiveRetreatCost = PassiveEffectMatcher.calculateEffectiveRetreatCost(
-                controllers,
+                ControllerUtils.createPlayerView(controllers, sourceHandler),
+                controllers.cardRepository.cardRepository,
                 sourceHandler,
                 0,
                 baseRetreatCost,
