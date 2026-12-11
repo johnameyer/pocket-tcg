@@ -69,6 +69,7 @@ describe('Full Game Conservation', () => {
             }] },
             'swap-item': { templateId: 'swap-item', name: 'Swap Item', effects: [{ type: 'swap-cards', discardAmount: { type: 'constant', value: 1 }, drawAmount: { type: 'constant', value: 1 }}] },
             'search-item': { templateId: 'search-item', name: 'Search Item', effects: [{ type: 'search', source: { type: 'single-choice', chooser: 'self', location: 'deck', criteria: { stage: 0 }}, amount: { type: 'constant', value: 1 }, destination: 'hand' }] },
+            'bench-pull': { templateId: 'bench-pull', name: 'Bench Pull', effects: [{ type: 'pull-to-bench', criteria: { stage: 0 }, count: 1 }] },
             'tool-removal': { templateId: 'tool-removal', name: 'Tool Removal', effects: [{ type: 'tool-discard', target: { type: 'single-choice', chooser: 'self', criteria: { player: 'opponent', location: 'field' }}}] },
         },
         tools: {
@@ -89,7 +90,7 @@ describe('Full Game Conservation', () => {
             'mid-fire', 'top-fire', 'top-fire',
             'self-shuffle', 'opponent-shuffle', 'hand-discard', 'hand-return',
             'skip-evolution', 'swap-item', 'search-item', 'tool-removal',
-            'test-tool', 'stadium-one', 'stadium-two',
+            'test-tool', 'stadium-one', 'bench-pull',
         ];
     }
 
