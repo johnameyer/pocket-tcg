@@ -171,10 +171,7 @@ const handleGameOver = sequence<Controllers>([
             if (controllers.turnCounter.isMaxTurnsReached()) {
                 controllers.players.messageAll(new GameOverMessage('Tie - Turn limit reached'));
             } else {
-                const winnerName = getWinner(controllers);
-                if (winnerName) {
-                    controllers.players.messageAll(new GameOverMessage(winnerName));
-                }
+                controllers.players.messageAll(new GameOverMessage(getResult(controllers)));
             }
         },
     },
@@ -211,24 +208,19 @@ const handleKnockout = sequence<Controllers>([
     }),
 ]);
 
-// Get the winner of the game
-const getWinner = (controllers: Controllers): string => {
-    // Check if Controllers player is defeated
-    for (let i = 0; i < controllers.players.count; i++) {
-        if (isPlayerDefeated(controllers, i)) {
-            const winnerIndex = (i + 1) % controllers.players.count;
-            return `Player ${winnerIndex + 1}`;
-        }
-    }
+// Whether a player has met a win condition: their opponent has no creatures left, or they have enough points
+const hasMetWinCondition = (controllers: Controllers, playerId: number) => {
+    const opponentId = (playerId + 1) % controllers.players.count;
+    return isPlayerDefeated(controllers, opponentId) || hasWonByPoints(controllers, playerId);
+};
+
+// Describe the result of a finished game; it is a draw when both players meet a win condition at once
+const getResult = (controllers: Controllers): string => {
+    const winners = new Array(controllers.players.count).fill(undefined)
+        .map((_, playerId) => playerId)
+        .filter(playerId => hasMetWinCondition(controllers, playerId));
     
-    // Check if Controllers player has won by points
-    for (let i = 0; i < controllers.players.count; i++) {
-        if (hasWonByPoints(controllers, i)) {
-            return `Player ${i + 1}`;
-        }
-    }
-    
-    return '';
+    return winners.length === 1 ? `Player ${winners[0] + 1} won` : 'Tie - Both players met a win condition';
 };
 
 // Draw a card and show turn summary

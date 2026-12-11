@@ -1,20 +1,20 @@
 import { Message, Presentable } from '@cards-ts/core';
 
-function generateMessage(player: string): Presentable[] {
-    return [ player, 'won' ];
+function generateMessage(result: string): Presentable[] {
+    return [ result ];
 }
 
 /**
- * Class that denotes that a player won
+ * Class that announces the result of a finished game
  */
 export class GameOverMessage extends Message {
 
     public readonly type = 'game-over-message';
 
     /**
-     * @param player the hand that won
+     * @param result who won, or why the game was a tie
      */
-    constructor(public readonly player: string) {
-        super(generateMessage(player));
+    constructor(public readonly result: string) {
+        super(generateMessage(result));
     }
 }
