@@ -6,6 +6,7 @@ import { CreatureData } from './repository/card-types.js';
 import { isPendingEnergySelection, isPendingCardSelection } from './effects/pending-selection-types.js';
 import { TriggerProcessor } from './effects/trigger-processor.js';
 import { PassiveEffectMatcher } from './effects/passive-effect-matcher.js';
+import type { FieldCard } from './controllers/field-controller.js';
 
 // Helper function to calculate points awarded for knocking out a creature
 const calculateKnockoutPoints = (creatureData: CreatureData): number => {
@@ -28,9 +29,8 @@ const isCardKnockedOut = (controllers: Controllers) => {
         
         // Check bench card knockouts
         const benchCards = controllers.field.getCards(i).slice(1); // Skip active card
-        for (const benchCard of benchCards) {
-            const { maxHp } = controllers.cardRepository.getCreature(benchCard.templateId);
-            if (benchCard.damageTaken >= maxHp) {
+        for (const [ benchIndex, benchCard ] of benchCards.entries()) {
+            if (benchCard.damageTaken >= controllers.field.getMaxHp(i, benchIndex + 1)) {
                 return true;
             }
         }
@@ -122,11 +122,11 @@ const processKnockouts = {
             
             // Check bench card knockouts
             const benchCards = controllers.field.getCards(i).slice(1); // Skip active card
-            for (let benchIndex = 0; benchIndex < benchCards.length; benchIndex++) {
+            // Last first, so removing a card doesn't shift the positions still to be checked
+            for (let benchIndex = benchCards.length - 1; benchIndex >= 0; benchIndex--) {
                 const benchCard = benchCards[benchIndex];
-                const { maxHp } = controllers.cardRepository.getCreature(benchCard.templateId);
                 
-                if (benchCard.damageTaken >= maxHp) {
+                if (benchCard.damageTaken >= controllers.field.getMaxHp(i, benchIndex + 1)) {
                     // Send knockout message
                     const cardData = controllers.cardRepository.getCreature(benchCard.templateId);
                     controllers.players.messageAll(new KnockedOutMessage(`${cardData.name} (bench)`));
@@ -232,6 +232,12 @@ const getWinner = (controllers: Controllers): string => {
 };
 
 // Draw a card and show turn summary
+const toCreatureInfo = (controllers: Controllers, playerId: number, card: FieldCard, fieldIndex: number) => {
+    const { name } = controllers.cardRepository.getCreature(card.templateId);
+    const maxHp = controllers.field.getMaxHp(playerId, fieldIndex);
+    return { name, hp: Math.max(0, maxHp - card.damageTaken), maxHp };
+};
+
 const drawCardAndShowSummary = {
     name: 'drawCardAndShowSummary',
     run: (controllers: Controllers) => {
@@ -247,29 +253,10 @@ const drawCardAndShowSummary = {
         const opponentBench = controllers.field.getPlayedCards(opponentId).slice(1);
         
         // Convert to CreatureInfo format
-        const myCardInfo = myCard ? {
-            name: cardRepo.getCreature(myCard.templateId).name,
-            hp: Math.max(0, cardRepo.getCreature(myCard.templateId).maxHp - myCard.damageTaken),
-            maxHp: cardRepo.getCreature(myCard.templateId).maxHp,
-        } : { name: 'None', hp: 0, maxHp: 0 };
-        
-        const opponentCardInfo = opponentCard ? {
-            name: cardRepo.getCreature(opponentCard.templateId).name,
-            hp: Math.max(0, cardRepo.getCreature(opponentCard.templateId).maxHp - opponentCard.damageTaken),
-            maxHp: cardRepo.getCreature(opponentCard.templateId).maxHp,
-        } : { name: 'None', hp: 0, maxHp: 0 };
-        
-        const myBenchInfo = myBench.map(card => ({
-            name: cardRepo.getCreature(card.templateId).name,
-            hp: Math.max(0, cardRepo.getCreature(card.templateId).maxHp - card.damageTaken),
-            maxHp: cardRepo.getCreature(card.templateId).maxHp,
-        }));
-        
-        const opponentBenchInfo = opponentBench.map(card => ({
-            name: cardRepo.getCreature(card.templateId).name,
-            hp: Math.max(0, cardRepo.getCreature(card.templateId).maxHp - card.damageTaken),
-            maxHp: cardRepo.getCreature(card.templateId).maxHp,
-        }));
+        const myCardInfo = myCard ? toCreatureInfo(controllers, currentPlayer, myCard, 0) : { name: 'None', hp: 0, maxHp: 0 };
+        const opponentCardInfo = opponentCard ? toCreatureInfo(controllers, opponentId, opponentCard, 0) : { name: 'None', hp: 0, maxHp: 0 };
+        const myBenchInfo = myBench.map((card, index) => toCreatureInfo(controllers, currentPlayer, card, index + 1));
+        const opponentBenchInfo = opponentBench.map((card, index) => toCreatureInfo(controllers, opponentId, card, index + 1));
         
         const handCards = controllers.hand.getHand(currentPlayer)
             .map(card => cardRepo.getCreature(card.templateId).name)
@@ -475,29 +462,10 @@ const gameTurn = loop<Controllers>({
                 const opponentBench = controllers.field.getPlayedCards(opponentId).slice(1);
                 
                 // Convert to CreatureInfo format
-                const myActiveInfo = myActive ? {
-                    name: cardRepo.getCreature(myActive.templateId).name,
-                    hp: Math.max(0, cardRepo.getCreature(myActive.templateId).maxHp - myActive.damageTaken),
-                    maxHp: cardRepo.getCreature(myActive.templateId).maxHp,
-                } : { name: 'None', hp: 0, maxHp: 0 };
-                
-                const opponentActiveInfo = opponentActive ? {
-                    name: cardRepo.getCreature(opponentActive.templateId).name,
-                    hp: Math.max(0, cardRepo.getCreature(opponentActive.templateId).maxHp - opponentActive.damageTaken),
-                    maxHp: cardRepo.getCreature(opponentActive.templateId).maxHp,
-                } : { name: 'None', hp: 0, maxHp: 0 };
-                
-                const myBenchInfo = myBench.map(card => ({
-                    name: cardRepo.getCreature(card.templateId).name,
-                    hp: Math.max(0, cardRepo.getCreature(card.templateId).maxHp - card.damageTaken),
-                    maxHp: cardRepo.getCreature(card.templateId).maxHp,
-                }));
-                
-                const opponentBenchInfo = opponentBench.map(card => ({
-                    name: cardRepo.getCreature(card.templateId).name,
-                    hp: Math.max(0, cardRepo.getCreature(card.templateId).maxHp - card.damageTaken),
-                    maxHp: cardRepo.getCreature(card.templateId).maxHp,
-                }));
+                const myActiveInfo = myActive ? toCreatureInfo(controllers, currentPlayer, myActive, 0) : { name: 'None', hp: 0, maxHp: 0 };
+                const opponentActiveInfo = opponentActive ? toCreatureInfo(controllers, opponentId, opponentActive, 0) : { name: 'None', hp: 0, maxHp: 0 };
+                const myBenchInfo = myBench.map((card, index) => toCreatureInfo(controllers, currentPlayer, card, index + 1));
+                const opponentBenchInfo = opponentBench.map((card, index) => toCreatureInfo(controllers, opponentId, card, index + 1));
                 
                 const handCards = controllers.hand.getHand(currentPlayer)
                     .map(card => {
@@ -640,9 +608,8 @@ const gameTurn = loop<Controllers>({
 
                 // Process before-knockout triggers for cards knocked out by status effects
                 for (let playerId = 0; playerId < controllers.players.count; playerId++) {
-                    for (const card of controllers.field.getCards(playerId)) {
-                        const { maxHp } = controllers.cardRepository.getCreature(card.templateId);
-                        if (card.damageTaken >= maxHp) {
+                    for (const [ fieldIndex, card ] of controllers.field.getCards(playerId).entries()) {
+                        if (card.damageTaken >= controllers.field.getMaxHp(playerId, fieldIndex)) {
                             TriggerProcessor.processBeforeKnockout(controllers, playerId, card.instanceId, card.templateId);
                         }
                     }

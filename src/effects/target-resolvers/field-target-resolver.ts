@@ -348,7 +348,7 @@ export class FieldTargetResolver {
                                 playerId,
                                 fieldIndex,
                                 name: creatureData.name,
-                                hp: Math.max(0, creatureData.maxHp - creature.damageTaken),
+                                hp: Math.max(0, controllers.field.getMaxHp(playerId, fieldIndex) - creature.damageTaken),
                                 position: fieldIndex === 0 ? 'active' : 'bench',
                             });
                         }

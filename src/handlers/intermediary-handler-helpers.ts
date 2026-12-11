@@ -10,6 +10,7 @@ import { GameCard } from '../controllers/card-types.js';
 import { FieldCard } from '../controllers/field-controller.js';
 import { StatusEffect } from '../controllers/status-effect-controller.js';
 import { toFieldCard } from '../utils/field-card-utils.js';
+import { getEffectiveMaxHp } from '../utils/effective-hp.js';
 
 interface SelectionOption {
     name: string;
@@ -17,23 +18,16 @@ interface SelectionOption {
 }
 
 /**
- * Builds options for FieldCard selection.
- * 
- * @param fieldCard Array of FieldCard
- * @param prefix Prefix for option IDs
- * @returns Array of options for selection
+ * Effective max HP of the card at a player's field position, as seen by a handler.
  */
-export function buildFieldCardOptions(cardRepository: CardRepository, field: FieldCard[], prefix: string): SelectionOption[] {
-    return field.map((p, i) => {
-        const fieldCardData = cardRepository.getCreature(p.templateId);
-        const hp = Math.max(0, fieldCardData.maxHp - p.damageTaken);
-        const maxHp = fieldCardData.maxHp;
-        
-        return {
-            name: `${fieldCardData.name} (${hp}/${maxHp} HP)`,
-            value: i,
-        };
-    });
+export function getFieldMaxHp(cardRepository: CardRepository, handlerData: HandlerData, playerId: number, fieldIndex: number): number {
+    return getEffectiveMaxHp(
+        cardRepository,
+        handlerData.effects.activePassiveEffects,
+        handlerData.field.creatures[playerId][fieldIndex],
+        playerId,
+        fieldIndex,
+    );
 }
 
 /**
@@ -312,7 +306,7 @@ export async function handlePlayCard(cardRepository: CardRepository, intermediar
             // Add active FieldCard
             const activeFieldCard = toFieldCard(handlerData.field.creatures[currentPlayer][0]); // Position 0 is active
             const activeCreatureData = cardRepository.getCreature(activeFieldCard.templateId);
-            const activeHp = Math.max(0, activeCreatureData.maxHp - activeFieldCard.damageTaken);
+            const activeHp = Math.max(0, getFieldMaxHp(cardRepository, handlerData, currentPlayer, 0) - activeFieldCard.damageTaken);
             fieldCardOptions.push({
                 name: `${activeCreatureData.name} (${activeHp} HP) - Active`,
                 value: 0,
@@ -322,7 +316,7 @@ export async function handlePlayCard(cardRepository: CardRepository, intermediar
             const benchedFieldCards = handlerData.field.creatures[currentPlayer].slice(1).map(toFieldCard); // Positions 1+ are benched
             benchedFieldCards.forEach((fieldCard: FieldCard, index: number) => {
                 const fieldCardData = cardRepository.getCreature(fieldCard.templateId);
-                const hp = Math.max(0, fieldCardData.maxHp - fieldCard.damageTaken);
+                const hp = Math.max(0, getFieldMaxHp(cardRepository, handlerData, currentPlayer, index + 1) - fieldCard.damageTaken);
                 fieldCardOptions.push({
                     name: `${fieldCardData.name} (${hp} HP) - Bench`,
                     value: index + 1,
@@ -549,7 +543,7 @@ export async function handleRetreat(cardRepository: CardRepository, intermediary
     
     const benchOptions = benchedFieldCards.map((fieldCard: FieldCard, index: number) => {
         const data = cardRepository.getCreature(fieldCard.templateId);
-        const hp = Math.max(0, data.maxHp - fieldCard.damageTaken);
+        const hp = Math.max(0, getFieldMaxHp(cardRepository, handlerData, currentPlayer, index + 1) - fieldCard.damageTaken);
         return {
             name: `${data.name} (${hp} HP)`,
             value: index,
@@ -733,7 +727,7 @@ export async function showPlayerStatus(cardRepository: CardRepository, intermedi
     // Get active FieldCard info with energy
     const fieldCardData = cardRepository.getCreature(activeFieldCard.templateId);
     const fieldCardName = fieldCardData.name;
-    const maxHp = fieldCardData.maxHp;
+    const maxHp = getFieldMaxHp(cardRepository, handlerData, playerId, 0);
     const fieldCardHp = Math.max(0, maxHp - activeFieldCard.damageTaken);
     const activeEnergyCount = EnergyController.getTotalEnergyByInstance(handlerData.energy, activeFieldCard.instanceId);
     const attachedEnergy = EnergyController.getAttachedEnergyByInstance(handlerData.energy, activeFieldCard.instanceId);
@@ -743,10 +737,10 @@ export async function showPlayerStatus(cardRepository: CardRepository, intermedi
         .join(',') || '';
     
     // Get bench FieldCard info with energy
-    const benchInfo = benchedFieldCards.map((fieldCard: FieldCard) => {
+    const benchInfo = benchedFieldCards.map((fieldCard: FieldCard, index: number) => {
         const data = cardRepository.getCreature(fieldCard.templateId);
         const name = data.name;
-        const maxHp = data.maxHp;
+        const maxHp = getFieldMaxHp(cardRepository, handlerData, playerId, index + 1);
         const hp = Math.max(0, maxHp - fieldCard.damageTaken);
         const energyCount = EnergyController.getTotalEnergyByInstance(handlerData.energy, fieldCard.instanceId);
         const energy = EnergyController.getAttachedEnergyByInstance(handlerData.energy, fieldCard.instanceId);
