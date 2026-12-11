@@ -5,6 +5,7 @@ import { StatusEffect } from '../controllers/status-effect-controller.js';
 import { getCurrentTemplateId, getFieldInstanceId, getCurrentInstanceId } from '../utils/field-card-utils.js';
 import { EffectValidator } from './effect-validator.js';
 import { AbilityEffectContext } from './effect-context.js';
+import { PassiveEffectMatcher } from './passive-effect-matcher.js';
 
 /**
  * ActionValidator provides HandlerData-based validation methods for game actions.
@@ -115,10 +116,24 @@ export class ActionValidator {
             return false; 
         }
         
-        const attack = creatureData.attacks[attackIndex];
-        return EnergyController.canUseAttackByInstance(handlerData.energy, getFieldInstanceId(activeCreature), attack.energyRequirements);
+        return !PassiveEffectMatcher.isAttackPrevented(handlerData, cardRepository, playerId, 0)
+            && this.hasAttackEnergy(handlerData, cardRepository, playerId, attackIndex);
     }
     
+    /**
+     * Checks if the active creature has the energy for an attack, after any cost modifiers.
+     */
+    static hasAttackEnergy(handlerData: HandlerData, cardRepository: CardRepository, playerId: number, attackIndex: number): boolean {
+        const activeCreature = handlerData.field.creatures[playerId]?.[0];
+        if (!activeCreature) {
+            return false;
+        }
+
+        const attack = cardRepository.getCreature(getCurrentTemplateId(activeCreature)).attacks[attackIndex];
+        const requirements = PassiveEffectMatcher.getModifiedAttackEnergyRequirements(handlerData, cardRepository, playerId, 0, attack.energyRequirements);
+        return EnergyController.canUseAttackByInstance(handlerData.energy, getFieldInstanceId(activeCreature), requirements);
+    }
+
     /**
      * Checks if a card can be played.
      */
@@ -131,6 +146,10 @@ export class ActionValidator {
         }
         
         const card = hand[cardIndex];
+        
+        if (PassiveEffectMatcher.isPlayingPrevented(handlerData, playerId, card.type)) {
+            return false;
+        }
         
         switch (card.type) {
             case 'creature':
