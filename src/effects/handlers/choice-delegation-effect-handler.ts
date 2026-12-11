@@ -50,7 +50,7 @@ export class ChoiceDelegationEffectHandler extends AbstractEffectHandler<ChoiceD
             return;
         }
 
-        controllers.players.messageAll(new ChoiceDelegationMessage([ `${context.effectName} chose ${selectedOption.name}!` ]));
+        controllers.players.messageAll(new ChoiceDelegationMessage(context.effectName, selectedOption.name));
 
         if (selectedOption.effects.length > 0) {
             controllers.effects.pushPendingEffect(selectedOption.effects, context);

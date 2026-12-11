@@ -74,9 +74,9 @@ export class SwapCardsEffectHandler extends AbstractEffectHandler<SwapCardsEffec
         
         // Message players
         if (effect.maxDrawn !== undefined && drawAmount > effect.maxDrawn) {
-            controllers.players.messageAll(new SwapCardsMessage([ `${context.effectName} causes you to discard ${cardsToDiscard.length} card(s) and draw up to ${effect.maxDrawn} card(s)!` ]));
+            controllers.players.messageAll(new SwapCardsMessage(context.effectName, cardsToDiscard.length, { type: 'up-to', count: effect.maxDrawn }));
         } else {
-            controllers.players.messageAll(new SwapCardsMessage([ `${context.effectName} causes you to discard ${cardsToDiscard.length} card(s) and draw ${actualDrawAmount} card(s)!` ]));
+            controllers.players.messageAll(new SwapCardsMessage(context.effectName, cardsToDiscard.length, { type: 'exactly', count: actualDrawAmount }));
         }
     }
 }

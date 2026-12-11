@@ -1,10 +1,16 @@
-import { Message, Presentable } from '@cards-ts/core';
+import { Message } from '@cards-ts/core';
 
-/** A tool was discarded from a creature. */
+/**
+ * An effect discarded a tool
+ */
 export class ToolDiscardMessage extends Message {
     readonly type = 'tool-discard';
 
-    constructor(components: Presentable[]) {
-        super(components);
+    constructor(
+        public readonly effectName: string,
+        public readonly toolName: string,
+        public readonly creatureName: string,
+    ) {
+        super([ `${effectName} discards ${toolName} from ${creatureName}!` ]);
     }
 }

@@ -27,11 +27,11 @@ export class MoveDamageEffectHandler extends AbstractEffectHandler<MoveDamageEff
         const resolvedTo = effect.to as unknown as ResolvedFieldTarget;
 
         if (resolvedFrom.type !== 'resolved' || resolvedFrom.targets.length === 0) {
-            controllers.players.messageAll(new MoveDamageMessage([ `${context.effectName} could not find source!` ]));
+            controllers.players.messageAll(new MoveDamageMessage(context.effectName, { type: 'no-source' }));
             return;
         }
         if (resolvedTo.type !== 'resolved' || resolvedTo.targets.length === 0) {
-            controllers.players.messageAll(new MoveDamageMessage([ `${context.effectName} could not find destination!` ]));
+            controllers.players.messageAll(new MoveDamageMessage(context.effectName, { type: 'no-destination' }));
             return;
         }
 
@@ -40,7 +40,7 @@ export class MoveDamageEffectHandler extends AbstractEffectHandler<MoveDamageEff
 
         const fromCard = controllers.field.getCardByPosition(fromTarget.playerId, fromTarget.fieldIndex);
         if (!fromCard || fromCard.damageTaken === 0) {
-            controllers.players.messageAll(new MoveDamageMessage([ `${context.effectName} — source has no damage to move!` ]));
+            controllers.players.messageAll(new MoveDamageMessage(context.effectName, { type: 'nothing-to-move' }));
             return;
         }
 
@@ -58,7 +58,7 @@ export class MoveDamageEffectHandler extends AbstractEffectHandler<MoveDamageEff
         // Apply damage to destination (capped to max HP)
         controllers.field.applyDamage(toTarget.playerId, amount, toTarget.fieldIndex);
 
-        controllers.players.messageAll(new MoveDamageMessage([ `${context.effectName} moved ${amount} damage!` ]));
+        controllers.players.messageAll(new MoveDamageMessage(context.effectName, { type: 'moved', amount }));
     }
 
     private removeDamage(controllers: Controllers, playerId: number, fieldIndex: number, amount: number): void {

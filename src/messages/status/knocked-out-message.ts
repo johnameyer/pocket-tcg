@@ -1,20 +1,15 @@
-import { Message, Presentable } from '@cards-ts/core';
-
-function generateMessage(player: string): Presentable[] {
-    return [ `${player}'s card was knocked out!` ];
-}
+import { Message } from '@cards-ts/core';
 
 /**
- * Class that denotes that a player's card was knocked out
+ * A creature was knocked out
  */
 export class KnockedOutMessage extends Message {
+    readonly type = 'knocked-out-message';
 
-    public readonly type = 'knocked-out-message';
-
-    /**
-     * @param player the player whose card was knocked out
-     */
-    constructor(public readonly player: string) {
-        super(generateMessage(player));
+    constructor(
+        public readonly creatureName: string,
+        public readonly position: 'active' | 'bench',
+    ) {
+        super([ `${creatureName}${position === 'bench' ? ' (bench)' : ''}'s card was knocked out!` ]);
     }
 }

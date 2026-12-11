@@ -87,7 +87,7 @@ export class StatusEffectHandler extends AbstractEffectHandler<StatusEffect> {
 
             // Check if the status condition is prevented by a passive effect (e.g. Flower Shield)
             if (PassiveEffectMatcher.isStatusConditionPrevented(controllers, playerId, fieldIndex, effect.condition)) {
-                controllers.players.messageAll(new StatusConditionMessage([ `${context.effectName} was prevented on ${creatureName}!` ], creatureName));
+                controllers.players.messageAll(new StatusConditionMessage(context.effectName, creatureName, { type: 'prevented' }));
                 continue;
             }
 
@@ -127,37 +127,29 @@ export class StatusEffectHandler extends AbstractEffectHandler<StatusEffect> {
         switch (effect.condition) {
             case 'poison':
                 controllers.statusEffects.applyStatusEffect(targetPlayerId, StatusEffectType.POISONED);
-                controllers.players.messageAll(new StatusConditionMessage([ `${context.effectName} inflicts poison on ${creatureName}!` ], creatureName, 'poison'));
+                controllers.players.messageAll(new StatusConditionMessage(context.effectName, creatureName, { type: 'applied', condition: 'poison' }));
                 break;
                 
             case 'burn':
                 controllers.statusEffects.applyStatusEffect(targetPlayerId, StatusEffectType.BURNED);
-                controllers.players.messageAll(new StatusConditionMessage([ `${context.effectName} inflicts burn on ${creatureName}!` ], creatureName, 'burn'));
+                controllers.players.messageAll(new StatusConditionMessage(context.effectName, creatureName, { type: 'applied', condition: 'burn' }));
                 break;
                 
             case 'paralysis':
                 controllers.statusEffects.applyStatusEffect(targetPlayerId, StatusEffectType.PARALYZED);
-                controllers.players.messageAll(new StatusConditionMessage([ `${context.effectName} inflicts paralysis on ${creatureName}!` ], creatureName, 'paralysis'));
+                controllers.players.messageAll(new StatusConditionMessage(context.effectName, creatureName, { type: 'applied', condition: 'paralysis' }));
                 break;
                 
             case 'sleep':
                 controllers.statusEffects.applyStatusEffect(targetPlayerId, StatusEffectType.ASLEEP);
-                controllers.players.messageAll(new StatusConditionMessage([ `${context.effectName} puts ${creatureName} to sleep!` ], creatureName, 'sleep'));
+                controllers.players.messageAll(new StatusConditionMessage(context.effectName, creatureName, { type: 'applied', condition: 'sleep' }));
                 break;
                 
             case 'confusion':
                 controllers.statusEffects.applyStatusEffect(targetPlayerId, StatusEffectType.CONFUSED);
-                controllers.players.messageAll(new StatusConditionMessage([ `${context.effectName} confuses ${creatureName}!` ], creatureName, 'confusion'));
+                controllers.players.messageAll(new StatusConditionMessage(context.effectName, creatureName, { type: 'applied', condition: 'confusion' }));
                 break;
                 
-            default:
-                /*
-                 * TODO throw an error
-                 * Log a warning for unknown status conditions
-                 */
-                console.warn(`[StatusEffectHandler] Unknown status condition: ${effect.condition}`);
-                controllers.players.messageAll(new StatusConditionMessage([ `${context.effectName} tried to apply unknown status '${effect.condition}'!` ], creatureName));
-                break;
         }
     }
 }

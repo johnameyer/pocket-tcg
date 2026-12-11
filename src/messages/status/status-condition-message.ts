@@ -1,19 +1,35 @@
-import { Message, Presentable } from '@cards-ts/core';
+import { Message } from '@cards-ts/core';
 import { StatusCondition } from '../../repository/effect-types.js';
 
+export type StatusConditionOutcome =
+    | { type: 'applied', condition: StatusCondition }
+    | { type: 'prevented' };
+
+const appliedText: Record<StatusCondition, (effectName: string, creatureName: string) => string> = {
+    poison: (effectName, creatureName) => `${effectName} inflicts poison on ${creatureName}!`,
+    burn: (effectName, creatureName) => `${effectName} inflicts burn on ${creatureName}!`,
+    paralysis: (effectName, creatureName) => `${effectName} inflicts paralysis on ${creatureName}!`,
+    sleep: (effectName, creatureName) => `${effectName} puts ${creatureName} to sleep!`,
+    confusion: (effectName, creatureName) => `${effectName} confuses ${creatureName}!`,
+};
+
+function renderText(effectName: string, creatureName: string, outcome: StatusConditionOutcome): string {
+    return outcome.type === 'applied'
+        ? appliedText[outcome.condition](effectName, creatureName)
+        : `${effectName} was prevented on ${creatureName}!`;
+}
+
 /**
- * A status condition (sleep/burn/paralysis/confusion/poison) was inflicted, or blocked by a
- * passive effect (e.g. Flower Shield). `condition` is undefined for the "was prevented" case,
- * since no condition actually applied.
+ * An effect applied, or failed to apply, a status condition
  */
 export class StatusConditionMessage extends Message {
     readonly type = 'status-condition';
 
     constructor(
-        components: Presentable[],
+        public readonly effectName: string,
         public readonly creatureName: string,
-        public readonly condition?: StatusCondition,
+        public readonly outcome: StatusConditionOutcome,
     ) {
-        super(components);
+        super([ renderText(effectName, creatureName, outcome) ]);
     }
 }

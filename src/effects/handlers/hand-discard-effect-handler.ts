@@ -53,7 +53,7 @@ export class HandDiscardEffectHandler extends AbstractEffectHandler<HandDiscardE
             const actualDiscardAmount = Math.min(discardAmount, eligibleCards.length);
 
             if (eligibleCards.length === 0) {
-                controllers.players.messageAll(new HandDiscardMessage([ `${context.effectName} has no cards to discard!` ]));
+                controllers.players.messageAll(new HandDiscardMessage(context.effectName, { type: 'nothing-eligible' }));
                 return;
             }
 
@@ -111,7 +111,7 @@ export class HandDiscardEffectHandler extends AbstractEffectHandler<HandDiscardE
         const hand = controllers.hand.getHand(playerId);
 
         if (hand.length === 0) {
-            controllers.players.messageAll(new HandDiscardMessage([ `${context.effectName} has no cards to discard for player ${playerId}!` ]));
+            controllers.players.messageAll(new HandDiscardMessage(context.effectName, { type: 'empty-hand', playerId }));
             return;
         }
 
@@ -133,11 +133,11 @@ export class HandDiscardEffectHandler extends AbstractEffectHandler<HandDiscardE
                 controllers.deck.addCard(playerId, card);
             }
             controllers.deck.shuffle(playerId);
-            controllers.players.messageAll(new HandDiscardMessage([ `${context.effectName} shuffles ${count} card${count !== 1 ? 's' : ''} from hand into the deck!` ]));
+            controllers.players.messageAll(new HandDiscardMessage(context.effectName, { type: 'shuffled', count }));
         } else {
             controllers.hand.removeCards(playerId, cardsToDiscard);
             controllers.discard.discardCards(playerId, cardsToDiscard);
-            controllers.players.messageAll(new HandDiscardMessage([ `${context.effectName} discards ${count} card${count !== 1 ? 's' : ''}!` ]));
+            controllers.players.messageAll(new HandDiscardMessage(context.effectName, { type: 'discarded', count }));
         }
     }
 }

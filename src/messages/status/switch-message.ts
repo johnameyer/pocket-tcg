@@ -1,14 +1,20 @@
-import { Message, Presentable } from '@cards-ts/core';
+import { Message } from '@cards-ts/core';
+
+export type SwitchDetails =
+    | { type: 'sent-out', playerId: number, creatureName: string }
+    | { type: 'switched', creatureName: string };
 
 /**
- * A creature was switched into (or promoted to) the active position - shared between a
- * switch-effect and the player's own SelectActiveCardResponseMessage handling in event-handler.ts,
- * since both represent the exact same thing.
+ * A different creature became active
  */
 export class SwitchMessage extends Message {
     readonly type = 'switch';
 
-    constructor(components: Presentable[]) {
-        super(components);
+    constructor(
+        public readonly switched: SwitchDetails,
+    ) {
+        super([ switched.type === 'sent-out'
+            ? `Player ${switched.playerId + 1} sent out ${switched.creatureName}!`
+            : `${switched.creatureName} was switched to active position!` ]);
     }
 }

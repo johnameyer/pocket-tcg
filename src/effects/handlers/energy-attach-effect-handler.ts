@@ -60,7 +60,7 @@ export class EnergyAttachEffectHandler extends AbstractEffectHandler<EnergyAttac
         const targets = effect.target.targets;
         
         if (targets.length === 0) {
-            controllers.players.messageAll(new EnergyAttachMessage([ `${context.effectName} has no valid targets` ]));
+            controllers.players.messageAll(new EnergyAttachMessage(context.effectName, 'no-valid-targets'));
             return;
         }
         
@@ -69,7 +69,7 @@ export class EnergyAttachEffectHandler extends AbstractEffectHandler<EnergyAttac
             
             const fieldInstanceId = controllers.field.getFieldInstanceId(playerId, fieldIndex);
             if (!fieldInstanceId) {
-                controllers.players.messageAll(new EnergyAttachMessage([ `${context.effectName} target creature not found!` ]));
+                controllers.players.messageAll(new EnergyAttachMessage(context.effectName, 'target-not-found'));
                 continue;
             }
             

@@ -25,7 +25,7 @@ export class PeekAndPullEffectHandler extends AbstractEffectHandler<PeekAndPullE
         const matching = CardCriteriaFilter.filter(topCards, effect.criteria, cardRepository);
 
         if (matching.length === 0) {
-            controllers.players.messageAll(new PeekAndPullMessage([ `${context.effectName} found no matching cards in the top ${effect.n}!` ]));
+            controllers.players.messageAll(new PeekAndPullMessage(context.effectName, { type: 'none-matching', lookedAt: effect.n }));
         } else {
             for (const card of matching) {
                 const idx = deck.findIndex(c => c.instanceId === card.instanceId);
@@ -34,11 +34,11 @@ export class PeekAndPullEffectHandler extends AbstractEffectHandler<PeekAndPullE
                     controllers.hand.getHand(playerId).push(card);
                 }
             }
-            controllers.players.messageAll(new PeekAndPullMessage([ `${context.effectName} put ${matching.length} card${matching.length !== 1 ? 's' : ''} into hand!` ]));
+            controllers.players.messageAll(new PeekAndPullMessage(context.effectName, { type: 'pulled', count: matching.length }));
         }
 
         controllers.deck.shuffle(playerId);
-        controllers.players.messageAll(new ShuffleMessage([ `${context.effectName} shuffles the deck!` ]));
+        controllers.players.messageAll(new ShuffleMessage(context.effectName, 'deck'));
     }
 }
 

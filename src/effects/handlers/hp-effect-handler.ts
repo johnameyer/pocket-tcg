@@ -73,7 +73,7 @@ export class HpEffectHandler extends AbstractEffectHandler<HpEffect> {
         for (const { playerId, fieldIndex, hitCount } of aggregated.values()) {
             // For healing effects, we can only target our own creature
             if (effect.operation === 'heal' && playerId !== context.sourcePlayer) {
-                controllers.players.messageAll(new HpEffectMessage([ `${context.effectName} cannot heal opponent's creature!` ]));
+                controllers.players.messageAll(new HpEffectMessage(context.effectName, { type: 'cannot-heal-opponent' }));
                 continue;
             }
             
@@ -81,7 +81,7 @@ export class HpEffectHandler extends AbstractEffectHandler<HpEffect> {
             const targetCreature = getCreatureFromTarget(controllers, playerId, fieldIndex);
             
             if (!targetCreature) {
-                controllers.players.messageAll(new HpEffectMessage([ `${context.effectName} target creature not found!` ]));
+                controllers.players.messageAll(new HpEffectMessage(context.effectName, { type: 'target-not-found' }));
                 continue;
             }
         
@@ -235,7 +235,9 @@ export class HpEffectHandler extends AbstractEffectHandler<HpEffect> {
             const creatureData = controllers.cardRepository.getCreature(creature.templateId);
             const creatureName = customName || creatureData.name;
             
-            controllers.players.messageAll(new HpEffectMessage([ `${context.effectName} deals ${damageDealt} damage${customName ? ' to ' + customName : ''}!` ]));
+            controllers.players.messageAll(new HpEffectMessage(context.effectName, customName
+                ? { type: 'damaged-named', amount: damageDealt, targetName: customName }
+                : { type: 'damaged', amount: damageDealt }));
             
             /*
              * Trigger when-damaged effects by calling TriggerProcessor

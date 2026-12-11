@@ -89,7 +89,7 @@ export class DrawEffectHandler extends AbstractEffectHandler<DrawEffect> {
         
         // If the deck is empty, show a message and return
         if (deckSize === 0) {
-            controllers.players.messageAll(new DrawMessage([ `${context.effectName} couldn't draw any cards because the deck is empty!` ]));
+            controllers.players.messageAll(new DrawMessage(context.effectName, { type: 'deck-empty' }));
             return;
         }
         
@@ -102,11 +102,11 @@ export class DrawEffectHandler extends AbstractEffectHandler<DrawEffect> {
         }
         
         // Send a message about the cards drawn
-        controllers.players.messageAll(new DrawMessage([ `${context.effectName} drew ${actualAmount} card${actualAmount !== 1 ? 's' : ''}!` ]));
+        controllers.players.messageAll(new DrawMessage(context.effectName, { type: 'drew', count: actualAmount }));
         
         // If we couldn't draw all the requested cards, show a message
         if (actualAmount < amount) {
-            controllers.players.messageAll(new DrawMessage([ `${context.effectName} couldn't draw all ${amount} cards because the deck only had ${deckSize} cards!` ]));
+            controllers.players.messageAll(new DrawMessage(context.effectName, { type: 'deck-short', requested: amount, deckSize }));
         }
     }
 }

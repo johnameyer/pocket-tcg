@@ -31,7 +31,7 @@ export class EndTurnEffectHandler extends AbstractEffectHandler<EndTurnEffect> {
         controllers.turnState.setShouldEndTurn(true);
 
         // Send a message about the turn ending
-        controllers.players.messageAll(new TurnEndedMessage([ `${context.effectName} ends the turn!` ]));
+        controllers.players.messageAll(new TurnEndedMessage({ type: 'effect', effectName: context.effectName }));
     }
 }
 

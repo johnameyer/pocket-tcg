@@ -82,7 +82,7 @@ export class SwitchEffectHandler extends AbstractEffectHandler<SwitchEffect> {
             // Get the creature data
             const pokemonName = controllers.cardRepository.getCreature(newActivecreature.templateId).name;
 
-            controllers.players.messageAll(new SwitchMessage([ `${pokemonName} was switched to active position!` ]));
+            controllers.players.messageAll(new SwitchMessage({ type: 'switched', creatureName: pokemonName }));
         } catch (error) {
             // Error handling for notification
         }

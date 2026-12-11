@@ -102,7 +102,7 @@ export class ShuffleEffectHandler extends AbstractEffectHandler<ShuffleEffect> {
         controllers.deck.shuffle(playerId);
         
         // Send a message about the shuffle
-        controllers.players.messageAll(new ShuffleMessage([ `${context.effectName} shuffles the ${effect.target === 'self' ? 'hand' : 'opponent\'s hand'} into the deck!` ]));
+        controllers.players.messageAll(new ShuffleMessage(context.effectName, effect.target === 'self' ? 'hand' : 'opponent-hand'));
         
         // Draw cards if specified
         if (effect.drawAfter && drawAmount > 0) {
@@ -128,7 +128,7 @@ export class ShuffleEffectHandler extends AbstractEffectHandler<ShuffleEffect> {
         controllers.deck.shuffle(playerId);
         
         // Send a message about the shuffle
-        controllers.players.messageAll(new ShuffleMessage([ `${context.effectName} shuffles the deck!` ]));
+        controllers.players.messageAll(new ShuffleMessage(context.effectName, 'deck'));
         
         // Draw cards if specified
         if (effect.drawAfter) {
@@ -162,7 +162,7 @@ export class ShuffleEffectHandler extends AbstractEffectHandler<ShuffleEffect> {
         
         // If the deck is empty, show a message and return
         if (deckSize === 0) {
-            controllers.players.messageAll(new DrawMessage([ `${context.effectName} couldn't draw any cards because the deck is empty!` ]));
+            controllers.players.messageAll(new DrawMessage(context.effectName, { type: 'deck-empty' }));
             return;
         }
         
@@ -175,11 +175,11 @@ export class ShuffleEffectHandler extends AbstractEffectHandler<ShuffleEffect> {
         }
         
         // Send a message about the draw
-        controllers.players.messageAll(new DrawMessage([ `${context.effectName} ${target === 'self' ? 'draws' : 'makes the opponent draw'} ${actualDrawAmount} card${actualDrawAmount !== 1 ? 's' : ''}!` ]));
+        controllers.players.messageAll(new DrawMessage(context.effectName, { type: 'redrew', count: actualDrawAmount, drawer: target === 'self' ? 'self' : 'opponent' }));
         
         // If we couldn't draw all the requested cards, show a message
         if (actualDrawAmount < drawAmount) {
-            controllers.players.messageAll(new DrawMessage([ `${context.effectName} couldn't draw all ${drawAmount} cards because the deck only had ${deckSize} cards!` ]));
+            controllers.players.messageAll(new DrawMessage(context.effectName, { type: 'deck-short', requested: drawAmount, deckSize }));
         }
     }
 }

@@ -2,12 +2,12 @@ import { Message } from '@cards-ts/core';
 
 export type PlayedCardType = 'creature' | 'item' | 'supporter' | 'tool' | 'stadium';
 
-function renderText(playerName: string, cardName: string, cardType: PlayedCardType, targetCardTemplateId?: string): string {
+function renderText(playerName: string, cardName: string, cardType: PlayedCardType, targetCardName?: string): string {
     switch (cardType) {
         case 'creature':
             return `${playerName} played ${cardName} to the bench!`;
         case 'tool':
-            return `${playerName} attached ${cardName} to ${targetCardTemplateId}!`;
+            return `${playerName} attached ${cardName} to ${targetCardName}!`;
         case 'stadium':
             return `${playerName} played ${cardName}!`;
         default:
@@ -34,7 +34,8 @@ export class CardPlayedMessage extends Message {
         public readonly targetPlayerId?: number,
         public readonly targetFieldPosition?: number,
         public readonly targetCardTemplateId?: string,
+        public readonly targetCardName?: string,
     ) {
-        super([ renderText(playerName, cardName, cardType, targetCardTemplateId) ]);
+        super([ renderText(playerName, cardName, cardType, targetCardName) ]);
     }
 }

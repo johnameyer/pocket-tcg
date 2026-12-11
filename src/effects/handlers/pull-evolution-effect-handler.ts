@@ -62,7 +62,7 @@ export class PullEvolutionEffectHandler extends AbstractEffectHandler<PullEvolut
             );
 
             if (evolutionIndex === -1) {
-                controllers.players.messageAll(new PullEvolutionMessage([ `${context.effectName} found no valid evolution in deck for ${targetData.name}!` ]));
+                controllers.players.messageAll(new PullEvolutionMessage(context.effectName, targetData.name));
                 continue;
             }
 

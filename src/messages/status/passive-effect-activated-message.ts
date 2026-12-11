@@ -1,10 +1,14 @@
-import { Message, Presentable } from '@cards-ts/core';
+import { Message } from '@cards-ts/core';
 
-/** A passive effect (tool/ability/stadium/etc.) was registered and is now active. */
+/**
+ * A passive effect started applying
+ */
 export class PassiveEffectActivatedMessage extends Message {
     readonly type = 'passive-effect-activated';
 
-    constructor(components: Presentable[]) {
-        super(components);
+    constructor(
+        public readonly effectName: string,
+    ) {
+        super([ `${effectName} is now active!` ]);
     }
 }

@@ -68,7 +68,7 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
             controllers.field.promoteToBattle(sourceHandler, message.benchIndex);
             
             const newActiveCard = controllers.field.getCardByPosition(sourceHandler, 0);
-            controllers.players.messageAll(new SwitchMessage([ `Player ${sourceHandler + 1} sent out ${newActiveCard!.data.name}!` ]));
+            controllers.players.messageAll(new SwitchMessage({ type: 'sent-out', playerId: sourceHandler, creatureName: newActiveCard!.data.name }));
         },
     },
     'attack-response': {
@@ -114,7 +114,7 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                 if (confusionResult.selfDamage > 0) {
                     controllers.field.applyDamage(sourceHandler, confusionResult.selfDamage, 0);
                 }
-                controllers.players.messageAll(new ConfusionSelfDamageMessage([ `${playerCard.data.name} is confused and hurt itself in its confusion!` ]));
+                controllers.players.messageAll(new ConfusionSelfDamageMessage(playerCard.data.name));
                 controllers.turnState.setShouldEndTurn(true);
                 return;
             }
@@ -424,6 +424,7 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                         targetPlayerId,
                         targetFieldIndex,
                         targetCard.templateId,
+                        controllers.cardRepository.getCreature(targetCard.templateId).name,
                     ));
                     
                     // Apply tool effects through the effect handler
@@ -502,7 +503,7 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
              */
             controllers.effects.clearEndOfTurnEffects();
 
-            controllers.players.messageAll(new TurnEndedMessage([ `Player ${sourceHandler + 1} ended their turn.` ]));
+            controllers.players.messageAll(new TurnEndedMessage({ type: 'player', playerId: sourceHandler }));
             controllers.turnState.setShouldEndTurn(true);
         },
     },

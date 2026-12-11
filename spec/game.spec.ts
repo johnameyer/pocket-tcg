@@ -8,6 +8,7 @@ import { StatusEffectType } from '../src/controllers/status-effect-controller.js
 import { CardRepository } from '../src/repository/card-repository.js';
 import { CreatureData, SupporterData } from '../src/repository/card-types.js';
 import { SelectActiveCardResponseMessage } from '../src/messages/response/select-active-card-response-message.js';
+import { EndTurnResponseMessage } from '../src/messages/response/index.js';
 import { StateBuilder } from './helpers/state-builder.js';
 import { runTestGame } from './helpers/test-helpers.js';
 import { mockRepository } from './mock-repository.js';
@@ -280,6 +281,15 @@ describe('Creature Pocket TCG Game', () => {
                 // Game should complete when turn limit is reached
                 expect(state.completed).to.equal(true, 'Game should complete when turn limit reached');
                 expect(state.turnCounter.turnNumber).to.be.gte(6, 'Turn counter should reach the limit');
+            });
+
+            it('should announce a turn limit tie without naming a winner', () => {
+                const { messages } = runTestGame({
+                    actions: [ new EndTurnResponseMessage() ],
+                    stateCustomizer: StateBuilder.withTurnNumber(30),
+                });
+
+                expect(messages).to.include('Tie - Turn limit reached');
             });
 
             it('should not end game before turn limit is reached', () => {

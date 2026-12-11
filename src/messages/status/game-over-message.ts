@@ -1,20 +1,22 @@
-import { Message, Presentable } from '@cards-ts/core';
+import { Message } from '@cards-ts/core';
 
-function generateMessage(player: string): Presentable[] {
-    return [ player, 'won' ];
+export type GameResult =
+    | { type: 'winner', playerId: number }
+    | { type: 'turn-limit' };
+
+function renderText(result: GameResult): string[] {
+    return result.type === 'winner' ? [ `Player ${result.playerId + 1}`, 'won' ] : [ 'Tie - Turn limit reached' ];
 }
 
 /**
- * Class that denotes that a player won
+ * The game finished
  */
 export class GameOverMessage extends Message {
+    readonly type = 'game-over-message';
 
-    public readonly type = 'game-over-message';
-
-    /**
-     * @param player the hand that won
-     */
-    constructor(public readonly player: string) {
-        super(generateMessage(player));
+    constructor(
+        public readonly result: GameResult,
+    ) {
+        super([ ...renderText(result) ]);
     }
 }
