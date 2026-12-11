@@ -104,7 +104,7 @@ const processKnockouts = {
                         if (attachedTool) {
                             controllers.effects.clearEffectsForTool(attachedTool.instanceId, fieldInstanceId);
                         }
-                        controllers.tools.detachTool(fieldInstanceId);
+                        controllers.tools.discardTool(i, fieldInstanceId);
                     }
                     
                     // Award points to the opponent
@@ -145,7 +145,7 @@ const processKnockouts = {
                         if (attachedTool) {
                             controllers.effects.clearEffectsForTool(attachedTool.instanceId, fieldInstanceId);
                         }
-                        controllers.tools.detachTool(fieldInstanceId);
+                        controllers.tools.discardTool(i, fieldInstanceId);
                     }
                     
                     // Award points to the opponent
