@@ -359,14 +359,6 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                     'supporter',
                 ));
                 const context: CardPlayedEffectContext = { type: 'card-played', sourcePlayer: sourceHandler, effectName: supporterData.name, cardType: 'supporter', sourceInstanceId: cardInstanceId };
-
-                // Add target information if provided
-                if (message.targetPlayerId !== undefined) {
-                    context.targetPlayerId = message.targetPlayerId;
-                }
-                if (message.targetFieldIndex !== undefined) {
-                    context.targetFieldCardIndex = message.targetFieldIndex;
-                }
                 
                 // Apply all effects (passive and instant) through the effect handler
                 if (supporterData.effects) {
@@ -386,14 +378,6 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                     'item',
                 ));
                 const context: CardPlayedEffectContext = { type: 'card-played', sourcePlayer: sourceHandler, effectName: itemData.name, cardType: 'item' };
-
-                // Add target information if provided
-                if (message.targetPlayerId !== undefined) {
-                    context.targetPlayerId = message.targetPlayerId;
-                }
-                if (message.targetFieldIndex !== undefined) {
-                    context.targetFieldCardIndex = message.targetFieldIndex;
-                }
                 
                 EffectApplier.applyEffects(itemData.effects, controllers, context);
                 

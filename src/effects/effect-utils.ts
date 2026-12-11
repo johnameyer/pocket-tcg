@@ -31,54 +31,6 @@ export function getCreatureFromTarget(
 }
 
 /**
- * Gets the resolved target player from context.
- * If targetPlayerId is defined in the context, returns that value.
- * Otherwise, returns the source player as a default.
- */
-export function getResolvedTargetPlayer(context: EffectContext): number {
-    /*
-     * For effects that explicitly require a target but don't have it, throw an error
-     * We only check this for contexts that should have a target but don't
-     */
-    if ('requiresTarget' in context && context.requiresTarget === true 
-        && !('targetPlayerId' in context || context.targetPlayerId === undefined)) {
-        // For attack contexts, default to opponent's active
-        if (context.type === 'attack') {
-            return (context.sourcePlayer + 1) % 2; // Opponent player ID
-        }
-        
-        throw new Error(`Missing targetPlayerId in context for ${context.effectName}`);
-    }
-    
-    return context.targetPlayerId !== undefined 
-        ? context.targetPlayerId : context.sourcePlayer;
-}
-
-/**
- * Gets the resolved target creature index from context.
- * If targetCreatureIndex is defined in the context, returns that value.
- * Otherwise, returns 0 (active creature) as a default.
- */
-export function getResolvedTargetCreatureIndex(context: EffectContext): number {
-    /*
-     * For effects that explicitly require a target but don't have it, throw an error
-     * We only check this for contexts that should have a target but don't
-     */
-    if ('requiresTarget' in context && context.requiresTarget === true 
-        && !('targetCreatureIndex' in context || context.targetCreatureIndex === undefined)) {
-        // For attack contexts, default to opponent's active (index 0)
-        if (context.type === 'attack') {
-            return 0; // Active creature
-        }
-        
-        throw new Error(`Missing targetCreatureIndex in context for ${context.effectName}`);
-    }
-    
-    return context.targetCreatureIndex !== undefined 
-        ? context.targetCreatureIndex : 0;
-}
-
-/**
  * Gets the opponent player ID based on the source player.
  * Useful for effects that target the opponent by default.
  */
