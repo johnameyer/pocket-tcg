@@ -4,6 +4,7 @@ import { getCurrentTemplateId } from '../src/utils/field-card-utils.js';
 import { GameCard } from '../src/controllers/card-types.js';
 import { StateBuilder } from './helpers/state-builder.js';
 import { runTestGame } from './helpers/test-helpers.js';
+import { MockCardRepository, mockRepository } from './mock-repository.js';
 
 describe('Game-Ending Scenarios', () => {
     describe('No Bench Creatures Available', () => {
@@ -81,6 +82,73 @@ describe('Game-Ending Scenarios', () => {
                 expect(getCurrentTemplateId(state.field.creatures[0][0])).to.not.equal('evolution-creature', 'Attacker should be promoted from bench');
                 expect(getCurrentTemplateId(state.field.creatures[1][0])).to.not.equal('evolution-creature', 'Defender should be promoted from bench');
             }
+        });
+    });
+
+    describe('Both players winning at once', () => {
+        const counterRepository = new MockCardRepository({
+            creatures: {
+                'basic-creature': mockRepository.getCreature('basic-creature'),
+                'counter-creature': {
+                    templateId: 'counter-creature',
+                    name: 'Counter Creature',
+                    maxHp: 20,
+                    type: 'colorless',
+                    retreatCost: 1,
+                    attacks: [{ name: 'Tap', damage: 10, energyRequirements: [] }],
+                    ability: {
+                        name: 'Counter Strike',
+                        trigger: { type: 'damaged' },
+                        effects: [{ type: 'hp', operation: 'damage', amount: { type: 'constant', value: 20 }, target: { type: 'fixed', player: 'opponent', position: 'active' }}],
+                    },
+                },
+            },
+        });
+
+        // Each side may have a benched creature, and points already scored; the knockouts add one point each
+        const attackIntoCounter = ({ attackerDamage = 40, attackerBench = [] as string[], defenderBench = [] as string[], points = 0 } = {}) => runTestGame({
+            actions: [ new AttackResponseMessage(0) ],
+            customRepository: counterRepository,
+            stateCustomizer: StateBuilder.combine(
+                StateBuilder.withCreatures(0, 'basic-creature', attackerBench),
+                StateBuilder.withCreatures(1, 'counter-creature', defenderBench),
+                StateBuilder.withEnergy('basic-creature-0', { fire: 1 }),
+                StateBuilder.withDamage('basic-creature-0', attackerDamage),
+                (state) => {
+                    state.points = [ points, points ];
+                },
+            ),
+        });
+
+        it('is a draw when a counterattack leaves neither player a creature', () => {
+            const { state, messages } = attackIntoCounter();
+
+            expect(state.completed).to.equal(true);
+            expect(messages).to.include('Tie - Both players met a win condition');
+        });
+
+        it('is a win for the attacker when it survives the counterattack', () => {
+            const { messages } = attackIntoCounter({ attackerDamage: 0 });
+
+            expect(messages).to.include('Player 1 won');
+        });
+
+        it('goes to the attacker when both reach the points and only they have a creature left', () => {
+            const { messages } = attackIntoCounter({ points: 2, attackerBench: [ 'basic-creature' ] });
+
+            expect(messages).to.include('Player 1 won');
+        });
+
+        it('goes to the defender when both reach the points and only they have a creature left', () => {
+            const { messages } = attackIntoCounter({ points: 2, defenderBench: [ 'basic-creature' ] });
+
+            expect(messages).to.include('Player 2 won');
+        });
+
+        it('is a draw when both reach the points and both have creatures left', () => {
+            const { messages } = attackIntoCounter({ points: 2, attackerBench: [ 'basic-creature' ], defenderBench: [ 'basic-creature' ] });
+
+            expect(messages).to.include('Tie - Both players met a win condition');
         });
     });
 
