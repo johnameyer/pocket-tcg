@@ -1,5 +1,6 @@
 import { AbstractController, GenericControllerProvider, ParamsController } from '@cards-ts/core';
 import { GameParams } from '../game-params.js';
+import { isBasicCreature } from '../utils/creature-utils.js';
 import { GameCard } from './card-types.js';
 import { DeckController } from './deck-controller.js';
 import { DiscardController } from './discard-controller.js';
@@ -71,16 +72,8 @@ export class HandController extends AbstractController<GameCard[][], HandDepende
         const hand = this.state[playerId];
         const deck = this.controllers.deck.getDeck(playerId);
         
-        // Helper function to check if a creature is basic
-        const isBasicCreature = (card: GameCard): boolean => {
-            const cardResult = this.controllers.cardRepository.getCard(card.templateId);
-            if (cardResult.type !== 'creature') {
-                return false;
-            }
-            const creatureData = cardResult.data;
-            // A creature is basic if it has no previousStageName (doesn't evolve from another form)
-            return !creatureData.previousStageName;
-        };
+        const isBasic = (card: GameCard): boolean => card.type === 'creature'
+            && isBasicCreature(this.controllers.cardRepository.cardRepository, card.templateId);
         
         // Shuffle the deck
         this.controllers.deck.shuffleDeck(playerId);
@@ -98,7 +91,7 @@ export class HandController extends AbstractController<GameCard[][], HandDepende
             }
             
             // Check if this hand has at least one basic creature
-            if (hand.some(isBasicCreature)) {
+            if (hand.some(isBasic)) {
                 return;
             }
             

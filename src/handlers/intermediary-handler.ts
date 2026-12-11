@@ -9,6 +9,7 @@ import { CardRepository } from '../repository/card-repository.js';
 import { toFieldCard } from '../utils/field-card-utils.js';
 import { isPendingFieldSelection, isPendingEnergySelection, isPendingCardSelection, isPendingChoiceSelection, PendingFieldSelection, PendingEnergySelection, PendingCardSelection, PendingChoiceSelection } from '../effects/pending-selection-types.js';
 import { SingleChoiceFieldTarget } from '../repository/targets/field-target.js';
+import { isBasicCreature } from '../utils/creature-utils.js';
 import * as helpers from './intermediary-handler-helpers.js';
 
 export class IntermediaryHandler extends GameHandler {
@@ -83,16 +84,8 @@ export class IntermediaryHandler extends GameHandler {
             message: [ `Player ${currentPlayer + 1}, setup phase: Select cards for your team.` ],
         });
         
-        const creatureCards = hand.filter(card => card.type === 'creature');
-        
-        if (creatureCards.length === 0) {
-            await this.intermediary.form({
-                type: 'print',
-                message: [ 'No creature cards in hand. Finishing setup.' ],
-            });
-            responsesQueue.push(new SetupCompleteResponseMessage('basic-creature', []));
-            return;
-        }
+        // The opening hand always holds at least one basic creature
+        const creatureCards = hand.filter(card => card.type === 'creature' && isBasicCreature(this.cardRepository, card.templateId));
         
         // Let player select multiple creature cards using checkbox
         const creatureOptions = creatureCards.map((card, index) => {
