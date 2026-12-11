@@ -52,7 +52,7 @@ describe('Prevent Damage Effect', () => {
                     modifier: {
                         type: 'prevent-damage',
                         target: { player: 'opponent', position: 'active' },
-                        damageSource: { player: 'opponent' },
+                        damageSource: { player: 'self' },
                         duration: { type: 'until-end-of-next-turn' },
                     },
                 }],
@@ -64,7 +64,7 @@ describe('Prevent Damage Effect', () => {
                     type: 'passive',
                     modifier: {
                         type: 'prevent-damage',
-                        damageSource: { player: 'opponent', fieldCriteria: { cardCriteria: { attributes: { ex: true }}}},
+                        damageSource: { player: 'self', fieldCriteria: { cardCriteria: { attributes: { ex: true }}}},
                         target: { player: 'opponent', position: 'active' },
                         duration: { type: 'until-end-of-next-turn' },
                     },
