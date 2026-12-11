@@ -27,11 +27,10 @@ export class ActionValidator {
         }
         
         const creatureData = cardRepository.getCreature(getCurrentTemplateId(creature));
-        const allCreatures = cardRepository.getAllCreatureIds();
-        return allCreatures.some(id => {
-            const data = cardRepository.getCreature(id);
-            return data.previousStageName === creatureData.name;
-        });
+        // getEvolutionsOf is a prebuilt O(1) reverse-evolution index - avoids
+        // scanning every creature in the card database on every evolve-eligibility
+        // check, which is a hot path during ISMCTS legal-action generation.
+        return cardRepository.getEvolutionsOf(creatureData.name).length > 0;
     }
     
     /**

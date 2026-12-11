@@ -1,6 +1,7 @@
 import { AbstractController, GenericControllerProvider, ParamsController } from '@cards-ts/core';
 import { AttachableEnergyType } from '../repository/energy-types.js';
 import { GameParams } from '../game-params.js';
+import { CardRepository } from '../repository/card-repository.js';
 import { GameCard } from './card-types.js';
 import { CardRepositoryController } from './card-repository-controller.js';
 
@@ -141,6 +142,19 @@ export class DeckController extends AbstractController<GameCard[][], DeckDepende
     }
     
     // Required by AbstractController
+    // Deck composition (the set of templateIds in params.initialDecks) is fixed
+    // for the life of a match - only draw order/shuffling changes. But validate()
+    // runs unconditionally in every AbstractController constructor, and
+    // GenericGameState gets reconstructed on every ISMCTS tree-node visit
+    // (thousands of times per game). Re-walking the same ~20-card deck through
+    // getCard()'s lookup cascade on every single one of those was measured as
+    // the single largest hot path in a full game (>60% of CPU). Since the deck
+    // contents are content-identical across reconstructions (even though the
+    // array reference isn't, due to structuredClone), a content-keyed cache
+    // lets every reconstruction after the first skip the loop entirely.
+    // Keyed by repository as well, since the same ids can be valid in one and not another.
+    private static readonly validatedDecks = new WeakMap<CardRepository, Set<string>>();
+
     validate(): void {
         // Validate that all cards in initial decks exist in repository
         const params = this.controllers.params.get();
@@ -149,6 +163,17 @@ export class DeckController extends AbstractController<GameCard[][], DeckDepende
                 const deck = params.initialDecks[i];
                 if (deck.length > 0 && typeof deck[0] === 'string') {
                     const stringDeck = deck as string[];
+                    // Sorted (not insertion-order) join: the deck array's order
+                    // varies across reconstructions (shuffling/determinization),
+                    // but composition doesn't - sorting first means those are
+                    // still recognized as the same, already-validated deck.
+                    const cacheKey = [ ...stringDeck ].sort().join(',');
+                    const repository = this.controllers.cardRepository.cardRepository;
+                    const validated = DeckController.validatedDecks.get(repository) ?? new Set<string>();
+                    if (validated.has(cacheKey)) {
+                        continue;
+                    }
+
                     let hasBasicCreature = false;
 
                     for (const templateId of stringDeck) {
@@ -167,6 +192,8 @@ export class DeckController extends AbstractController<GameCard[][], DeckDepende
                     if (!hasBasicCreature) {
                         throw new Error(`Player ${i} deck must contain at least one basic creature to draw initial hand`);
                     }
+
+                    DeckController.validatedDecks.set(repository, validated.add(cacheKey));
                 }
             }
         }
