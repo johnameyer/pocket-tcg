@@ -138,6 +138,57 @@ describe('Creature Pocket TCG Game', () => {
         });
     });
 
+    describe('Manual ability validation', () => {
+        const attacks = [{ name: 'Tap', damage: 10, energyRequirements: [] }];
+        const ping = [{ type: 'hp' as const, operation: 'damage' as const, amount: { type: 'constant' as const, value: 20 }, target: { type: 'fixed' as const, player: 'opponent' as const, position: 'active' as const }}];
+        const creature = (templateId: string, ability: CreatureData['ability']): CreatureData => ({ templateId, name: templateId, maxHp: 100, type: 'fire', retreatCost: 1, attacks, ability });
+
+        const repository = new MockCardRepository({
+            creatures: {
+                'on-play-ability': creature('on-play-ability', { name: 'Arrive', trigger: { type: 'on-play' }, effects: ping }),
+                'once-ability': creature('once-ability', { name: 'Ping', trigger: { type: 'manual', unlimited: false }, effects: ping }),
+            },
+        });
+
+        const canUse = (active: string, used: boolean) => {
+            const handlerData = HandlerDataBuilder.default(
+                HandlerDataBuilder.withCreatures(0, active),
+                HandlerDataBuilder.withCreatures(1, 'basic-creature'),
+            );
+            const { ability } = repository.getCreature(active);
+            if (used) {
+                handlerData.turnState.usedAbilitiesThisTurn.push(`${getCurrentInstanceId(handlerData.field.creatures[0][0])}-${ability!.name}`);
+            }
+            return ActionValidator.canUseAbility(handlerData, repository, 0, 0);
+        };
+
+        it('does not apply a triggered ability when asked to use it', () => {
+            const { state } = runTestGame({
+                actions: [ new UseAbilityResponseMessage(0) ],
+                customRepository: repository,
+                stateCustomizer: StateBuilder.withCreatures(0, 'on-play-ability'),
+            });
+
+            expect(state.field.creatures[1][0].damageTaken).to.equal(0);
+        });
+
+        it('only offers an unused manual ability', () => {
+            expect(canUse('on-play-ability', false)).to.be.false;
+            expect(canUse('once-ability', false)).to.be.true;
+            expect(canUse('once-ability', true)).to.be.false;
+        });
+
+        it('applies a once per turn ability only once', () => {
+            const { state } = runTestGame({
+                actions: [ new UseAbilityResponseMessage(0), new UseAbilityResponseMessage(0) ],
+                customRepository: repository,
+                stateCustomizer: StateBuilder.withCreatures(0, 'once-ability'),
+            });
+
+            expect(state.field.creatures[1][0].damageTaken).to.equal(20);
+        });
+    });
+
     describe('Turn Structure', () => {
         it('should process checkup phase for status effects', () => {
             // This test verifies that poison status effects can be set up properly
@@ -419,56 +470,5 @@ describe('Creature Pocket TCG Game', () => {
 
             expect(messages).to.include('Basic Creature is confused and hurt itself in its confusion!');
         });
-    });
-});
-
-describe('Manual ability validation', () => {
-    const attacks = [{ name: 'Tap', damage: 10, energyRequirements: [] }];
-    const ping = [{ type: 'hp' as const, operation: 'damage' as const, amount: { type: 'constant' as const, value: 20 }, target: { type: 'fixed' as const, player: 'opponent' as const, position: 'active' as const }}];
-    const creature = (templateId: string, ability: CreatureData['ability']): CreatureData => ({ templateId, name: templateId, maxHp: 100, type: 'fire', retreatCost: 1, attacks, ability });
-
-    const repository = new MockCardRepository({
-        creatures: {
-            'on-play-ability': creature('on-play-ability', { name: 'Arrive', trigger: { type: 'on-play' }, effects: ping }),
-            'once-ability': creature('once-ability', { name: 'Ping', trigger: { type: 'manual', unlimited: false }, effects: ping }),
-        },
-    });
-
-    const canUse = (active: string, used: boolean) => {
-        const handlerData = HandlerDataBuilder.default(
-            HandlerDataBuilder.withCreatures(0, active),
-            HandlerDataBuilder.withCreatures(1, 'basic-creature'),
-        );
-        const { ability } = repository.getCreature(active);
-        if (used) {
-            handlerData.turnState.usedAbilitiesThisTurn.push(`${getCurrentInstanceId(handlerData.field.creatures[0][0])}-${ability!.name}`);
-        }
-        return ActionValidator.canUseAbility(handlerData, repository, 0, 0);
-    };
-
-    it('does not apply a triggered ability when asked to use it', () => {
-        const { state } = runTestGame({
-            actions: [ new UseAbilityResponseMessage(0) ],
-            customRepository: repository,
-            stateCustomizer: StateBuilder.withCreatures(0, 'on-play-ability'),
-        });
-
-        expect(state.field.creatures[1][0].damageTaken).to.equal(0);
-    });
-
-    it('only offers an unused manual ability', () => {
-        expect(canUse('on-play-ability', false)).to.be.false;
-        expect(canUse('once-ability', false)).to.be.true;
-        expect(canUse('once-ability', true)).to.be.false;
-    });
-
-    it('applies a once per turn ability only once', () => {
-        const { state } = runTestGame({
-            actions: [ new UseAbilityResponseMessage(0), new UseAbilityResponseMessage(0) ],
-            customRepository: repository,
-            stateCustomizer: StateBuilder.withCreatures(0, 'once-ability'),
-        });
-
-        expect(state.field.creatures[1][0].damageTaken).to.equal(20);
     });
 });
