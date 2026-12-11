@@ -372,6 +372,18 @@ export class EffectController extends GlobalController<EffectState, EffectContro
     }
 
     /**
+     * Remove the effects of a card's own ability, keeping those of any tool attached to it.
+     * Should be called when the card evolves.
+     * 
+     * @param instanceId The field instance ID of the card
+     */
+    public clearAbilityEffectsForInstance(instanceId: string): void {
+        this.state.activePassiveEffects = this.state.activePassiveEffects.filter(
+            pe => pe.cardInstanceId !== instanceId || pe.toolInstanceId !== undefined,
+        );
+    }
+
+    /**
      * Remove all passive effects associated with a specific tool attachment.
      * Should be called when a tool is detached.
      * 
