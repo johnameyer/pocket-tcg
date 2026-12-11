@@ -16,7 +16,6 @@ import { EffectQueueProcessor } from './effects/effect-queue-processor.js';
 import { getCurrentTemplateId } from './utils/field-card-utils.js';
 import { isPendingEnergySelection, isPendingCardSelection, isPendingChoiceSelection, isPendingFieldSelection } from './effects/pending-selection-types.js';
 import { PassiveEffectMatcher } from './effects/passive-effect-matcher.js';
-import { matchesPlayerTarget } from './utils/player-target-utils.js';
 
 /**
  * FALLBACK HANDLING NOTES:
@@ -82,30 +81,15 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                     return message.attackIndex < 0 || message.attackIndex >= cardData.attacks.length;
                 }),
                 EventHandler.validate('Attack is prevented', (controllers: Controllers, source: number, message: AttackResponseMessage) => {
-                    const isPrevented = PassiveEffectMatcher.isAttackPrevented(controllers, source, 0);
-                    return isPrevented;
+                    const handlerData = ControllerUtils.createPlayerView(controllers, source);
+                    return PassiveEffectMatcher.isAttackPrevented(handlerData, controllers.cardRepository.cardRepository, source, 0);
                 }),
                 EventHandler.validate('Asleep or paralyzed cannot attack', (controllers: Controllers, source: number, message: AttackResponseMessage) => {
                     return !controllers.statusEffects.canAttack(source);
                 }),
                 EventHandler.validate('Insufficient energy for attack', (controllers: Controllers, source: number, message: AttackResponseMessage) => {
-                    const fieldInstanceId = controllers.field.getFieldInstanceId(source, 0);
-                    if (!fieldInstanceId) {
-                        return true; 
-                    } // No card, can't attack
-                    const playerCard = controllers.field.getCardByPosition(source, 0);
-                    const { attacks } = controllers.cardRepository.getCreature(playerCard.templateId);
-                    const attack = attacks[message.attackIndex];
-                    
-                    // Get modified energy requirements accounting for passive cost modifier effects
-                    const modifiedRequirements = PassiveEffectMatcher.getModifiedAttackEnergyRequirements(
-                        controllers,
-                        source,
-                        0,
-                        attack.energyRequirements,
-                    );
-                    
-                    return !controllers.energy.canUseAttackByInstance(fieldInstanceId, modifiedRequirements);
+                    const handlerData = ControllerUtils.createPlayerView(controllers, source);
+                    return !ActionValidator.hasAttackEnergy(handlerData, controllers.cardRepository.cardRepository, source, message.attackIndex);
                 }),
             ],
             fallback: (controllers: Controllers, source: number, message: AttackResponseMessage) => {
@@ -236,19 +220,8 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                     return !hand.some(card => card.templateId === message.templateId);
                 }),
                 EventHandler.validate('Playing this card type is prevented', (controllers: Controllers, source: number, message: PlayCardResponseMessage) => {
-                    // Check if any prevent-playing effects apply to this player and card type
-                    const preventPlayingEffects = controllers.effects.getPassiveEffectsByType('prevent-playing');
-                    for (const passiveEffect of preventPlayingEffects) {
-                        const effect = passiveEffect.effect;
-                        // Check if this effect targets the current player
-                        if (matchesPlayerTarget(source, effect.target, passiveEffect.sourcePlayer, controllers.players.count)) {
-                            // Check if the card type is prevented
-                            if (effect.cardTypes.includes(message.cardType)) {
-                                return true;
-                            }
-                        }
-                    }
-                    return false;
+                    const handlerData = ControllerUtils.createPlayerView(controllers, source);
+                    return PassiveEffectMatcher.isPlayingPrevented(handlerData, source, message.cardType);
                 }),
                 EventHandler.validate('Supporter already played this turn', (controllers: Controllers, source: number, message: PlayCardResponseMessage) => {
                     return message.cardType === 'supporter' && controllers.turnState.hasSupporterBeenPlayedThisTurn();
@@ -764,9 +737,8 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                     return controllers.energy.isFirstTurnRestricted();
                 }),
                 EventHandler.validate('Energy attachment is prevented', (controllers: Controllers, source: number, message: AttachEnergyResponseMessage) => {
-                    const preventionEffects = controllers.effects.getPassiveEffectsByType('prevent-energy-attachment');
-                    const isPrevented = PassiveEffectMatcher.isEnergyAttachmentPrevented(controllers, source, message.fieldPosition);
-                    return isPrevented;
+                    const handlerData = ControllerUtils.createPlayerView(controllers, source);
+                    return PassiveEffectMatcher.isEnergyAttachmentPrevented(handlerData, controllers.cardRepository.cardRepository, source, message.fieldPosition);
                 }),
             ],
             fallback: (controllers: Controllers, source: number, message: AttachEnergyResponseMessage) => {
@@ -959,47 +931,9 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                     const benchCards = controllers.field.getCards(source).slice(1);
                     return message.benchIndex < 0 || message.benchIndex >= benchCards.length;
                 }),
-                EventHandler.validate('Insufficient energy for retreat', (controllers: Controllers, source: number, message: RetreatResponseMessage) => {
-                    const fieldInstanceId = controllers.field.getFieldInstanceId(source, 0);
-                    if (!fieldInstanceId) {
-                        return true; 
-                    }
-                    
-                    const activeCard = controllers.field.getCardByPosition(source, 0);
-                    if (!activeCard) {
-                        return true; 
-                    }
-                    
-                    const creatureData = controllers.cardRepository.getCreature(activeCard.templateId);
-                    const baseRetreatCost = creatureData.retreatCost;
-                    
-                    // Calculate effective retreat cost with modifiers
-                    const effectiveRetreatCost = PassiveEffectMatcher.calculateEffectiveRetreatCost(
-                        controllers,
-                        source,
-                        0,
-                        baseRetreatCost,
-                    );
-                    
-                    const attachedEnergy = controllers.energy.getAttachedEnergyByInstance(fieldInstanceId);
-                    const totalEnergy = Object.values(attachedEnergy).reduce((sum, amount) => sum + amount, 0);
-                    
-                    return totalEnergy < effectiveRetreatCost;
-                }),
-                EventHandler.validate('Cannot retreat while paralyzed', (controllers: Controllers, source: number, message: RetreatResponseMessage) => {
-                    return controllers.statusEffects.hasStatusEffect(source, 0, 'paralyzed');
-                }),
-                EventHandler.validate('Cannot retreat - retreat prevented', (controllers: Controllers, source: number, message: RetreatResponseMessage) => {
-                    const activeCard = controllers.field.getCardByPosition(source, 0);
-                    if (!activeCard) {
-                        return false; // No active card means validation passes (no prevention)
-                    }
-                    
-                    // Check if there are any retreat-prevention passive effects targeting this creature
-                    const applicableEffects = PassiveEffectMatcher.getApplicableRetreatPreventions(controllers, source, 0);
-                    
-                    // If any applicable effects found, retreat is prevented
-                    return applicableEffects.length > 0;
+                EventHandler.validate('Cannot retreat', (controllers: Controllers, source: number, message: RetreatResponseMessage) => {
+                    const handlerData = ControllerUtils.createPlayerView(controllers, source);
+                    return !ActionValidator.canRetreat(handlerData, controllers.cardRepository.cardRepository, source);
                 }),
             ],
             fallback: (controllers: Controllers, source: number, message: RetreatResponseMessage) => {
@@ -1036,7 +970,8 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
             const creatureData = controllers.cardRepository.getCreature(activeCard.templateId);
             const baseRetreatCost = creatureData.retreatCost;
             const effectiveRetreatCost = PassiveEffectMatcher.calculateEffectiveRetreatCost(
-                controllers,
+                ControllerUtils.createPlayerView(controllers, sourceHandler),
+                controllers.cardRepository.cardRepository,
                 sourceHandler,
                 0,
                 baseRetreatCost,

@@ -5,6 +5,7 @@ import { StatusEffect } from '../controllers/status-effect-controller.js';
 import { getCurrentTemplateId, getFieldInstanceId, getCurrentInstanceId } from '../utils/field-card-utils.js';
 import { EffectValidator } from './effect-validator.js';
 import { AbilityEffectContext } from './effect-context.js';
+import { PassiveEffectMatcher } from './passive-effect-matcher.js';
 
 /**
  * ActionValidator provides HandlerData-based validation methods for game actions.
@@ -57,6 +58,15 @@ export class ActionValidator {
     }
     
     /**
+     * Checks if energy can be attached to the creature at a field position.
+     */
+    static canAttachEnergyTo(handlerData: HandlerData, cardRepository: CardRepository, playerId: number, position: number): boolean {
+        return !!handlerData.field.creatures[playerId]?.[position]
+            && this.canAttachEnergy(handlerData, cardRepository, playerId)
+            && !PassiveEffectMatcher.isEnergyAttachmentPrevented(handlerData, cardRepository, playerId, position);
+    }
+
+    /**
      * Checks if a creature can retreat.
      */
     static canRetreat(handlerData: HandlerData, cardRepository: CardRepository, playerId: number): boolean {
@@ -66,31 +76,35 @@ export class ActionValidator {
         }
         
         const benchedCreatures = handlerData.field.creatures[playerId].slice(1);
-        if (benchedCreatures.length === 0) {
+        if (benchedCreatures.length === 0 || handlerData.turnState.retreatedThisTurn) {
             return false; 
         }
-        
-        /*
-         * No retreat prevention system currently implemented
-         * const retreatPreventions = handlerData.turnState.retreatPreventions || [];
-         * if (retreatPreventions.includes(activeCreature.instanceId)) {
-         *     return false;
-         * }
-         */
-        
-        const creatureData = cardRepository.getCreature(getCurrentTemplateId(activeCreature));
-        const retreatCost = creatureData.retreatCost || 0;
-        const energyCount = EnergyController.getTotalEnergyByInstance(handlerData.energy, getFieldInstanceId(activeCreature));
         
         const statusEffects = (handlerData.statusEffects?.activeStatusEffects[playerId] as unknown as StatusEffect[]) || [];
         const isAsleep = statusEffects.some((e: StatusEffect) => e.type === 'sleep');
         const isParalyzed = statusEffects.some((e: StatusEffect) => e.type === 'paralysis');
         
-        if (isAsleep || isParalyzed) {
+        if (isAsleep || isParalyzed || PassiveEffectMatcher.getApplicableRetreatPreventions(handlerData, playerId, 0).length > 0) {
             return false;
         }
         
-        return energyCount >= retreatCost;
+        return this.getRetreatEnergyShortfall(handlerData, cardRepository, playerId) === 0;
+    }
+
+    /**
+     * The retreat cost of the active creature, after any cost modifiers.
+     */
+    static getRetreatCost(handlerData: HandlerData, cardRepository: CardRepository, playerId: number): number {
+        const baseCost = cardRepository.getCreature(getCurrentTemplateId(handlerData.field.creatures[playerId][0])).retreatCost;
+        return PassiveEffectMatcher.calculateEffectiveRetreatCost(handlerData, cardRepository, playerId, 0, baseCost);
+    }
+
+    /**
+     * The energy the active creature is still missing to pay its retreat cost.
+     */
+    static getRetreatEnergyShortfall(handlerData: HandlerData, cardRepository: CardRepository, playerId: number): number {
+        const instanceId = getFieldInstanceId(handlerData.field.creatures[playerId][0]);
+        return Math.max(0, this.getRetreatCost(handlerData, cardRepository, playerId) - EnergyController.getTotalEnergyByInstance(handlerData.energy, instanceId));
     }
     
     /**
@@ -116,10 +130,24 @@ export class ActionValidator {
             return false; 
         }
         
-        const attack = creatureData.attacks[attackIndex];
-        return EnergyController.canUseAttackByInstance(handlerData.energy, getFieldInstanceId(activeCreature), attack.energyRequirements);
+        return !PassiveEffectMatcher.isAttackPrevented(handlerData, cardRepository, playerId, 0)
+            && this.hasAttackEnergy(handlerData, cardRepository, playerId, attackIndex);
     }
     
+    /**
+     * Checks if the active creature has the energy for an attack, after any cost modifiers.
+     */
+    static hasAttackEnergy(handlerData: HandlerData, cardRepository: CardRepository, playerId: number, attackIndex: number): boolean {
+        const activeCreature = handlerData.field.creatures[playerId]?.[0];
+        if (!activeCreature) {
+            return false;
+        }
+
+        const attack = cardRepository.getCreature(getCurrentTemplateId(activeCreature)).attacks[attackIndex];
+        const requirements = PassiveEffectMatcher.getModifiedAttackEnergyRequirements(handlerData, cardRepository, playerId, 0, attack.energyRequirements);
+        return EnergyController.canUseAttackByInstance(handlerData.energy, getFieldInstanceId(activeCreature), requirements);
+    }
+
     /**
      * Checks if a card can be played.
      */
@@ -132,6 +160,10 @@ export class ActionValidator {
         }
         
         const card = hand[cardIndex];
+        
+        if (PassiveEffectMatcher.isPlayingPrevented(handlerData, playerId, card.type)) {
+            return false;
+        }
         
         switch (card.type) {
             case 'creature':

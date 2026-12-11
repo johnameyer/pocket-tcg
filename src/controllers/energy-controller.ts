@@ -90,21 +90,27 @@ export class EnergyController extends GlobalController<EnergyState, EnergyDepend
     }
 
     static canUseAttackByInstance(energyState: EnergyState, instanceId: string, requiredEnergy: { type: string, amount: number }[]): boolean {
-        const attached = EnergyController.getAttachedEnergyByInstance(energyState, instanceId);
-        const totalEnergy = EnergyController.getTotalEnergyByInstance(energyState, instanceId);
-        
+        return EnergyController.getEnergyShortfall(EnergyController.getAttachedEnergyByInstance(energyState, instanceId), requiredEnergy) === 0;
+    }
+
+    /** The fewest energy still to be attached before the requirements are met */
+    static getEnergyShortfall(attached: EnergyDictionary, requiredEnergy: { type: string, amount: number }[]): number {
+        const attachedByType: Record<string, number> = attached;
+        const specificRequired: Record<string, number> = {};
+        let totalRequired = 0;
+
         for (const requirement of requiredEnergy) {
-            if (requirement.type === 'any' || requirement.type === 'colorless') {
-                if (totalEnergy < requirement.amount) {
-                    return false;
-                }
-            } else {
-                if ((attached[requirement.type as AttachableEnergyType] || 0) < requirement.amount) {
-                    return false;
-                }
+            totalRequired += requirement.amount;
+            if (requirement.type !== 'any' && requirement.type !== 'colorless') {
+                specificRequired[requirement.type] = (specificRequired[requirement.type] || 0) + requirement.amount;
             }
         }
-        return true;
+
+        // Colorless requirements can use any energy, but not energy already needed for a specific type
+        const totalAttached = Object.values(attachedByType).reduce((sum, count) => sum + count, 0);
+        const specificShortfall = Object.entries(specificRequired)
+            .reduce((sum, [ type, amount ]) => sum + Math.max(0, amount - (attachedByType[type] || 0)), 0);
+        return Math.max(specificShortfall, totalRequired - totalAttached);
     }
 
     // Static helper to get the current energy type available for a player (used by handlers)
@@ -324,51 +330,7 @@ export class EnergyController extends GlobalController<EnergyState, EnergyDepend
 
     // Check if card has enough energy for an attack by instance ID
     public canUseAttackByInstance(instanceId: string, requiredEnergy: { type: EnergyRequirementType | 'any', amount: number }[]): boolean {
-        const attached = this.getAttachedEnergyByInstance(instanceId);
-        const totalEnergy = this.getTotalEnergyByInstance(instanceId);
-
-        // Calculate total required energy and specific type requirements
-        let totalRequired = 0;
-        const specificRequired: { [key: string]: number } = {};
-        let colorlessRequired = 0;
-
-        for (const requirement of requiredEnergy) {
-            if (requirement.type === 'any' || requirement.type === 'colorless') {
-                colorlessRequired += requirement.amount;
-                totalRequired += requirement.amount;
-            } else {
-                specificRequired[requirement.type] = (specificRequired[requirement.type] || 0) + requirement.amount;
-                totalRequired += requirement.amount;
-            }
-        }
-
-        // Check if we have enough total energy
-        if (totalEnergy < totalRequired) {
-            return false;
-        }
-
-        // First, check if we have enough of each specific type
-        let specificEnergyUsed = 0;
-        for (const [ type, amount ] of Object.entries(specificRequired)) {
-            const energyType = type as EnergyRequirementType;
-            // Skip colorless energy as it's handled separately
-            if (energyType === 'colorless') {
-                continue; 
-            }
-            
-            const attachedAmount = attached[energyType as AttachableEnergyType] || 0;
-            if (attachedAmount < amount) {
-                return false;
-            }
-            specificEnergyUsed += amount;
-        }
-
-        // Check if we have enough total energy for all requirements (specific + colorless)
-        if (totalEnergy < (specificEnergyUsed + colorlessRequired)) {
-            return false;
-        }
-
-        return true;
+        return EnergyController.canUseAttackByInstance(this.state, instanceId, requiredEnergy);
     }
 
     // Check if energy can be attached this turn

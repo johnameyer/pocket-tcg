@@ -4,6 +4,10 @@ import { AttachableEnergyType } from '../repository/energy-types.js';
 import { FieldCriteria, FieldTargetCriteria } from '../repository/criteria/field-target-criteria.js';
 import { AllMatchingFieldTarget } from '../repository/targets/field-target.js';
 import { CardCriteria } from '../repository/criteria/card-criteria.js';
+import { HandlerData } from '../game-handler.js';
+import { CardRepository } from '../repository/card-repository.js';
+import { EnergyController } from '../controllers/energy-controller.js';
+import { toFieldCard, getFieldInstanceId } from '../utils/field-card-utils.js';
 import { EffectContext } from './effect-context.js';
 import { FieldTargetResolver } from './target-resolvers/field-target-resolver.js';
 import { CardTargetResolver } from './target-resolvers/card-target-resolver.js';
@@ -347,4 +351,41 @@ export function evaluateConditionWithContext(condition: FieldCriteria, controlle
         }
     }
     return false;
+}
+
+/**
+ * Resolves the values used by passive costs from a handler view, so that handlers and the event handler agree.
+ * Only constants, comparisons and field / energy counts can be read from a view.
+ */
+export function getEffectValueFromView(effectValue: EffectValue, handlerData: HandlerData, cardRepository: CardRepository, sourcePlayer: number): number {
+    const evaluate = (value: EffectValue) => getEffectValueFromView(value, handlerData, cardRepository, sourcePlayer);
+    const matchingCreatures = (criteria: FieldTargetCriteria) => handlerData.field.creatures.flatMap((creatures, playerId) => {
+        const isOwn = playerId === sourcePlayer;
+        if (criteria.player === 'self' && !isOwn || criteria.player === 'opponent' && isOwn) {
+            return [];
+        }
+        return creatures.filter((creature, fieldIndex) => FieldTargetResolver.creatureMatchesCriteria(toFieldCard(creature), criteria, handlerData, cardRepository, fieldIndex));
+    });
+
+    if (effectValue.type === 'constant') {
+        return effectValue.value;
+    }
+    if (effectValue.type === 'comparison') {
+        const compare = { '>': (a: number, b: number) => a > b, '<': (a: number, b: number) => a < b, '>=': (a: number, b: number) => a >= b, '<=': (a: number, b: number) => a <= b, '==': (a: number, b: number) => a === b };
+        return compare[effectValue.operator](evaluate(effectValue.left), evaluate(effectValue.right))
+            ? evaluate(effectValue.trueValue)
+            : evaluate(effectValue.falseValue);
+    }
+    if (effectValue.type === 'count' && effectValue.countType === 'field') {
+        return matchingCreatures(effectValue.criteria).length;
+    }
+    if (effectValue.type === 'count' && effectValue.countType === 'energy') {
+        const energyTypes = effectValue.energyCriteria?.energyTypes;
+        return matchingCreatures(effectValue.fieldCriteria).reduce((sum, creature) => {
+            const attached = EnergyController.getAttachedEnergyByInstance(handlerData.energy, getFieldInstanceId(creature));
+            const counted = energyTypes ? energyTypes.map(type => attached[type]) : Object.values(attached);
+            return sum + counted.reduce((total, count) => total + count, 0);
+        }, 0);
+    }
+    throw new Error(`Cannot resolve ${effectValue.type} value from a handler view`);
 }

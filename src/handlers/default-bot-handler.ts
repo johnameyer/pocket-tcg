@@ -1,11 +1,12 @@
 import { HandlerResponsesQueue } from '@cards-ts/core';
 import { GameHandler, HandlerData } from '../game-handler.js';
-import { SelectActiveCardResponseMessage, SetupCompleteResponseMessage, EvolveResponseMessage, AttackResponseMessage, PlayCardResponseMessage, EndTurnResponseMessage, AttachEnergyResponseMessage, SelectTargetResponseMessage, SelectEnergyResponseMessage, SelectCardResponseMessage, SelectChoiceResponseMessage } from '../messages/response/index.js';
+import { SelectActiveCardResponseMessage, SetupCompleteResponseMessage, EvolveResponseMessage, AttackResponseMessage, PlayCardResponseMessage, EndTurnResponseMessage, AttachEnergyResponseMessage, SelectTargetResponseMessage, SelectEnergyResponseMessage, SelectCardResponseMessage, SelectChoiceResponseMessage, RetreatResponseMessage } from '../messages/response/index.js';
 import { ResponseMessage } from '../messages/response-message.js';
 import { CardRepository } from '../repository/card-repository.js';
 import { getCurrentTemplateId } from '../utils/field-card-utils.js';
 import { isPendingEnergySelection, isPendingCardSelection, isPendingChoiceSelection, isPendingFieldSelection } from '../effects/pending-selection-types.js';
 import { ActionValidator } from '../effects/action-validator.js';
+import { DefaultBotStrategy } from './default-bot-strategy.js';
 
 export class DefaultBotHandler extends GameHandler {
     private cardRepository: CardRepository;
@@ -19,31 +20,16 @@ export class DefaultBotHandler extends GameHandler {
         const currentPlayer = handlerData.turn;
         const hand = handlerData.hand.hand;
 
-        // 1. Attach energy if available
-        if (handlerData.energy) {
-            const hasCurrentEnergy = handlerData.energy.currentEnergy[currentPlayer] !== null
-                && handlerData.energy.currentEnergy[currentPlayer] !== undefined;
-            if (hasCurrentEnergy && !handlerData.energy.isAbsoluteFirstTurn) {
-                responsesQueue.push(new AttachEnergyResponseMessage(0));
-                return;
-            }
-        }
+        // Everything else comes before attacking, because attacking ends the turn
 
-        // 2. Attack if ready (canUseAttack also rules out asleep/paralyzed active creatures)
-        const activeCard = handlerData.field.creatures[currentPlayer]?.[0];
-        if (activeCard && handlerData.energy && ActionValidator.canUseAttack(handlerData, this.cardRepository, currentPlayer, 0)) {
-            responsesQueue.push(new AttackResponseMessage(0));
-            return;
-        }
-
-        // 3. Bench basic creatures (validated)
+        // 1. Bench basic creatures (validated)
         const benchCreature = hand.find(card => card.type === 'creature' && ActionValidator.canPlayCard(handlerData, this.cardRepository, card.templateId, currentPlayer));
         if (benchCreature) {
             responsesQueue.push(new PlayCardResponseMessage(benchCreature.templateId, 'creature'));
             return;
         }
 
-        // 4. Evolve all field positions
+        // 2. Evolve all field positions
         const fieldCreatures = handlerData.field.creatures[currentPlayer] ?? [];
         for (let pos = 0; pos < fieldCreatures.length; pos++) {
             const creature = fieldCreatures[pos];
@@ -69,21 +55,21 @@ export class DefaultBotHandler extends GameHandler {
             }
         }
 
-        // 5. Play supporter (validated)
+        // 3. Play supporter (validated)
         const supporterCard = hand.find(card => card.type === 'supporter' && ActionValidator.canPlayCard(handlerData, this.cardRepository, card.templateId, currentPlayer));
         if (supporterCard) {
             responsesQueue.push(new PlayCardResponseMessage(supporterCard.templateId, 'supporter'));
             return;
         }
 
-        // 6. Play item (validated)
+        // 4. Play item (validated)
         const itemCard = hand.find(card => card.type === 'item' && ActionValidator.canPlayCard(handlerData, this.cardRepository, card.templateId, currentPlayer));
         if (itemCard) {
             responsesQueue.push(new PlayCardResponseMessage(itemCard.templateId, 'item', currentPlayer, 0));
             return;
         }
 
-        // 7. Attach tool to first creature without one
+        // 5. Attach tool to first creature without one
         const toolCard = hand.find(card => card.type === 'tool' && ActionValidator.canPlayCard(handlerData, this.cardRepository, card.templateId, currentPlayer));
         if (toolCard) {
             const attachedTools = handlerData.tools.attachedTools;
@@ -94,10 +80,33 @@ export class DefaultBotHandler extends GameHandler {
             }
         }
 
-        // 8. Play stadium (validated)
+        // 6. Play stadium (validated)
         const stadiumCard = hand.find(card => card.type === 'stadium' && ActionValidator.canPlayCard(handlerData, this.cardRepository, card.templateId, currentPlayer));
         if (stadiumCard) {
             responsesQueue.push(new PlayCardResponseMessage(stadiumCard.templateId, 'stadium'));
+            return;
+        }
+
+        const strategy = new DefaultBotStrategy(handlerData, this.cardRepository, currentPlayer);
+
+        // 7. Attach energy
+        const energyPosition = strategy.chooseEnergyPosition();
+        if (energyPosition !== -1) {
+            responsesQueue.push(new AttachEnergyResponseMessage(energyPosition));
+            return;
+        }
+
+        // 8. Retreat an active creature that can't deal damage for one that can
+        const retreatPosition = strategy.chooseRetreatPosition();
+        if (retreatPosition !== -1) {
+            responsesQueue.push(new RetreatResponseMessage(retreatPosition - 1));
+            return;
+        }
+
+        // 9. Use the strongest attack
+        const attackIndex = strategy.chooseAttack();
+        if (attackIndex !== -1) {
+            responsesQueue.push(new AttackResponseMessage(attackIndex));
             return;
         }
 
@@ -105,8 +114,8 @@ export class DefaultBotHandler extends GameHandler {
     }
     
     handleSelectActiveCard(handlerData: HandlerData, responsesQueue: HandlerResponsesQueue<ResponseMessage>): void {
-        // Bot always selects the first benched card
-        responsesQueue.push(new SelectActiveCardResponseMessage(0));
+        const strategy = new DefaultBotStrategy(handlerData, this.cardRepository, handlerData.players.position);
+        responsesQueue.push(new SelectActiveCardResponseMessage(strategy.choosePromotionPosition() - 1));
     }
     
     handleSetup(handlerData: HandlerData, responsesQueue: HandlerResponsesQueue<ResponseMessage>): void {
