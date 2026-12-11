@@ -437,8 +437,8 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                 const rawTargetCard = controllers.field.state.creatures[targetPlayerId]?.[targetFieldIndex];
                 
                 if (rawTargetCard) {
-                    // Generate a unique tool instance ID
-                    const toolInstanceId = `${message.templateId}-${Date.now()}`;
+                    // The attached tool is the same physical card that left the hand
+                    const toolInstanceId = cardInstanceId!;
                     // Use fieldInstanceId for tool attachment so it persists through evolution
                     controllers.tools.attachTool(rawTargetCard.fieldInstanceId, message.templateId, toolInstanceId);
                     

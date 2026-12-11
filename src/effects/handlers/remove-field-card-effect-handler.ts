@@ -95,12 +95,7 @@ export class RemoveFieldCardEffectHandler extends AbstractEffectHandler<RemoveFi
             if (attachedTool) {
                 controllers.effects.clearEffectsForTool(attachedTool.instanceId, fieldInstanceId);
                 // Tools are always discarded when the creature leaves the field
-                controllers.discard.discardCard(playerId, {
-                    instanceId: attachedTool.instanceId,
-                    templateId: attachedTool.templateId,
-                    type: 'tool',
-                });
-                controllers.tools.detachTool(fieldInstanceId);
+                controllers.tools.discardTool(playerId, fieldInstanceId);
             }
 
             // Remove the field card without auto-discarding

@@ -37,7 +37,7 @@ export class PullToBenchEffectHandler extends AbstractEffectHandler<PullToBenchE
                 continue;
             }
 
-            const placed = controllers.field.addToBench(playerId, card.templateId);
+            const placed = controllers.field.addToBench(playerId, card.templateId, card.instanceId);
             if (placed) {
                 deck.splice(deckIndex, 1);
             }
