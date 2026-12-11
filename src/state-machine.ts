@@ -312,8 +312,8 @@ const getPlayerNeedingPendingSelection = (controllers: Controllers) => {
 };
 
 // Handle pending selections in a loop
-const handlePendingSelections = loop<Controllers>({
-    id: 'pendingSelectionLoop',
+const pendingSelectionLoop = (id: string) => loop<Controllers>({
+    id,
     breakingIf: (controllers: Controllers) => !hasPendingSelection(controllers),
     run: sequence<Controllers>([
         conditionalState({
@@ -375,6 +375,29 @@ const handlePendingSelections = loop<Controllers>({
     // TODO Condition is not re-evaluated for some reason without afterEach...
     afterEach: () => {},
 });
+
+const handlePendingSelections = pendingSelectionLoop('pendingSelectionLoop');
+
+// Whatever ended the turn (attacking, an effect or choosing to), end-of-turn effects happen once
+const endTurnEffects = {
+    name: 'endTurnEffects',
+    run: (controllers: Controllers) => {
+        const currentPlayer = controllers.turn.get();
+        
+        // Trigger end-of-turn effects for active card (tools + abilities) and the stadium
+        const activeCard = controllers.field.getCardByPosition(currentPlayer, 0);
+        if (activeCard) {
+            TriggerProcessor.processEndOfTurn(controllers, currentPlayer, activeCard.instanceId, activeCard.templateId);
+            EffectQueueProcessor.processQueue(controllers);
+        }
+        
+        // Clear guaranteed coin flip heads at end of turn (Will supporter effect)
+        controllers.coinFlip.clearGuaranteedHeads();
+        
+        // Clear end-of-turn passive effects
+        controllers.effects.clearEndOfTurnEffects();
+    },
+};
 
 // Handle player actions
 const handlePlayerActions = loop<Controllers>({
@@ -534,6 +557,9 @@ const gameTurn = loop<Controllers>({
         
         // Handle player actions until a card is knocked out or turn ends
         handlePlayerActions,
+        
+        endTurnEffects,
+        pendingSelectionLoop('endOfTurnSelectionLoop'),
         
         // Checkup Phase - process status effects
         {
