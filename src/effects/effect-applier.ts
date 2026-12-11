@@ -17,6 +17,7 @@ import { EnergyTargetResolver, EnergyOption, ResolvedMultiEnergyTarget } from '.
 import { CardTargetResolver } from './target-resolvers/card-target-resolver.js';
 import { ChoiceTargetResolver } from './target-resolvers/choice-target-resolver.js';
 import { EffectQueueProcessor } from './effect-queue-processor.js';
+import { getChoosingPlayer } from './chooser-utils.js';
 
 export class EffectApplier {
     /**
@@ -172,7 +173,9 @@ export class EffectApplier {
                         effect: resolvedEffect,
                         originalContext: context,
                         continuationEffects: context.selectionContinuationEffects,
-                        playerId: context.sourcePlayer,
+                        playerId: energyTarget.type === 'field' && 'chooser' in energyTarget.fieldTarget
+                            ? getChoosingPlayer(energyTarget.fieldTarget.chooser, context)
+                            : context.sourcePlayer,
                         count: 1,
                         availableEnergy: resolution.availableTargets,
                         resolutionIndex: i,
@@ -203,6 +206,7 @@ export class EffectApplier {
                         effect: resolvedEffect,
                         originalContext: context,
                         continuationEffects: context.selectionContinuationEffects,
+                        playerId: getChoosingPlayer(target.chooser, context),
                         choices: result.availableChoices,
                         count: 1,
                         resolutionIndex: i,
@@ -285,6 +289,7 @@ export class EffectApplier {
                         effect: resolvedEffect,
                         originalContext: context,
                         continuationEffects: context.selectionContinuationEffects,
+                        playerId: getChoosingPlayer(target.chooser, context),
                         count: 1,
                         availableTargets: options,
                         resolutionIndex: i,
@@ -520,6 +525,7 @@ export class EffectApplier {
                     effect: resolvedEffect,
                     originalContext,
                     continuationEffects: originalContext.selectionContinuationEffects,
+                    playerId: getChoosingPlayer(target.chooser, originalContext),
                     count: target.type === 'multi-choice' ? target.count : 1,
                     availableTargets: nextAvailableTargets,
                     allowRepeats: target.type === 'multi-choice' ? target.allowRepeats : undefined,
@@ -884,6 +890,9 @@ export class EffectApplier {
                 effect: resolvedEffect,
                 originalContext,
                 continuationEffects: pendingSelection.continuationEffects,
+                playerId: 'chooser' in pendingFieldRequirement.target
+                    ? getChoosingPlayer(pendingFieldRequirement.target.chooser, originalContext)
+                    : originalContext.sourcePlayer,
                 count: nextCount,
                 availableTargets: nextAvailableTargets,
                 allowRepeats: nextAllowRepeats,

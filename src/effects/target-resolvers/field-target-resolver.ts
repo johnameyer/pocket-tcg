@@ -1,3 +1,4 @@
+import { getChoosingPlayer } from '../chooser-utils.js';
 import { Controllers } from '../../controllers/controllers.js';
 import { Effect } from '../../repository/effect-types.js';
 import { FieldTarget, FixedFieldTarget, FieldTargetCriteria, SingleFieldTarget, ResolvedFieldTarget, ContextualFieldTarget } from '../../repository/targets/field-target.js';
@@ -790,6 +791,7 @@ export class FieldTargetResolver {
                     effect: effect,
                     originalContext: context,
                     continuationEffects: context.selectionContinuationEffects,
+                    playerId: getChoosingPlayer(targetToUse.chooser, context),
                     count: targetToUse.type === 'multi-choice' ? targetToUse.count : 1,
                     availableTargets: resolution.availableTargets,
                     allowRepeats: targetToUse.type === 'multi-choice' ? targetToUse.allowRepeats : undefined,
