@@ -98,7 +98,7 @@ export class AttackDamageResolver {
         for (const passiveEffect of damageBoostEffects) {
             const boost = passiveEffect.effect;
             if (this.shouldApplyDamageBoost(boost, passiveEffect, playercreature, currentPlayer, targetcreature, targetId, controllers)) {
-                const amount = typeof boost.amount === 'object' && 'value' in boost.amount ? boost.amount.value : 0;
+                const amount = getEffectValue(boost.amount, controllers, { ...context, sourcePlayer: passiveEffect.sourcePlayer });
                 totalDamage += amount;
             }
         }
@@ -142,9 +142,10 @@ export class AttackDamageResolver {
             // The attacker is always the active creature (position 0)
             const applicablePreventions = PassiveEffectMatcher.getApplicableDamagePreventions(
                 controllers,
-                playercreature.templateId,
                 currentPlayer,
                 0, // Active creature is always at position 0
+                targetId,
+                0,
             );
             if (applicablePreventions.length > 0) {
                 totalDamage = 0;
