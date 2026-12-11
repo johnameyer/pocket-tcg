@@ -193,8 +193,7 @@ export class HpEffectHandler extends AbstractEffectHandler<HpEffect> {
             // Get the creature data - will throw an error if not found
             const creatureData = controllers.cardRepository.getCreature(creature.templateId);
             const creatureName = creatureData.name;
-            // Use the actual HP from the creature data
-            const maxHp = Number(creatureData.maxHp);
+            const maxHp = controllers.field.getMaxHp(playerId, fieldIndex);
             const currentHp = Math.max(0, maxHp - (originalDamageTaken - healedAmount));
             
             controllers.players.messageAll(new HealResultMessage(

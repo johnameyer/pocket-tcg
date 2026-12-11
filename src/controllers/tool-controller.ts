@@ -85,37 +85,6 @@ export class ToolController extends GlobalController<ToolState, ToolDependencies
         return !this.state.attachedTools[fieldCardInstanceId];
     }
     
-    /*
-     * TODO: Probably shouldn't be handled in this class
-     * Calculate HP bonus from attached tool
-     */
-    public getHpBonus(fieldCardInstanceId: string): number {
-        const tool = this.getAttachedTool(fieldCardInstanceId);
-        if (!tool) {
-            return 0; 
-        }
-        
-        const toolData = this.controllers.cardRepository.getTool(tool.templateId);
-        if (!toolData || !toolData.effects) {
-            return 0; 
-        }
-        
-        let hpBonus = 0;
-        
-        // Calculate HP bonus from tool effects
-        for (const effect of toolData.effects) {
-            if (effect.type === 'passive' && effect.modifier.type === 'hp-bonus') {
-                const modifier = effect.modifier;
-                if (modifier.amount.type === 'constant') {
-                    hpBonus += modifier.amount.value;
-                }
-                // TODO: Add support for other amount types if needed
-            }
-        }
-        
-        return hpBonus;
-    }
-
     // Get all field card instance IDs that have tools attached (for validation purposes)
     public getInstancesWithTools(): string[] {
         return Object.keys(this.state.attachedTools);
