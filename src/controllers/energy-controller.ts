@@ -90,7 +90,12 @@ export class EnergyController extends GlobalController<EnergyState, EnergyDepend
     }
 
     static canUseAttackByInstance(energyState: EnergyState, instanceId: string, requiredEnergy: { type: string, amount: number }[]): boolean {
-        const attached: Record<string, number> = EnergyController.getAttachedEnergyByInstance(energyState, instanceId);
+        return EnergyController.getEnergyShortfall(EnergyController.getAttachedEnergyByInstance(energyState, instanceId), requiredEnergy) === 0;
+    }
+
+    /** The fewest energy still to be attached before the requirements are met */
+    static getEnergyShortfall(attached: EnergyDictionary, requiredEnergy: { type: string, amount: number }[]): number {
+        const attachedByType: Record<string, number> = attached;
         const specificRequired: Record<string, number> = {};
         let totalRequired = 0;
 
@@ -102,8 +107,10 @@ export class EnergyController extends GlobalController<EnergyState, EnergyDepend
         }
 
         // Colorless requirements can use any energy, but not energy already needed for a specific type
-        return EnergyController.getTotalEnergyByInstance(energyState, instanceId) >= totalRequired
-            && Object.entries(specificRequired).every(([ type, amount ]) => (attached[type] || 0) >= amount);
+        const totalAttached = Object.values(attachedByType).reduce((sum, count) => sum + count, 0);
+        const specificShortfall = Object.entries(specificRequired)
+            .reduce((sum, [ type, amount ]) => sum + Math.max(0, amount - (attachedByType[type] || 0)), 0);
+        return Math.max(specificShortfall, totalRequired - totalAttached);
     }
 
     // Static helper to get the current energy type available for a player (used by handlers)
