@@ -47,6 +47,7 @@ export class StatusEffectControllerProvider implements GenericControllerProvider
     getFor(playerId: number) {
         // TODO the player is allowed to know all the effects applied and can derive the rest themselves
         return {
+            activeStatusEffects: (state: StatusEffectState) => state.activeStatusEffects,
             activeStatusEffectsDisplay: (state: StatusEffectState) => {
                 const effects = state.activeStatusEffects[playerId] || [];
                 return effects.length > 0 ? ` [${effects.map(e => e.type.toUpperCase()).join(', ')}]` : '';
