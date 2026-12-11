@@ -58,3 +58,39 @@ describe('Damage Boost Effect', () => {
         expect(state.field.creatures[1][0].damageTaken).to.equal(50, 'Should deal 50 damage (30 base + 20 boost)');
     });
 });
+
+describe('Calculated damage boost', () => {
+    const repository = new MockCardRepository({
+        supporters: {
+            'bench-boost': {
+                templateId: 'bench-boost',
+                name: 'Bench Boost',
+                effects: [{
+                    type: 'passive',
+                    modifier: {
+                        type: 'damage-boost',
+                        amount: { type: 'multiplication', base: { type: 'constant', value: 10 }, multiplier: { type: 'constant', value: 3 }},
+                        damageSource: { player: 'self' },
+                        target: { player: 'opponent' },
+                        duration: { type: 'until-end-of-turn' },
+                    },
+                }],
+            },
+        },
+    });
+
+    const damageAfterPlaying = (card: string) => runTestGame({
+        actions: [ new PlayCardResponseMessage(card, 'supporter'), new AttackResponseMessage(0) ],
+        customRepository: repository,
+        stateCustomizer: StateBuilder.combine(
+            StateBuilder.withCreatures(0, 'basic-creature'),
+            StateBuilder.withCreatures(1, 'high-hp-creature'),
+            StateBuilder.withEnergy('basic-creature-0', { fire: 1 }),
+            StateBuilder.withHand(0, [{ templateId: card, type: 'supporter' }]),
+        ),
+    }).state.field.creatures[1][0].damageTaken;
+
+    it('adds a damage boost that has to be calculated', () => {
+        expect(damageAfterPlaying('bench-boost')).to.equal(50);
+    });
+});
