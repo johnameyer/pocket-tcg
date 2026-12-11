@@ -485,30 +485,6 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
         canRespond: canTakeTurnAction,
         merge: (controllers: Controllers, sourceHandler: number, message: EndTurnResponseMessage) => {
             controllers.waiting.removePosition(sourceHandler);
-            const currentPlayer = sourceHandler;
-            
-            // Trigger end-of-turn effects for active card (tools + abilities)
-            const activeCard = controllers.field.getCardByPosition(currentPlayer, 0);
-            if (activeCard) {
-                TriggerProcessor.processEndOfTurn(
-                    controllers,
-                    currentPlayer,
-                    activeCard.instanceId,
-                    activeCard.templateId,
-                );
-                
-                // Process any effects that were triggered by end-of-turn
-                EffectQueueProcessor.processQueue(controllers);
-            }
-            
-            // Clear guaranteed coin flip heads at end of turn (Will supporter effect)
-            controllers.coinFlip.clearGuaranteedHeads();
-            
-            /*
-             * Clear end-of-turn passive effects
-             */
-            controllers.effects.clearEndOfTurnEffects();
-
             controllers.players.messageAll(new TurnEndedMessage([ `Player ${sourceHandler + 1} ended their turn.` ]));
             controllers.turnState.setShouldEndTurn(true);
         },
