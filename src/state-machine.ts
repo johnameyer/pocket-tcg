@@ -361,7 +361,8 @@ const endTurnEffects = {
 // Handle player actions
 const handlePlayerActions = loop<Controllers>({
     id: 'actionLoop',
-    breakingIf: (controllers: Controllers) => controllers.turnState.getShouldEndTurn(),
+    // A player can be left with no creatures mid-turn, which ends the game
+    breakingIf: (controllers: Controllers) => controllers.turnState.getShouldEndTurn() || isGameOver(controllers),
     run: sequence<Controllers>([
         // Handle player action
         handleSingle({
