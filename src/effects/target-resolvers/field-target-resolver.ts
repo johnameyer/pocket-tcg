@@ -93,7 +93,7 @@ export class FieldTargetResolver {
                 
                 for (let fieldIndex = 0; fieldIndex < allCreatures.length; fieldIndex++) {
                     const creature = allCreatures[fieldIndex];
-                    if (creature && FieldTargetResolver.creatureMatchesCriteria(creature, criteria, handlerData, controllers.cardRepository.cardRepository, fieldIndex)) {
+                    if (creature && FieldTargetResolver.creatureMatchesCriteria(creature, criteria, handlerData, controllers.cardRepository.cardRepository, playerId, fieldIndex)) {
                         matchingTargets.push({ playerId, fieldIndex });
                     }
                 }
@@ -343,7 +343,7 @@ export class FieldTargetResolver {
                         }
                         
                         // Check if creature matches criteria
-                        if (FieldTargetResolver.creatureMatchesCriteria(creature, target.criteria, handlerData, controllers.cardRepository.cardRepository, fieldIndex)) {
+                        if (FieldTargetResolver.creatureMatchesCriteria(creature, target.criteria, handlerData, controllers.cardRepository.cardRepository, playerId, fieldIndex)) {
                             const creatureData = controllers.cardRepository.getCreature(creature.templateId);
                             availableTargets.push({
                                 playerId,
@@ -421,7 +421,7 @@ export class FieldTargetResolver {
                 for (let fieldIndex = 0; fieldIndex < allCreatures.length; fieldIndex++) {
                     const creature = allCreatures[fieldIndex];
                     if (creature 
-                        && FieldTargetResolver.creatureMatchesCriteria(toFieldCard(creature), criteria, handlerData, cardRepository, fieldIndex)
+                        && FieldTargetResolver.creatureMatchesCriteria(toFieldCard(creature), criteria, handlerData, cardRepository, playerId, fieldIndex)
                         && validationFn(toFieldCard(creature), handlerData)) {
                         return true;
                     }
@@ -489,7 +489,7 @@ export class FieldTargetResolver {
                 
                 for (let fieldIndex = 0; fieldIndex < allCreatures.length; fieldIndex++) {
                     const creature = allCreatures[fieldIndex];
-                    if (creature && FieldTargetResolver.creatureMatchesCriteria(toFieldCard(creature), criteria, handlerData, cardRepository, fieldIndex)) {
+                    if (creature && FieldTargetResolver.creatureMatchesCriteria(toFieldCard(creature), criteria, handlerData, cardRepository, playerId, fieldIndex)) {
                         return true;
                     }
                 }
@@ -579,6 +579,7 @@ export class FieldTargetResolver {
         criteria: FieldTargetCriteria,
         handlerData: HandlerData,
         cardRepository: CardRepository,
+        playerId: number,
         fieldIndex?: number,
     ): boolean {
         if (!criteria) {
@@ -602,6 +603,8 @@ export class FieldTargetResolver {
                 cardRepository,
                 handlerData.energy?.attachedEnergyByInstance,
                 handlerData.tools?.attachedTools,
+                handlerData.statusEffects?.activeStatusEffects[playerId],
+                fieldIndex,
             )) {
                 return false;
             }
@@ -842,6 +845,6 @@ export class FieldTargetResolver {
             return false; // No creature at the specified position
         }
 
-        return this.creatureMatchesCriteria(toFieldCard(creature), target.criteria, handlerData, controllers.cardRepository.cardRepository, targetCreatureIndex);
+        return this.creatureMatchesCriteria(toFieldCard(creature), target.criteria, handlerData, controllers.cardRepository.cardRepository, targetPlayerId, targetCreatureIndex);
     }
 }
