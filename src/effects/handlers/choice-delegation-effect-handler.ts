@@ -21,12 +21,14 @@ import { ChoiceDelegationMessage } from '../../messages/status/choice-delegation
  */
 export class ChoiceDelegationEffectHandler extends AbstractEffectHandler<ChoiceDelegationEffect> {
     getResolutionRequirements(effect: ChoiceDelegationEffect): ResolutionRequirement[] {
+        // Once the choice is made the requirement is already satisfied, so no one is asked again
+        const chooser = effect.choice.type === 'resolved' ? 'self' : effect.choice.chooser;
         return [
             {
                 targetProperty: 'choice',
                 target: {
                     type: 'single-choice',
-                    chooser: 'self',
+                    chooser,
                     choices: effect.options.map(option => ({ name: option.name, value: option.name })),
                 },
                 required: true,
