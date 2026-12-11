@@ -658,8 +658,6 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                     const rawCard = controllers.field.state.creatures[sourceHandler]?.[0];
                     const originalInstanceId = rawCard?.evolutionStack?.[0]?.instanceId ?? targetCard.instanceId;
                     controllers.turnState.markEvolvedThisTurn(originalInstanceId);
-                    controllers.statusEffects.clearAllStatusEffects(sourceHandler);
-                    
                     // Clear passive effects targeting the evolving creature (e.g., from attack effects)
                     const fieldInstanceId = controllers.field.getFieldInstanceId(sourceHandler, 0);
                     if (fieldInstanceId) {
@@ -990,9 +988,6 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                 controllers.energy.discardSpecificEnergyFromInstance(sourceHandler, fieldInstanceId, energyType as AttachableEnergyType, toRemove);
                 energyToRemove -= toRemove;
             }
-            
-            // Clear status effects on retreat
-            controllers.statusEffects.clearAllStatusEffects(sourceHandler, 0);
             
             // Clear passive effects targeting the retreating creature (e.g., from attack effects)
             controllers.effects.clearEffectsForInstance(fieldInstanceId);

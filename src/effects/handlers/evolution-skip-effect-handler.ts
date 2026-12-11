@@ -106,24 +106,15 @@ export class EvolutionSkipEffectHandler extends AbstractEffectHandler<EvolutionS
 
         /*
          * Mirror the normal (non-skip) evolve path in event-handler.ts: mark evolved-this-turn
-         * (otherwise Rare Candy silently allows a second, rules-illegal evolution the same turn),
-         * clear status conditions (evolving cures Asleep/Paralyzed/Confused/Poisoned per game
-         * rules - only meaningful for the active slot, matching the normal path), and clear
-         * passive effects tied to the pre-evolution instance (e.g. a tool-holder's stale effect
-         * registration). fieldInstanceId is stable across evolution, so this must run BEFORE
-         * evolveActiveCard/evolveBenchedCard only in the sense of reading raw/fieldIndex - the
-         * clears themselves are keyed by the instance, not the evolution stage, so order relative
-         * to the evolve call itself doesn't matter here.
+         * (otherwise Rare Candy silently allows a second, rules-illegal evolution the same turn)
+         * and clear passive effects tied to the pre-evolution instance (e.g. a tool-holder's stale
+         * effect registration). The field controller removes status conditions when the active card evolves.
          */
         const fieldInstanceId = controllers.field.getFieldInstanceId(playerId, fieldIndex);
         if (fieldInstanceId) {
             controllers.turnState.markEvolvedThisTurn(fieldInstanceId);
             controllers.effects.clearEffectsForInstance(fieldInstanceId);
         }
-        if (fieldIndex === 0) {
-            controllers.statusEffects.clearAllStatusEffects(playerId);
-        }
-
         const turnNumber = controllers.turnCounter.getTurnNumber();
         if (fieldIndex === 0) {
             controllers.field.evolveActiveCard(playerId, stage2Card.templateId, stage2Card.instanceId, turnNumber);
