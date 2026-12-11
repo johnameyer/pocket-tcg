@@ -115,6 +115,20 @@ describe('Creature Tools', () => {
             expect(messages).to.include('Player 1 attached Leftovers to Flame Sprite!');
         });
 
+        it('should not run a triggered tool when it is attached', () => {
+            const { state } = runTestGame({
+                actions: [ new PlayCardResponseMessage('leftovers', 'tool', 0, 0) ],
+                stateCustomizer: StateBuilder.combine(
+                    StateBuilder.withCreatures(0, 'flame-sprite'),
+                    StateBuilder.withDamage('flame-sprite-0', 30),
+                    StateBuilder.withHand(0, [{ templateId: 'leftovers', type: 'tool' as const }]),
+                ),
+                customRepository: toolTestRepository,
+            });
+
+            expect(state.field.creatures[0][0].damageTaken).to.equal(30);
+        });
+
         it('should attach damage boost tool without triggering effects', () => {
             const { state } = runTestGame({
                 actions: [ new PlayCardResponseMessage('power-enhancer', 'tool', 0, 0) ],

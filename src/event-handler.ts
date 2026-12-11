@@ -428,7 +428,8 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                     
                     // Apply tool effects through the effect handler
                     // Use targetPlayerId as sourcePlayer so 'self'/'opponent' targets resolve correctly
-                    if (toolData.effects) {
+                    // Triggered tools act when their trigger fires; only passive ones apply on attach
+                    if (!toolData.trigger || toolData.trigger.type === 'passive') {
                         const toolContext: CardPlayedEffectContext = { type: 'card-played', sourcePlayer: targetPlayerId, effectName: toolData.name, cardType: 'tool', sourceInstanceId: rawTargetCard.fieldInstanceId, sourceToolInstanceId: toolInstanceId };
                         EffectApplier.applyEffects(toolData.effects, controllers, toolContext);
                         EffectQueueProcessor.processQueue(controllers);
