@@ -6,8 +6,8 @@ import { CardRepository } from '../repository/card-repository.js';
 import { getCurrentTemplateId } from '../utils/field-card-utils.js';
 import { isPendingEnergySelection, isPendingCardSelection, isPendingChoiceSelection, isPendingFieldSelection } from '../effects/pending-selection-types.js';
 import { ActionValidator } from '../effects/action-validator.js';
-import { DefaultBotStrategy } from './default-bot-strategy.js';
 import { isBasicCreature } from '../utils/creature-utils.js';
+import { DefaultBotStrategy } from './default-bot-strategy.js';
 
 export class DefaultBotHandler extends GameHandler {
     private cardRepository: CardRepository;
