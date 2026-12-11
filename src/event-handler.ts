@@ -220,7 +220,7 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                 attack.name,
                 attackResult.damage,
                 targetCard.data.name,
-                Math.max(0, targetCard.data.maxHp + controllers.tools.getHpBonus(targetCard.fieldInstanceId) - attackResult.target!.damageTaken),
+                Math.max(0, controllers.field.getMaxHp((sourceHandler + 1) % controllers.players.count, 0) - attackResult.target!.damageTaken),
             ));
             
             controllers.turnState.setShouldEndTurn(true);
