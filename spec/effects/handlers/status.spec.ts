@@ -137,6 +137,7 @@ describe('Status Effect', () => {
                 StateBuilder.withCreatures(0, 'burn-creature'),
                 StateBuilder.withCreatures(1, 'basic-creature'),
                 StateBuilder.withEnergy('burn-creature-0', { fire: 1 }),
+                StateBuilder.withMockedCoinFlips([ false ]),
             ),
         });
 
@@ -269,6 +270,7 @@ describe('Status Effect', () => {
                 StateBuilder.withCreatures(0, 'toxic-creature'),
                 StateBuilder.withCreatures(1, 'basic-creature'),
                 StateBuilder.withEnergy('toxic-creature-0', { grass: 2 }),
+                StateBuilder.withMockedCoinFlips([ false ]),
             ),
         });
 
