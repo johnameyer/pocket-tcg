@@ -128,18 +128,7 @@ export class HandDiscardEffectHandler extends AbstractEffectHandler<HandDiscardE
 
         if (effect.shuffleIntoDeck) {
             // Remove from hand and shuffle into deck
-            const hand = controllers.hand.getHand(playerId);
-            const indicesToRemove: number[] = [];
-            for (const card of cardsToDiscard) {
-                const index = hand.findIndex((c: GameCard) => c.instanceId === card.instanceId);
-                if (index !== -1) {
-                    indicesToRemove.push(index);
-                }
-            }
-            indicesToRemove.sort((a, b) => b - a);
-            for (const index of indicesToRemove) {
-                hand.splice(index, 1);
-            }
+            controllers.hand.removeCards(playerId, cardsToDiscard);
             for (const card of cardsToDiscard) {
                 controllers.deck.addCard(playerId, card);
             }
@@ -147,6 +136,7 @@ export class HandDiscardEffectHandler extends AbstractEffectHandler<HandDiscardE
             controllers.players.messageAll(new HandDiscardMessage([ `${context.effectName} shuffles ${count} card${count !== 1 ? 's' : ''} from hand into the deck!` ]));
         } else {
             controllers.hand.removeCards(playerId, cardsToDiscard);
+            controllers.discard.discardCards(playerId, cardsToDiscard);
             controllers.players.messageAll(new HandDiscardMessage([ `${context.effectName} discards ${count} card${count !== 1 ? 's' : ''}!` ]));
         }
     }

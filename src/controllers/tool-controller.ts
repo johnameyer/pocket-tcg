@@ -2,6 +2,7 @@ import { GenericControllerProvider, GenericHandlerController, GlobalController, 
 import { ResponseMessage } from '../messages/response-message.js';
 import { GameHandlerParams } from '../game-handler-params.js';
 import { CardRepositoryController } from './card-repository-controller.js';
+import { DiscardController } from './discard-controller.js';
 
 export type ToolState = {
     // Map of FieldCard instance ID to attached tool info
@@ -13,6 +14,7 @@ export type ToolState = {
 type ToolDependencies = {
     players: GenericHandlerController<ResponseMessage, GameHandlerParams & SystemHandlerParams>;
     cardRepository: CardRepositoryController;
+    discard: DiscardController;
 };
 
 export class ToolControllerProvider implements GenericControllerProvider<ToolState, ToolDependencies, ToolController> {
@@ -27,7 +29,7 @@ export class ToolControllerProvider implements GenericControllerProvider<ToolSta
     }
     
     dependencies() {
-        return { players: true, cardRepository: true } as const;
+        return { players: true, cardRepository: true, discard: true } as const;
     }
 }
 
@@ -69,9 +71,13 @@ export class ToolController extends GlobalController<ToolState, ToolDependencies
         return true;
     }
     
-    // Detach a tool from a FieldCard
-    public detachTool(fieldCardInstanceId: string): void {
-        delete this.state.attachedTools[fieldCardInstanceId];
+    // Remove a FieldCard's tool, if it has one, and put it in its owner's discard pile
+    public discardTool(playerId: number, fieldCardInstanceId: string): void {
+        const tool = this.state.attachedTools[fieldCardInstanceId];
+        if (tool) {
+            this.controllers.discard.discardCard(playerId, { ...tool, type: 'tool' });
+            delete this.state.attachedTools[fieldCardInstanceId];
+        }
     }
     
     // Check if a FieldCard can have a tool attached

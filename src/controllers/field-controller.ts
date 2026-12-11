@@ -478,7 +478,7 @@ export class FieldController extends GlobalController<FieldState, FieldDependenc
                 const attachedTool = this.controllers.tools.getAttachedTool(fieldInstanceId);
                 if (attachedTool) {
                     this.controllers.effects.clearEffectsForTool(attachedTool.instanceId, fieldInstanceId);
-                    this.controllers.tools.detachTool(fieldInstanceId);
+                    this.controllers.tools.discardTool(playerId, fieldInstanceId);
                 }
             }
             this.controllers.discard.discardFieldCard(playerId, oldActiveCard);

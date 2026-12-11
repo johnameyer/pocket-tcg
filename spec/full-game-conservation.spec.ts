@@ -13,7 +13,7 @@ import { runBotGame } from './helpers/test-helpers.js';
  * 3. Energy counts never decrease unexpectedly
  */
 describe('Full Game Conservation', () => {
-    // Create a repository with a variety of interesting cards
+    // Creatures, plus trainer cards that move cards between every zone
     const gameRepository = new MockCardRepository({
         creatures: {
             'basic-fire': {
@@ -23,21 +23,27 @@ describe('Full Game Conservation', () => {
                 type: 'fire',
                 weakness: 'water',
                 retreatCost: 1,
-                attacks: [
-                    { name: 'Ember', damage: 30, energyRequirements: [{ type: 'fire', amount: 1 }] },
-                ],
+                attacks: [{ name: 'Strike', damage: 30, energyRequirements: [{ type: 'colorless', amount: 2 }] }],
             },
-            'evolved-fire': {
-                templateId: 'evolved-fire',
-                name: 'Evolved Fire',
-                maxHp: 120,
+            'mid-fire': {
+                templateId: 'mid-fire',
+                name: 'Mid Fire',
+                maxHp: 100,
                 type: 'fire',
                 previousStageName: 'Basic Fire',
                 weakness: 'water',
-                retreatCost: 2,
-                attacks: [
-                    { name: 'Flame Burst', damage: 60, energyRequirements: [{ type: 'fire', amount: 2 }] },
-                ],
+                retreatCost: 1,
+                attacks: [{ name: 'Strike', damage: 50, energyRequirements: [{ type: 'colorless', amount: 2 }] }],
+            },
+            'top-fire': {
+                templateId: 'top-fire',
+                name: 'Top Fire',
+                maxHp: 140,
+                type: 'fire',
+                previousStageName: 'Mid Fire',
+                weakness: 'water',
+                retreatCost: 1,
+                attacks: [{ name: 'Strike', damage: 70, energyRequirements: [{ type: 'colorless', amount: 3 }] }],
             },
             'basic-water': {
                 templateId: 'basic-water',
@@ -46,38 +52,45 @@ describe('Full Game Conservation', () => {
                 type: 'water',
                 weakness: 'lightning',
                 retreatCost: 1,
-                attacks: [
-                    { name: 'Bubble', damage: 20, energyRequirements: [{ type: 'water', amount: 1 }] },
-                ],
+                attacks: [{ name: 'Strike', damage: 20, energyRequirements: [{ type: 'colorless', amount: 2 }] }],
             },
-            'tank-creature': {
-                templateId: 'tank-creature',
-                name: 'Tank',
-                maxHp: 140,
-                type: 'fighting',
-                weakness: 'psychic',
-                retreatCost: 3,
-                attacks: [
-                    { name: 'Heavy Strike', damage: 50, energyRequirements: [{ type: 'fighting', amount: 2 }] },
-                ],
-            },
+        },
+        supporters: {
+            'self-shuffle': { templateId: 'self-shuffle', name: 'Self Shuffle', effects: [{ type: 'shuffle', target: 'self', shuffleHand: true, drawAfter: { type: 'constant', value: 3 }}] },
+            'opponent-shuffle': { templateId: 'opponent-shuffle', name: 'Opponent Shuffle', effects: [{ type: 'shuffle', target: 'opponent', shuffleHand: true, drawAfter: { type: 'constant', value: 3 }}] },
+            'hand-discard': { templateId: 'hand-discard', name: 'Hand Discard', effects: [{ type: 'hand-discard', target: 'opponent', amount: { type: 'constant', value: 1 }}] },
+            'hand-return': { templateId: 'hand-return', name: 'Hand Return', effects: [{ type: 'hand-discard', target: 'self', shuffleIntoDeck: true, amount: { type: 'constant', value: 1 }}] },
+        },
+        items: {
+            'skip-evolution': { templateId: 'skip-evolution', name: 'Skip Evolution', effects: [{
+                type: 'evolution-skip',
+                fieldBase: { type: 'single-choice', chooser: 'self', criteria: { player: 'self', location: 'field', fieldCriteria: { cardCriteria: { stage: 0 }}}},
+                handEvolution: { type: 'single-choice', chooser: 'self', location: 'hand', criteria: { stage: 2 }},
+            }] },
+            'swap-item': { templateId: 'swap-item', name: 'Swap Item', effects: [{ type: 'swap-cards', discardAmount: { type: 'constant', value: 1 }, drawAmount: { type: 'constant', value: 1 }}] },
+            'search-item': { templateId: 'search-item', name: 'Search Item', effects: [{ type: 'search', source: { type: 'single-choice', chooser: 'self', location: 'deck', criteria: { stage: 0 }}, amount: { type: 'constant', value: 1 }, destination: 'hand' }] },
+            'bench-pull': { templateId: 'bench-pull', name: 'Bench Pull', effects: [{ type: 'pull-to-bench', criteria: { stage: 0 }, count: 1 }] },
+            'tool-removal': { templateId: 'tool-removal', name: 'Tool Removal', effects: [{ type: 'tool-discard', target: { type: 'single-choice', chooser: 'self', criteria: { player: 'opponent', location: 'field' }}}] },
+        },
+        tools: {
+            'test-tool': { templateId: 'test-tool', name: 'Test Tool', effects: [{ type: 'passive', modifier: { type: 'hp-bonus', amount: { type: 'constant', value: 10 }, target: {}, duration: { type: 'while-in-play' }}}] },
+        },
+        stadiums: {
+            'stadium-one': { templateId: 'stadium-one', name: 'Stadium One', effects: [] },
+            'stadium-two': { templateId: 'stadium-two', name: 'Stadium Two', effects: [] },
         },
     });
 
     /**
-     * Helper to create a balanced deck for testing (only creature cards for simplicity)
+     * A 20 card deck that exercises every zone: hand, deck, discard, field, tools and stadium
      */
     function createTestDeck(): string[] {
         return [
-            // Mix of basic creatures (15)
-            'basic-fire', 'basic-fire', 'basic-fire', 'basic-fire', 'basic-fire',
-            'basic-water', 'basic-water', 'basic-water', 'basic-water', 'basic-water',
-            'tank-creature', 'tank-creature', 'tank-creature',
-            'basic-fire', 'basic-water',
-            
-            // Evolution cards (5)
-            'evolved-fire', 'evolved-fire', 'evolved-fire',
-            'basic-fire', 'basic-fire',
+            'basic-fire', 'basic-fire', 'basic-fire', 'basic-water', 'basic-water', 'basic-water',
+            'mid-fire', 'top-fire', 'top-fire',
+            'self-shuffle', 'opponent-shuffle', 'hand-discard', 'hand-return',
+            'skip-evolution', 'swap-item', 'search-item', 'tool-removal',
+            'test-tool', 'stadium-one', 'bench-pull',
         ];
     }
 
@@ -118,6 +131,14 @@ describe('Full Game Conservation', () => {
         const discard = state.discard[playerId] || [];
         for (const card of discard) {
             instanceIds.push(card.instanceId);
+        }
+        
+        // Tools attached to this player's field
+        for (const card of fieldCards) {
+            const tool = card && state.tools.attachedTools[card.fieldInstanceId];
+            if (tool) {
+                instanceIds.push(tool.instanceId);
+            }
         }
         
         // Stadium (if owned by this player)
@@ -177,13 +198,21 @@ describe('Full Game Conservation', () => {
         return Object.values(energyByType).reduce((sum: number, count) => sum + (count as number), 0);
     }
 
-    it('should maintain conservation throughout a complete game', function() {
-        // This test may take longer
-        this.timeout(30000); // 30 seconds
-        
-        const player1Deck = createTestDeck();
-        const player2Deck = createTestDeck();
-        
+    // Replaces Math.random with a seeded generator so that every game can be replayed
+    const originalRandom = Math.random;
+    afterEach(() => {
+        Math.random = originalRandom;
+    });
+
+    function seedRandom(seed: number): void {
+        let value = seed;
+        Math.random = () => {
+            value = (value * 48271) % 2147483647;
+            return value / 2147483647;
+        };
+    }
+
+    function playGameCheckingConservation(): void {
         // Store initial instance IDs - these should NEVER change during the game
         let initialPlayer1InstanceIds: string[] | null = null;
         let initialPlayer2InstanceIds: string[] | null = null;
@@ -257,7 +286,7 @@ describe('Full Game Conservation', () => {
         
         runBotGame({
             customRepository: gameRepository,
-            initialDecks: [ player1Deck, player2Deck ],
+            initialDecks: [ createTestDeck(), createTestDeck() ],
             integrityCheck: (currentState, step) => {
                 // Capture initial instance IDs on first step
                 if (!initialPlayer1InstanceIds) {
@@ -277,9 +306,18 @@ describe('Full Game Conservation', () => {
             },
         });
         
-        /*
-         * Verification is done in the integrity check after each step
-         * No need for additional final verification
-         */
+    }
+
+    it('should maintain conservation throughout complete games', function() {
+        this.timeout(60000);
+        
+        for (let seed = 1; seed <= 40; seed++) {
+            seedRandom(seed);
+            try {
+                playGameCheckingConservation();
+            } catch (error) {
+                throw new Error(`Game with seed ${seed}: ${error instanceof Error ? error.message : error}`);
+            }
+        }
     });
 });

@@ -98,12 +98,7 @@ export class ToolDiscardEffectHandler extends AbstractEffectHandler<ToolDiscardE
             const toolData = controllers.cardRepository.getTool(attachedTool.templateId);
             
             // Discard the tool
-            controllers.tools.detachTool(fieldInstanceId);
-            controllers.discard.discardCard(playerId, { 
-                templateId: attachedTool.templateId, 
-                instanceId: attachedTool.instanceId, 
-                type: 'tool',
-            });
+            controllers.tools.discardTool(playerId, fieldInstanceId);
             
             // Message players
             controllers.players.messageAll(new ToolDiscardMessage([ `${context.effectName} discards ${toolData.name} from ${creatureData.name}!` ]));

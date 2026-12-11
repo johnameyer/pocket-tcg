@@ -65,6 +65,7 @@ export class SwapCardsEffectHandler extends AbstractEffectHandler<SwapCardsEffec
         const hand = controllers.hand.getHand(playerId);
         const cardsToDiscard = hand.slice(0, Math.min(discardAmount, hand.length));
         controllers.hand.removeCards(playerId, cardsToDiscard);
+        controllers.discard.discardCards(playerId, cardsToDiscard);
         
         // Draw cards
         for (let i = 0; i < actualDrawAmount; i++) {

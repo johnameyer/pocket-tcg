@@ -148,15 +148,12 @@ export class HandController extends AbstractController<GameCard[][], HandDepende
         };
     }
     
-    // Remove specific cards from hand and discard them
+    // Remove specific cards from hand; the caller decides where they go
     removeCards(playerId: number, cardsToRemove: GameCard[]): void {
         for (const cardToRemove of cardsToRemove) {
-            const index = this.state[playerId].findIndex(card => card.templateId === cardToRemove.templateId && card.type === cardToRemove.type,
-            );
+            const index = this.state[playerId].findIndex(card => card.instanceId === cardToRemove.instanceId);
             if (index !== -1) {
-                const removedCard = this.state[playerId].splice(index, 1)[0];
-                // Automatically discard the removed card
-                this.controllers.discard.discardCard(playerId, removedCard);
+                this.state[playerId].splice(index, 1);
             }
         }
     }
