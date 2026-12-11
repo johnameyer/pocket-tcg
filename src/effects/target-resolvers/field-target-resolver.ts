@@ -110,17 +110,6 @@ export class FieldTargetResolver {
             return { type: 'all-matching', targets: matchingTargets };
         }
         
-        // If targetPlayerId and targetCreatureIndex are provided in the context, use them directly
-        if (context.targetPlayerId !== undefined && context.targetCreatureIndex !== undefined) {
-            return { 
-                type: 'resolved', 
-                targets: [{
-                    playerId: context.targetPlayerId, 
-                    fieldIndex: context.targetCreatureIndex, 
-                }],
-            };
-        }
-        
         // Handle fixed targets
         if (target.type === 'fixed') {
             // If playerId and fieldIndex are already set, use them directly
@@ -646,11 +635,6 @@ export class FieldTargetResolver {
         
         // Contextual and fixed targets never require user selection
         if (target.type === 'fixed' || target.type === 'contextual') {
-            return false;
-        }
-        
-        // If context already has target information, no selection needed
-        if (context && context.targetPlayerId !== undefined && context.targetCreatureIndex !== undefined) {
             return false;
         }
         

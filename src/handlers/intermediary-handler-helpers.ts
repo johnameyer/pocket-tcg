@@ -297,60 +297,9 @@ export async function handlePlayCard(cardRepository: CardRepository, intermediar
     
     const selectedCard = hand[cardIndex];
     
-    // For item cards, ask for a target
-    const targetPlayerId = currentPlayer; // Default to self
-    let targetFieldCardIndex = 0; // Default to active FieldCard
-    
-    if (selectedCard.type === 'item') {
-        const itemData = cardRepository.getItem(selectedCard.templateId);
-        
-        // Only ask for target if it's a healing item like potion
-        if (itemData && itemData.templateId === 'potion') {
-            // Create options for player's FieldCard (active + bench)
-            const fieldCardOptions = [];
-            
-            // Add active FieldCard
-            const activeFieldCard = toFieldCard(handlerData.field.creatures[currentPlayer][0]); // Position 0 is active
-            const activeCreatureData = cardRepository.getCreature(activeFieldCard.templateId);
-            const activeHp = Math.max(0, activeCreatureData.maxHp - activeFieldCard.damageTaken);
-            fieldCardOptions.push({
-                name: `${activeCreatureData.name} (${activeHp} HP) - Active`,
-                value: 0,
-            });
-            
-            // Add benched FieldCard
-            const benchedFieldCards = handlerData.field.creatures[currentPlayer].slice(1).map(toFieldCard); // Positions 1+ are benched
-            benchedFieldCards.forEach((fieldCard: FieldCard, index: number) => {
-                const fieldCardData = cardRepository.getCreature(fieldCard.templateId);
-                const hp = Math.max(0, fieldCardData.maxHp - fieldCard.damageTaken);
-                fieldCardOptions.push({
-                    name: `${fieldCardData.name} (${hp} HP) - Bench`,
-                    value: index + 1,
-                });
-            });
-            
-            // Add back option
-            fieldCardOptions.push({ name: 'Back', value: -1 });
-            
-            const [ targetSent, targetReceived ] = intermediary.form({
-                type: 'list',
-                message: [ `Choose a FieldCard to heal with your ${itemData.name}:` ],
-                choices: fieldCardOptions,
-            });
-            
-            targetFieldCardIndex = (await targetReceived)[0] as number;
-            
-            // Handle back option
-            if (targetFieldCardIndex === -1) {
-                await handlePlayCard(cardRepository, intermediary, handlerData, responsesQueue);
-                return;
-            }
-        }
-    }
-    
     // Create a play card action
     if (selectedCard.type === 'creature' || selectedCard.type === 'supporter' || selectedCard.type === 'item' || selectedCard.type === 'stadium') {
-        responsesQueue.push(new PlayCardResponseMessage(selectedCard.templateId, selectedCard.type, targetPlayerId, targetFieldCardIndex));
+        responsesQueue.push(new PlayCardResponseMessage(selectedCard.templateId, selectedCard.type));
     } else {
         /*
          * TODO: Remove this limitation - tool cards should be fully supported

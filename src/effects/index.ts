@@ -15,8 +15,6 @@ export { hpEffectHandler } from './handlers/hp-effect-handler.js';
 // Utility exports
 export { 
     getEffectValue,
-    getResolvedTargetPlayer,
-    getResolvedTargetCreatureIndex,
     getOpponentPlayerId,
     isTargetActiveCreature,
     getBenchIndexFromcreatureIndex,
