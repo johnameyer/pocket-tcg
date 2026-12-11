@@ -464,16 +464,16 @@ export class FieldController extends GlobalController<FieldState, FieldDependenc
         
         // Vet validity of card
         this.controllers.cardRepository.getCreature(templateId);
-        
+
         // Use provided instanceId or generate a new one
         const cardInstanceId = instanceId ?? `${templateId}-${Date.now()}-${Math.random()}`;
-        
+
         this.state.creatures[playerId].push(createInstancedFieldCard(
             cardInstanceId,
             templateId,
             this.controllers.turnCounter.getTurnNumber(),
         ));
-        
+
         return true;
     }
 
@@ -495,6 +495,30 @@ export class FieldController extends GlobalController<FieldState, FieldDependenc
         // Discard the old active card if it exists (e.g., when it's knocked out)
         const oldActiveCard = this.state.creatures[playerId][0];
         if (oldActiveCard) {
+            /*
+             * Clean up energy/passive-effects/tools attached to the outgoing
+             * card's field instance before discarding it. processKnockouts
+             * already does this for the immediate-removal knockout path, but
+             * this method is the sole removal step for the deferred-removal
+             * path (knockout with a bench to promote from) - relying on the
+             * caller having already cleaned up left a real gap: any call
+             * path that reaches promoteToBattle without going through that
+             * specific cleanup left energy attached to a field instance that
+             * validate() then (correctly) rejected as non-existent, which
+             * ISMCTS treats as fatal to the whole move's search. Cleaning up
+             * here too makes this invariant hold unconditionally rather than
+             * depending on caller discipline.
+             */
+            if ('fieldInstanceId' in oldActiveCard) {
+                const { fieldInstanceId } = oldActiveCard;
+                this.controllers.energy.removeAllEnergyFromInstance(playerId, fieldInstanceId);
+                this.controllers.effects.clearEffectsForInstance(fieldInstanceId);
+                const attachedTool = this.controllers.tools.getAttachedTool(fieldInstanceId);
+                if (attachedTool) {
+                    this.controllers.effects.clearEffectsForTool(attachedTool.instanceId, fieldInstanceId);
+                    this.controllers.tools.detachTool(fieldInstanceId);
+                }
+            }
             this.controllers.discard.discardFieldCard(playerId, oldActiveCard);
         }
         
