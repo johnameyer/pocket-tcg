@@ -28,7 +28,9 @@ const repository = new MockCardRepository({
         'evolved-booster': booster('evolved-booster', attacker.name),
         'evolved-plain': { ...attacker, templateId: 'evolved-plain', name: 'Evolved Plain', previousStageName: attacker.name },
     },
-    tools: { 'rally-tool': { templateId: 'rally-tool', name: 'Rally Tool', effects: [{ type: 'passive', modifier: boost }] } },
+    tools: {
+        'rally-tool': { templateId: 'rally-tool', name: 'Rally Tool', effects: [{ type: 'passive', modifier: boost }] },
+    },
 });
 
 const board = StateBuilder.combine(
