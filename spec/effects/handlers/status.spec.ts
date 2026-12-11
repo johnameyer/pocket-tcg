@@ -7,6 +7,11 @@ import { StatusEffectHandler } from '../../../src/effects/handlers/status-effect
 import { CardPlayedEffectContext } from '../../../src/effects/effect-context.js';
 import { StatusEffect } from '../../../src/repository/effect-types.js';
 import { HandlerDataBuilder } from '../../helpers/handler-data-builder.js';
+import { EndTurnResponseMessage } from '../../../src/messages/response/end-turn-response-message.js';
+import { PlayCardResponseMessage } from '../../../src/messages/response/play-card-response-message.js';
+import { SelectActiveCardResponseMessage } from '../../../src/messages/response/select-active-card-response-message.js';
+import { SelectTargetResponseMessage } from '../../../src/messages/response/select-target-response-message.js';
+import { getCurrentTemplateId } from '../../../src/utils/field-card-utils.js';
 
 describe('Status Effect', () => {
     describe('canApply', () => {
@@ -284,5 +289,153 @@ describe('Status Effect', () => {
 
     it.skip('should deal between-turn damage (poison = 10, burn = 20)', () => {
         // TODO: Implement using mergeActionIntoState helper for better test isolation
+    });
+});
+
+describe('Status recovery during the checkup between turns', () => {
+    const opposingActives = StateBuilder.combine(
+        StateBuilder.withCreatures(0, 'basic-creature'),
+        StateBuilder.withCreatures(1, 'basic-creature'),
+        StateBuilder.withEnergy('basic-creature-1', { fire: 1 }),
+    );
+
+    it('lets a sleeping card wake up after the opponent\'s turn', () => {
+        const { state } = runTestGame({
+            actions: [ new EndTurnResponseMessage(), new AttackResponseMessage(0) ],
+            stateCustomizer: StateBuilder.combine(
+                opposingActives,
+                StateBuilder.withStatusEffect(1, 'sleep'),
+                StateBuilder.withMockedCoinFlips([ true ]),
+            ),
+        });
+
+        expect(state.field.creatures[0][0].damageTaken).to.equal(20, 'the woken card should have attacked');
+    });
+
+    it('lets a burned card recover after the opponent\'s turn', () => {
+        const { state } = runTestGame({
+            actions: [ new EndTurnResponseMessage(), new EndTurnResponseMessage() ],
+            stateCustomizer: StateBuilder.combine(
+                opposingActives,
+                StateBuilder.withStatusEffect(1, 'burn'),
+                StateBuilder.withMockedCoinFlips([ true ]),
+            ),
+        });
+
+        expect(state.field.creatures[1][0].damageTaken).to.equal(20, 'burn damage should only apply at the first checkup');
+    });
+
+    it('keeps a card paralyzed through its owner\'s turn', () => {
+        const { state } = runTestGame({
+            actions: [ new EndTurnResponseMessage(), new AttackResponseMessage(0) ],
+            stateCustomizer: StateBuilder.combine(
+                opposingActives,
+                StateBuilder.withStatusEffect(1, 'paralysis'),
+            ),
+        });
+
+        expect(state.field.creatures[0][0].damageTaken).to.equal(0, 'the paralyzed card should not have attacked');
+    });
+});
+
+describe('Status conditions when a card leaves the active spot', () => {
+    const testRepository = new MockCardRepository({
+        items: {
+            'switch-item': {
+                templateId: 'switch-item',
+                name: 'Switch Item',
+                effects: [{
+                    type: 'switch',
+                    target: { type: 'fixed', player: 'opponent', position: 'active' },
+                    switchWith: { type: 'single-choice', chooser: 'self', criteria: { player: 'opponent', location: 'field', position: 'bench' }},
+                }],
+            },
+            'bounce-item': {
+                templateId: 'bounce-item',
+                name: 'Bounce Item',
+                effects: [{
+                    type: 'remove-field-card',
+                    target: { type: 'fixed', player: 'opponent', position: 'active' },
+                    destination: 'hand',
+                }],
+            },
+            'pull-evolution-item': {
+                templateId: 'pull-evolution-item',
+                name: 'Pull Evolution Item',
+                effects: [{
+                    type: 'pull-evolution',
+                    target: { type: 'fixed', player: 'self', position: 'active' },
+                }],
+            },
+        },
+    });
+
+    const poisonedOpponent = StateBuilder.combine(
+        StateBuilder.withCreatures(0, 'basic-creature'),
+        StateBuilder.withCreatures(1, 'basic-creature', [ 'high-hp-creature' ]),
+        StateBuilder.withStatusEffect(1, 'poison'),
+    );
+
+    it('does not pass conditions to the replacement after a knockout', () => {
+        const { state } = runTestGame({
+            actions: [ new AttackResponseMessage(0), new SelectActiveCardResponseMessage(0) ],
+            stateCustomizer: StateBuilder.combine(
+                poisonedOpponent,
+                StateBuilder.withDamage('basic-creature-1', 40),
+                StateBuilder.withEnergy('basic-creature-0', { fire: 1 }),
+            ),
+        });
+
+        expect(getCurrentTemplateId(state.field.creatures[1][0])).to.equal('high-hp-creature');
+        expect(state.field.creatures[1][0].damageTaken).to.equal(0, 'the replacement should not take poison damage');
+    });
+
+    it('does not pass conditions to the card switched in by an effect', () => {
+        const { state } = runTestGame({
+            actions: [
+                new PlayCardResponseMessage('switch-item', 'item'),
+                new SelectTargetResponseMessage([{ playerId: 1, fieldIndex: 1 }]),
+                new EndTurnResponseMessage(),
+            ],
+            customRepository: testRepository,
+            stateCustomizer: StateBuilder.combine(
+                poisonedOpponent,
+                StateBuilder.withHand(0, [{ templateId: 'switch-item', type: 'item' }]),
+            ),
+        });
+
+        expect(getCurrentTemplateId(state.field.creatures[1][0])).to.equal('high-hp-creature');
+        expect(state.field.creatures[1][0].damageTaken).to.equal(0, 'the switched in card should not take poison damage');
+    });
+
+    it('does not pass conditions to the replacement after an effect removes the active card', () => {
+        const { state } = runTestGame({
+            actions: [ new PlayCardResponseMessage('bounce-item', 'item'), new EndTurnResponseMessage() ],
+            customRepository: testRepository,
+            stateCustomizer: StateBuilder.combine(
+                poisonedOpponent,
+                StateBuilder.withHand(0, [{ templateId: 'bounce-item', type: 'item' }]),
+            ),
+        });
+
+        expect(getCurrentTemplateId(state.field.creatures[1][0])).to.equal('high-hp-creature');
+        expect(state.field.creatures[1][0].damageTaken).to.equal(0, 'the replacement should not take poison damage');
+    });
+
+    it('removes conditions when an effect evolves the active card', () => {
+        const { state } = runTestGame({
+            actions: [ new PlayCardResponseMessage('pull-evolution-item', 'item'), new EndTurnResponseMessage() ],
+            customRepository: testRepository,
+            stateCustomizer: StateBuilder.combine(
+                StateBuilder.withCreatures(0, 'basic-creature'),
+                StateBuilder.withCreatures(1, 'basic-creature'),
+                StateBuilder.withStatusEffect(0, 'poison'),
+                StateBuilder.withHand(0, [{ templateId: 'pull-evolution-item', type: 'item' }]),
+                StateBuilder.withDeck(0, [{ templateId: 'evolution-creature', type: 'creature' }]),
+            ),
+        });
+
+        expect(getCurrentTemplateId(state.field.creatures[0][0])).to.equal('evolution-creature');
+        expect(state.field.creatures[0][0].damageTaken).to.equal(0, 'the evolved card should not take poison damage');
     });
 });
