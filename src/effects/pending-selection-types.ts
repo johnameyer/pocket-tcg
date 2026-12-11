@@ -25,6 +25,8 @@ export type BasePendingSelection = {
     effect: Effect;
     /** The original context in which the effect was triggered */
     originalContext: EffectContext;
+    /** The player who makes the selection */
+    playerId: number;
     /** Effects that should resume after the current selection chain resolves */
     continuationEffects?: Effect[];
     /** A human-readable prompt for the selection */
@@ -62,8 +64,6 @@ export type PendingFieldSelection = BasePendingSelection & {
  */
 export type PendingEnergySelection = BasePendingSelection & {
     selectionType: 'energy';
-    /** The player who makes the selection (used by state machine for routing) */
-    playerId: number;
     /** Number of energy target creatures to select */
     count: number;
     /** Minimum number of energy (defaults to count) */
@@ -81,8 +81,6 @@ export type PendingEnergySelection = BasePendingSelection & {
  */
 export type PendingCardSelection = BasePendingSelection & {
     selectionType: 'card';
-    /** The player whose cards to select from */
-    playerId: number;
     /** Location of the cards to select from */
     location: CardLocation;
     /** Number of cards to select */
