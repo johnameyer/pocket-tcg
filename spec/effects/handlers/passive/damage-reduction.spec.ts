@@ -85,7 +85,7 @@ describe('Damage Reduction Effect', () => {
                 retreatCost: 3,
                 attacks: [
                     {
-                        name: 'Body Slam',
+                        name: 'Heavy Blow',
                         damage: 60,
                         energyRequirements: [{ type: 'fighting', amount: 2 }],
                     },

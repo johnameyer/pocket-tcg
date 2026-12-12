@@ -52,7 +52,7 @@ describe('Move Damage Effect', () => {
                 attacks: [{ name: 'Soul Attack', damage: 70, energyRequirements: [] }],
                 ability: {
                     name: 'Shadow Void',
-                    description: 'As often as you like during your turn, you may choose 1 of your Pokémon that has damage on it, and move all of its damage to this Pokémon.',
+                    description: 'As often as you like during your turn, you may choose 1 of your creature that has damage on it, and move all of its damage to this creature.',
                     trigger: { type: 'manual', unlimited: true },
                     effects: [{
                         type: 'move-damage',
@@ -77,7 +77,7 @@ describe('Move Damage Effect', () => {
                 attacks: [{ name: 'Spooky Shot', damage: 60, energyRequirements: [] }],
                 ability: {
                     name: 'Accept Pain',
-                    description: 'Once during your turn, if this Pokemon is on your Bench, you may move 30 damage from your Active Pokemon to this Pokemon.',
+                    description: 'Once during your turn, if this creature is on your Bench, you may move 30 damage from your Active creature to this creature.',
                     trigger: { type: 'manual', unlimited: false },
                     effects: [{
                         type: 'move-damage',

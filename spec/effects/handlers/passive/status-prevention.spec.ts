@@ -39,7 +39,7 @@ describe('Status Prevention Effect', () => {
                 type: 'colorless',
                 weakness: 'lightning',
                 retreatCost: 1,
-                attacks: [{ name: 'Tackle', damage: 10, energyRequirements: [] }],
+                attacks: [{ name: 'Bump', damage: 10, energyRequirements: [] }],
             },
         },
         items: {
@@ -111,7 +111,7 @@ describe('Status Prevention Effect', () => {
                     type: 'colorless',
                     weakness: 'lightning',
                     retreatCost: 1,
-                    attacks: [{ name: 'Tackle', damage: 10, energyRequirements: [] }],
+                    attacks: [{ name: 'Bump', damage: 10, energyRequirements: [] }],
                 },
             },
         });

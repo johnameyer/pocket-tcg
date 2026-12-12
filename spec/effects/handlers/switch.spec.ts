@@ -135,7 +135,7 @@ describe('Switch Effect', () => {
         expect(state.field.creatures[1][0].damageTaken).to.equal(20, 'Damage should transfer');
     });
 
-    it('should switch damaged Pokemon (different target criteria)', () => {
+    it('should switch damaged creature (different target criteria)', () => {
         const { state } = runTestGame({
             actions: [
                 new PlayCardResponseMessage('damage-switch-supporter', 'supporter'),
@@ -178,12 +178,12 @@ describe('Switch Effect', () => {
         const { state, getExecutedCount } = runTestGame({
             actions: [
                 new PlayCardResponseMessage('switch-supporter', 'supporter'),
-                new SelectTargetResponseMessage([{ playerId: 1, fieldIndex: 1 }]), // Select opponent's bench Pokemon
+                new SelectTargetResponseMessage([{ playerId: 1, fieldIndex: 1 }]), // Select opponent's bench creature
             ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'basic-creature'),
-                StateBuilder.withCreatures(1, 'basic-creature', [ 'high-hp-creature', 'evolution-creature' ]), // Multiple bench Pokemon for choice
+                StateBuilder.withCreatures(1, 'basic-creature', [ 'high-hp-creature', 'evolution-creature' ]), // Multiple bench creatures for choice
                 StateBuilder.withHand(0, [{ templateId: 'switch-supporter', type: 'supporter' }]),
             ),
         });
@@ -191,7 +191,7 @@ describe('Switch Effect', () => {
         expect(getExecutedCount()).to.equal(2, 'Should have executed switch supporter and target selection');
     });
 
-    it('should fail when no bench Pokemon available', () => {
+    it('should fail when no bench creature available', () => {
         const { state } = runTestGame({
             actions: [ new PlayCardResponseMessage('switch-supporter', 'supporter') ],
             customRepository: testRepository,
@@ -201,23 +201,23 @@ describe('Switch Effect', () => {
                 StateBuilder.withHand(0, [{ templateId: 'switch-supporter', type: 'supporter' }]),
                 StateBuilder.withDeck(0, [{ templateId: 'basic-creature', type: 'creature' }]),
                 StateBuilder.withDeck(1, [{ templateId: 'basic-creature', type: 'creature' }]),
-                // No bench Pokemon for opponent
+                // No bench creature for opponent
             ),
         });
 
         expect(getCurrentTemplateId(state.field.creatures[1][0])).to.equal('basic-creature', 'Active should remain unchanged');
-        expect(state.field.creatures[1].length).to.equal(1, 'Should still have only active Pokemon');
+        expect(state.field.creatures[1].length).to.equal(1, 'Should still have only active creature');
     });
 
     it('should handle different choosers (self vs opponent)', () => {
         /*
-         * Switch supporter lets self choose which bench Pokemon to switch
-         * NOTE: Currently only works with single bench Pokemon due to target resolution bug
+         * Switch supporter lets self choose which bench creature to switch
+         * NOTE: Currently only works with single bench creature due to target resolution bug
          */
         const { state, getExecutedCount } = runTestGame({
             actions: [
                 new PlayCardResponseMessage('switch-supporter', 'supporter'),
-                new SelectTargetResponseMessage([{ playerId: 1, fieldIndex: 1 }]), // Select first bench Pokemon (high-hp-creature)
+                new SelectTargetResponseMessage([{ playerId: 1, fieldIndex: 1 }]), // Select first bench creature (high-hp-creature)
             ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
@@ -231,9 +231,9 @@ describe('Switch Effect', () => {
             ),
         });
 
-        expect(getCurrentTemplateId(state.field.creatures[1][0])).to.equal('high-hp-creature', 'Should switch to chosen Pokemon');
-        expect(state.field.creatures[1][0].damageTaken).to.equal(10, 'Should preserve chosen Pokemon damage');
-        expect(state.field.creatures[1][0].damageTaken).to.equal(10, 'Should preserve chosen Pokemon damage');
+        expect(getCurrentTemplateId(state.field.creatures[1][0])).to.equal('high-hp-creature', 'Should switch to chosen creature');
+        expect(state.field.creatures[1][0].damageTaken).to.equal(10, 'Should preserve chosen creature damage');
+        expect(state.field.creatures[1][0].damageTaken).to.equal(10, 'Should preserve chosen creature damage');
     });
 
     it('should handle multiple switches in sequence', () => {

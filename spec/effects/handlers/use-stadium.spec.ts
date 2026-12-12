@@ -16,7 +16,7 @@ describe('Use Stadium Ability', () => {
                 maxHp: 100,
                 type: 'colorless',
                 retreatCost: 1,
-                attacks: [{ name: 'Tackle', damage: 10, energyRequirements: [] }],
+                attacks: [{ name: 'Bump', damage: 10, energyRequirements: [] }],
             },
         },
         stadiums: {
@@ -37,7 +37,7 @@ describe('Use Stadium Ability', () => {
             'shuffle-draw-stadium': {
                 templateId: 'shuffle-draw-stadium',
                 name: 'Shuffle Draw Stadium',
-                description: 'Once per turn, shuffle a Basic Pokemon from hand into deck, then draw a card.',
+                description: 'Once per turn, shuffle a Basic creature from hand into deck, then draw a card.',
                 trigger: { type: 'manual', unlimited: false },
                 effects: [{
                     type: 'try-then',
@@ -114,7 +114,7 @@ describe('Use Stadium Ability', () => {
         expect(state.hand[0].length).to.equal(2, 'Should draw twice with unlimited ability');
     });
 
-    it('try-then stadium ability: fires draw when Basic Pokemon in hand', () => {
+    it('try-then stadium ability: fires draw when Basic creature in hand', () => {
         const { state } = runTestGame({
             actions: [ new UseStadiumResponseMessage(), new EndTurnResponseMessage() ],
             customRepository: testRepository,
@@ -128,7 +128,7 @@ describe('Use Stadium Ability', () => {
         expect(state.hand[0].length).to.equal(1, 'Should draw 1 after shuffling Basic into deck');
     });
 
-    it('try-then stadium ability: blocks draw when no Basic Pokemon in hand', () => {
+    it('try-then stadium ability: blocks draw when no Basic creature in hand', () => {
         const { state } = runTestGame({
             actions: [ new UseStadiumResponseMessage(), new EndTurnResponseMessage() ],
             customRepository: testRepository,
@@ -139,6 +139,6 @@ describe('Use Stadium Ability', () => {
             ),
         });
 
-        expect(state.hand[0].length).to.equal(0, 'Should not draw when no Basic Pokemon in hand');
+        expect(state.hand[0].length).to.equal(0, 'Should not draw when no Basic creature in hand');
     });
 });

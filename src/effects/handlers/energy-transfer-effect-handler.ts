@@ -76,7 +76,7 @@ export class EnergyTransferEffectHandler extends AbstractEffectHandler<EnergyTra
         /*
          * Single destination: move every sourced unit there (e.g. "move energy from X to Y").
          * Multiple destinations: spread 1 unit to each, in order, until either the pool or the
-         * destination list is exhausted (e.g. "move 2 Lightning Energy... 1 each to 2 Benched Pokemon").
+         * destination list is exhausted (e.g. "move 2 Lightning Energy... 1 each to 2 Benched creature").
          */
         const unitsPerDestination = resolvedTarget.targets.length === 1 ? units.length : 1;
 

@@ -47,7 +47,7 @@ describe('Creature Abilities', () => {
             type: 'grass',
             weakness: 'psychic', // Not weak to fire, to avoid weakness bonus
             retreatCost: 1,
-            attacks: [{ name: 'Vine Whip', damage: 20, energyRequirements: [{ type: 'grass', amount: 1 }] }],
+            attacks: [{ name: 'Lash', damage: 20, energyRequirements: [{ type: 'grass', amount: 1 }] }],
             ability: {
                 name: 'Vitality',
                 trigger: { type: 'passive' },

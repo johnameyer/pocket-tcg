@@ -22,7 +22,7 @@ describe('Evolution Flexibility Effect', () => {
                 type: 'colorless',
                 weakness: 'fighting',
                 retreatCost: 1,
-                attacks: [{ name: 'Tackle', damage: 10, energyRequirements: [{ type: 'colorless', amount: 1 }] }],
+                attacks: [{ name: 'Bump', damage: 10, energyRequirements: [{ type: 'colorless', amount: 1 }] }],
             },
             'flexible-evolution-water': {
                 templateId: 'flexible-evolution-water',

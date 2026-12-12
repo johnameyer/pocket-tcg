@@ -303,7 +303,7 @@ describe('Pending Target Selection', () => {
                 stateCustomizer: StateBuilder.combine(
                     StateBuilder.withCreatures(0, 'basic-creature'),
                     StateBuilder.withHand(0, [{ templateId: 'no-targets', type: 'supporter' }]),
-                    // No damage on any Pokemon
+                    // No damage on any creature
                 ),
             });
 

@@ -81,7 +81,7 @@ describe('Peek Top Effect', () => {
                 attacks: [{ name: 'Basic Attack', damage: 20, energyRequirements: [] }],
                 ability: {
                     name: 'Item Collector',
-                    description: 'Once during your turn, when you play this Pokemon from your hand to evolve 1 of your Pokemon, you may look at the top 4 cards of your deck and put all Item cards you find there into your hand.',
+                    description: 'Once during your turn, when you play this creature from your hand to evolve 1 of your creatures, you may look at the top 4 cards of your deck and put all Item cards you find there into your hand.',
                     trigger: { type: 'on-play' },
                     effects: [{
                         type: 'peek-and-pull',
@@ -118,7 +118,7 @@ describe('Peek Top Effect', () => {
             'stage1-peek-supporter': {
                 templateId: 'stage1-peek-supporter',
                 name: 'Stage 1 Peek Supporter',
-                description: 'Look at the top 4 cards of your deck. Put all Stage 1 Pokemon you find there into your hand.',
+                description: 'Look at the top 4 cards of your deck. Put all Stage 1 creatures you find there into your hand.',
                 effects: [{
                     type: 'peek-and-pull',
                     n: 4,
@@ -129,7 +129,7 @@ describe('Peek Top Effect', () => {
             'attack-peek-supporter': {
                 templateId: 'attack-peek-supporter',
                 name: 'Attack Peek Supporter',
-                description: 'Look at the top 4 cards of your deck. Put all Pokemon with the Special Move attack into your hand.',
+                description: 'Look at the top 4 cards of your deck. Put all creatures with the Special Move attack into your hand.',
                 effects: [{
                     type: 'peek-and-pull',
                     n: 4,
@@ -236,7 +236,7 @@ describe('Peek Top Effect', () => {
         expect(state.hand[0].filter(c => c.templateId === 'basic-item').length).to.equal(0, 'Item should not be in hand');
     });
 
-    it('should filter by stage 1 Pokemon', () => {
+    it('should filter by stage 1 creatures', () => {
         const { state, getExecutedCount } = runTestGame({
             actions: [ new PlayCardResponseMessage('stage1-peek-supporter', 'supporter') ],
             customRepository: testRepository,
@@ -264,8 +264,8 @@ describe('Peek Top Effect', () => {
         });
 
         expect(getExecutedCount()).to.equal(1);
-        expect(state.hand[0].filter(c => c.templateId === 'attack-creature').length).to.equal(1, 'Pokemon with named attack should be in hand');
-        expect(state.hand[0].filter(c => c.templateId === 'basic-creature').length).to.equal(0, 'Other Pokemon should not be taken');
+        expect(state.hand[0].filter(c => c.templateId === 'attack-creature').length).to.equal(1, 'Creature with named attack should be in hand');
+        expect(state.hand[0].filter(c => c.templateId === 'basic-creature').length).to.equal(0, 'Other creatures should not be taken');
     });
 
     it('should not play when deck is empty', () => {

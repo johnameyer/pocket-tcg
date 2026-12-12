@@ -40,7 +40,7 @@ describe('Coin Flip Manipulation Effect', () => {
                 weakness: 'fighting',
                 retreatCost: 3,
                 attacks: [{
-                    name: 'Body Slam',
+                    name: 'Heavy Blow',
                     damage: 30,
                     energyRequirements: [{ type: 'colorless', amount: 2 }],
                 }],

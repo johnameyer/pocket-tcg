@@ -17,11 +17,11 @@ function getTotalEnergy(energyDict: EnergyDictionary): number {
 }
 
 /*
- * "Take 3 Psychic Energy ... attach it to your Psychic Pokemon in any way you like" (Card A) needs a
+ * "Take 3 Psychic Energy ... attach it to your Psychic creature in any way you like" (Card A) needs a
  * *single* decision distributing 3 interchangeable units across chosen targets, including stacking
  * all of them on one creature - this is the `multi-choice` + `allowRepeats` target.
  *
- * "Take a Fire, Water, and Lightning Energy ... attach them to your Benched Pokemon in any way you
+ * "Take a Fire, Water, and Lightning Energy ... attach them to your Benched creature in any way you
  * like" (Card B) has no interchangeable units (each is a distinct type), so it needs no new mechanism:
  * three ordinary sequential `energy-attach` effects, each with its own `single-choice` target.
  */
@@ -303,7 +303,7 @@ describe('Energy Effect', () => {
         expect(energyState.attachedEnergyByInstance['basic-creature-0'].fire).to.equal(2, 'Should attach 2 fire energy');
     });
 
-    it('should target different Pokemon (choice)', () => {
+    it('should target different creatures (choice)', () => {
         const testRepository = new MockCardRepository({
             supporters: {
                 'choice-energy-supporter': {
@@ -334,7 +334,7 @@ describe('Energy Effect', () => {
         });
 
         const energyState: EnergyState = state.energy;
-        expect(energyState.attachedEnergyByInstance['basic-creature-0'].grass).to.equal(1, 'Should attach to active Pokemon');
+        expect(energyState.attachedEnergyByInstance['basic-creature-0'].grass).to.equal(1, 'Should attach to active creature');
     });
 
     it('should cap discard at available energy', () => {
@@ -631,7 +631,7 @@ describe('Energy Effect', () => {
                 expect(energyState.attachedEnergyByInstance['psychic-creature-0-1'].psychic).to.equal(1);
             });
 
-            it('auto-resolves without prompting when only one Psychic Pokemon is in play', () => {
+            it('auto-resolves without prompting when only one Psychic creature is in play', () => {
                 const { state, getExecutedCount } = runTestGame({
                     actions: [
                         new PlayCardResponseMessage('distribute-psychic-supporter', 'supporter'),
@@ -646,7 +646,7 @@ describe('Energy Effect', () => {
                 expect(getExecutedCount()).to.equal(1, 'Should auto-resolve without a separate selection action');
 
                 const energyState = state.energy;
-                expect(energyState.attachedEnergyByInstance['psychic-creature-0'].psychic).to.equal(3, 'The lone Psychic Pokemon should get all 3 units');
+                expect(energyState.attachedEnergyByInstance['psychic-creature-0'].psychic).to.equal(3, 'The lone Psychic creature should get all 3 units');
             });
 
             it('rejects a response with more than 3 targets or a target outside the available list', () => {

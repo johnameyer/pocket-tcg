@@ -112,7 +112,7 @@ describe('Energy System', () => {
             expect(state.field.creatures[1][0].damageTaken).to.equal(50, 'Should deal same damage regardless of excess energy');
         });
 
-        it('should use Ember to prepare for evolution', () => {
+        it('should use Flare to prepare for evolution', () => {
             const { state, getExecutedCount } = runTestGame({
                 actions: [ new AttackResponseMessage(0) ],
                 stateCustomizer: StateBuilder.combine(
@@ -122,8 +122,8 @@ describe('Energy System', () => {
                 ),
             });
             
-            expect(getExecutedCount()).to.equal(1, 'Should have executed Ember');
-            expect(state.field.creatures[1][0].damageTaken).to.equal(20, 'Should deal 20 damage from Ember');
+            expect(getExecutedCount()).to.equal(1, 'Should have executed Flare');
+            expect(state.field.creatures[1][0].damageTaken).to.equal(20, 'Should deal 20 damage from Flare');
         });
     });
 });
