@@ -6,6 +6,7 @@ import { CardRepository } from '../repository/card-repository.js';
 import { getCurrentTemplateId } from '../utils/field-card-utils.js';
 import { isPendingEnergySelection, isPendingCardSelection, isPendingChoiceSelection, isPendingFieldSelection } from '../effects/pending-selection-types.js';
 import { ActionValidator } from '../effects/action-validator.js';
+import { isBasicCreature } from '../utils/creature-utils.js';
 import { DefaultBotStrategy } from './default-bot-strategy.js';
 
 export class DefaultBotHandler extends GameHandler {
@@ -120,25 +121,14 @@ export class DefaultBotHandler extends GameHandler {
     
     handleSetup(handlerData: HandlerData, responsesQueue: HandlerResponsesQueue<ResponseMessage>): void {
         const hand = handlerData.hand.hand;
-        const creatureCards = hand.filter(card => card.type === 'creature');
+        // The opening hand always holds at least one basic creature
+        const [ activeCard, ...benchCards ] = hand.filter(card => card.type === 'creature' && isBasicCreature(this.cardRepository, card.templateId));
         
-        if (creatureCards.length > 0) {
-            // Bot selects first creature as active, others for bench (max 3 bench)
-            const activeCard = creatureCards[0];
-            const benchCards = creatureCards.slice(1, 4);
-            
-            // Create a setup complete message with the selected cards
-            responsesQueue.push(new SetupCompleteResponseMessage(
-                activeCard.templateId,
-                benchCards.map(card => card.templateId),
-            ));
-        } else {
-            // No creature cards in hand, just complete setup with default
-            responsesQueue.push(new SetupCompleteResponseMessage(
-                'basic-creature', // Use a default creature ID
-                [],
-            ));
-        }
+        // Bot selects first basic creature as active, others for bench (max 3 bench)
+        responsesQueue.push(new SetupCompleteResponseMessage(
+            activeCard.templateId,
+            benchCards.slice(0, 3).map(card => card.templateId),
+        ));
     }
     
     handleSelectTarget(handlerData: HandlerData, responsesQueue: HandlerResponsesQueue<SelectTargetResponseMessage>): void {
