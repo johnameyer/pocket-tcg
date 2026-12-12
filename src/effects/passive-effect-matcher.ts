@@ -61,21 +61,23 @@ export class PassiveEffectMatcher {
     }
 
     /**
-     * Check if a damage-prevention effect applies to a specific attacker.
+     * Check whether a prevent-damage effect protects the defender from this attacker.
      * 
      * @param controllers Game controllers for accessing card repository and field state
      * @param effect The passive effect to check
-     * @param attackerTemplateId The template ID of the attacking creature
      * @param attackerPlayerId The player ID of the attacking creature
      * @param attackerFieldIndex The field position of the attacking creature
-     * @returns True if the effect prevents damage from the specified attacker
+     * @param defenderPlayerId The player ID of the creature being attacked
+     * @param defenderFieldIndex The field position of the creature being attacked
+     * @returns True if the effect prevents the damage
      */
     static isDamagePreventedFrom(
         controllers: Controllers,
         effect: PassiveEffect,
-        attackerTemplateId: string,
         attackerPlayerId: number,
         attackerFieldIndex: number,
+        defenderPlayerId: number,
+        defenderFieldIndex: number,
     ): boolean {
         // Check if this is a prevent-damage effect
         if (effect.effect.type !== 'prevent-damage') {
@@ -84,37 +86,30 @@ export class PassiveEffectMatcher {
         
         const prevention = effect.effect as PreventDamageEffect;
         
-        // Use FieldTargetCriteriaFilter to check if attacker matches criteria
         const attackerCard = controllers.field.getRawCardByPosition(attackerPlayerId, attackerFieldIndex);
-        if (!attackerCard) {
+        const defenderCard = controllers.field.getRawCardByPosition(defenderPlayerId, defenderFieldIndex);
+        if (!attackerCard || !defenderCard) {
             return false;
         }
         
-        // Create a handler data view for the attacker's side
-        const handlerData = ControllerUtils.createPlayerView(controllers, attackerPlayerId);
+        if (!FieldTargetCriteriaFilter.matchesContextual(
+            prevention.target, defenderCard, defenderFieldIndex, defenderPlayerId, effect,
+            controllers.field.getFieldInstanceId(defenderPlayerId, defenderFieldIndex), controllers.cardRepository.cardRepository,
+        )) {
+            return false;
+        }
         
-        // Check if the attacker matches the damageSource criteria
-        const matchesCriteria = FieldTargetCriteriaFilter.matchesFieldCriteria(
-            prevention.damageSource.fieldCriteria || {},
+        // Field criteria are matched separately so that attached energy is taken into account
+        const { fieldCriteria, ...source } = prevention.damageSource;
+        return FieldTargetCriteriaFilter.matchesContextual(
+            source, attackerCard, attackerFieldIndex, attackerPlayerId, effect,
+            controllers.field.getFieldInstanceId(attackerPlayerId, attackerFieldIndex), controllers.cardRepository.cardRepository,
+        ) && FieldTargetCriteriaFilter.matchesFieldCriteria(
+            fieldCriteria || {},
             attackerCard,
             controllers.cardRepository.cardRepository,
-            handlerData.energy?.attachedEnergyByInstance,
+            ControllerUtils.createPlayerView(controllers, attackerPlayerId).energy?.attachedEnergyByInstance,
         );
-        
-        if (!matchesCriteria) {
-            return false;
-        }
-        
-        // Also check player criteria if specified
-        if (prevention.damageSource.player) {
-            /*
-             * The prevention effect's 'opponent' player refers to the player attacking the defended creature
-             * Since the effect is registered by the defending player, we just need to accept all attackers
-             */
-            return true;
-        }
-        
-        return true;
     }
 
     /**
@@ -135,29 +130,24 @@ export class PassiveEffectMatcher {
     }
 
     /**
-     * Get all damage-prevention effects that apply to a specific attacker.
-     * 
-     * @param controllers Game controllers
-     * @param attackerTemplateId The template ID of the attacking creature
-     * @param attackerPlayerId The player ID of the attacking creature
-     * @param attackerFieldIndex The field position of the attacking creature
-     * @returns Array of applicable damage-prevention effects
+     * Get all damage-prevention effects protecting the defender from this attacker.
      */
     static getApplicableDamagePreventions(
         controllers: Controllers,
-        attackerTemplateId: string,
         attackerPlayerId: number,
         attackerFieldIndex: number,
+        defenderPlayerId: number,
+        defenderFieldIndex: number,
     ): PassiveEffect[] {
         const allEffects = controllers.effects.getPassiveEffectsByType('prevent-damage');
         return allEffects.filter(effect => this.isDamagePreventedFrom(
             controllers,
             effect,
-            attackerTemplateId,
             attackerPlayerId,
             attackerFieldIndex,
-        ),
-        );
+            defenderPlayerId,
+            defenderFieldIndex,
+        ));
     }
 
     /**

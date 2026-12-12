@@ -4,6 +4,7 @@ import { AttackResponseMessage } from '../../../../src/messages/response/attack-
 import { StateBuilder } from '../../../helpers/state-builder.js';
 import { runTestGame } from '../../../helpers/test-helpers.js';
 import { MockCardRepository } from '../../../mock-repository.js';
+import { PreventDamageEffect } from '../../../../src/repository/effect-types.js';
 
 describe('Prevent Damage Effect', () => {
     const basicCreature = { templateId: 'basic-creature', type: 'creature' as const };
@@ -52,7 +53,7 @@ describe('Prevent Damage Effect', () => {
                     modifier: {
                         type: 'prevent-damage',
                         target: { player: 'opponent', position: 'active' },
-                        damageSource: { player: 'opponent' },
+                        damageSource: { player: 'self' },
                         duration: { type: 'until-end-of-next-turn' },
                     },
                 }],
@@ -64,7 +65,7 @@ describe('Prevent Damage Effect', () => {
                     type: 'passive',
                     modifier: {
                         type: 'prevent-damage',
-                        damageSource: { player: 'opponent', fieldCriteria: { cardCriteria: { attributes: { ex: true }}}},
+                        damageSource: { player: 'self', fieldCriteria: { cardCriteria: { attributes: { ex: true }}}},
                         target: { player: 'opponent', position: 'active' },
                         duration: { type: 'until-end-of-next-turn' },
                     },
@@ -208,5 +209,54 @@ describe('Prevent Damage Effect', () => {
         expect(getExecutedCount()).to.equal(2, 'Should have executed prevent item and attack');
         expect(state.field.creatures[1][0].damageTaken).to.equal(50, 'Should take no additional damage (prevented)');
         expect(state.field.creatures[1][0]).to.exist; // Should survive
+    });
+});
+
+describe('Damage prevention targeting', () => {
+    const prevent = (target: PreventDamageEffect['target'], damageSource: PreventDamageEffect['damageSource']): PreventDamageEffect => (
+        { type: 'prevent-damage', target, damageSource, duration: { type: 'until-end-of-turn' }}
+    );
+
+    const repository = new MockCardRepository({
+        supporters: {
+            'guard-active': {
+                templateId: 'guard-active',
+                name: 'Guard Active',
+                effects: [{ type: 'passive', modifier: prevent({ player: 'self', position: 'active' }, { player: 'opponent' }) }],
+            },
+            'guard-their-bench': {
+                templateId: 'guard-their-bench',
+                name: 'Guard Their Bench',
+                effects: [{ type: 'passive', modifier: prevent({ player: 'opponent', position: 'bench' }, { player: 'self' }) }],
+            },
+            'guard-their-active': {
+                templateId: 'guard-their-active',
+                name: 'Guard Their Active',
+                effects: [{ type: 'passive', modifier: prevent({ player: 'opponent', position: 'active' }, { player: 'self' }) }],
+            },
+        },
+    });
+
+    const damageAfterPlaying = (card: string) => runTestGame({
+        actions: [ new PlayCardResponseMessage(card, 'supporter'), new AttackResponseMessage(0) ],
+        customRepository: repository,
+        stateCustomizer: StateBuilder.combine(
+            StateBuilder.withCreatures(0, 'basic-creature'),
+            StateBuilder.withCreatures(1, 'high-hp-creature'),
+            StateBuilder.withEnergy('basic-creature-0', { fire: 1 }),
+            StateBuilder.withHand(0, [{ templateId: card, type: 'supporter' }]),
+        ),
+    }).state.field.creatures[1][0].damageTaken;
+
+    it('does not let protection of your own creature stop your attacks', () => {
+        expect(damageAfterPlaying('guard-active')).to.equal(20);
+    });
+
+    it('only protects the creature the effect names', () => {
+        expect(damageAfterPlaying('guard-their-bench')).to.equal(20);
+    });
+
+    it('protects the named creature from the named player', () => {
+        expect(damageAfterPlaying('guard-their-active')).to.equal(0);
     });
 });
