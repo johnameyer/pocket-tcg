@@ -52,7 +52,7 @@ mockCreatureData['tank-creature'] = {
     type: 'colorless',
     weakness: 'fighting',
     retreatCost: 3,
-    attacks: [{ name: 'Body Slam', damage: 50, energyRequirements: [{ type: 'colorless', amount: 3 }] }],
+    attacks: [{ name: 'Heavy Blow', damage: 50, energyRequirements: [{ type: 'colorless', amount: 3 }] }],
 };
 
 mockCreatureData['ex-creature'] = {

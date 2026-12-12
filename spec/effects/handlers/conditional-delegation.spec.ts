@@ -284,7 +284,7 @@ describe('Conditional Delegation Effect', () => {
                 ),
             });
 
-            expect(state.energy.attachedEnergyByInstance['lightning-bench-0-1']?.lightning).to.equal(1, 'Should attach Lightning Energy to the selected bench Pokemon');
+            expect(state.energy.attachedEnergyByInstance['lightning-bench-0-1']?.lightning).to.equal(1, 'Should attach Lightning Energy to the selected bench creature');
         });
     });
 });

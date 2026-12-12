@@ -154,10 +154,10 @@ export class FieldTargetCriteriaFilter {
         }
 
         /*
-         * A Tool card is always bound to the one Pokemon it's attached to — never a field-wide
+         * A Tool card is always bound to the one creature it's attached to — never a field-wide
          * effect — regardless of what its own target criteria otherwise says (e.g. Giant Cape's
          * "+20 HP" has no explicit instance restriction in its criteria, but by game rule can
-         * never apply to any Pokemon but its holder). `cardInstanceId` is already that holder's
+         * never apply to any creature but its holder). `cardInstanceId` is already that holder's
          * stable field instance id for tool-sourced effects (only `toolInstanceId` is set),
          * captured at attach time — so this stops a tool's bonus/reduction/cost-modification/etc.
          * from "sticking to a slot" once its actual holder moves elsewhere and a different

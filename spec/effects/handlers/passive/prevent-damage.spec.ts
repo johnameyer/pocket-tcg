@@ -189,7 +189,7 @@ describe('Prevent Damage Effect', () => {
         expect(state.field.creatures[1][0].damageTaken).to.equal(0, 'Should prevent all damage including weakness bonus');
     });
 
-    it('should allow Pokemon to survive lethal attacks', () => {
+    it('should allow creature to survive lethal attacks', () => {
         const { state, getExecutedCount } = runTestGame({
             actions: [
                 new PlayCardResponseMessage('prevent-item', 'item'),

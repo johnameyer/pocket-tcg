@@ -422,7 +422,7 @@ export type TryThenEffect<TContextualRefs extends string = string> = {
  * @property {CreatureCardCriteria} criteria - Criteria for which creatures to pull
  * @property {number} count - Maximum number of creatures to place on bench
  * @example { type: 'pull-to-bench', criteria: { stage: 0 }, count: 1 }
- * // Put 1 random basic Pokémon from your deck onto your bench
+ * // Put 1 random basic creature from your deck onto your bench
  */
 export type PullToBenchEffect = {
     type: 'pull-to-bench';

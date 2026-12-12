@@ -124,7 +124,7 @@ describe('Retreat Prevention Effect', () => {
         expect(getCurrentTemplateId(state.field.creatures[1][0])).to.equal('high-hp-creature', 'Opponent active should remain the same (retreat prevented)');
     });
 
-    it('should target different Pokemon (self-active)', () => {
+    it('should target different creatures (self-active)', () => {
         const { state, getExecutedCount } = runTestGame({
             actions: [
                 new PlayCardResponseMessage('self-prevention-item', 'item'),
@@ -180,7 +180,7 @@ describe('Retreat Prevention Effect', () => {
         expect(getExecutedCount()).to.be.greaterThan(0, 'Should have executed some actions');
     });
 
-    it('should target all matching Pokemon', () => {
+    it('should target all matching creatures', () => {
         const { state, getExecutedCount } = runTestGame({
             actions: [
                 new PlayCardResponseMessage('all-prevention-item', 'item'),
@@ -205,7 +205,7 @@ describe('Retreat Prevention Effect', () => {
         });
 
         expect(getExecutedCount()).to.equal(2, 'Should have executed all prevention item and end turn (retreat blocked)');
-        expect(getCurrentTemplateId(state.field.creatures[1][0])).to.equal('high-hp-creature', 'Opponent active should remain the same (all Pokemon prevented)');
+        expect(getCurrentTemplateId(state.field.creatures[1][0])).to.equal('high-hp-creature', 'Opponent active should remain the same (all creatures prevented)');
     });
 
     it('should clear retreat prevention at end of turn', () => {

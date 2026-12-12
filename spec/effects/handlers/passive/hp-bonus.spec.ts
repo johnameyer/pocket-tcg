@@ -49,7 +49,7 @@ describe('HP Bonus Effect', () => {
 
     const lowHpCreature = { templateId: 'low-hp-creature', type: 'creature' as const };
 
-    it('should allow Pokemon to survive attacks that would normally KO (basic operation)', () => {
+    it('should allow creature to survive attacks that would normally KO (basic operation)', () => {
         const { state, getExecutedCount } = runTestGame({
             actions: [ new AttackResponseMessage(0) ],
             customRepository: testRepository,
@@ -82,7 +82,7 @@ describe('HP Bonus Effect', () => {
         expect(state.tools.attachedTools['basic-creature-0'].templateId).to.equal('hp-tool');
     });
 
-    it('should prevent KO when Pokemon would normally be knocked out', () => {
+    it('should prevent KO when creature would normally be knocked out', () => {
         const { state, getExecutedCount } = runTestGame({
             actions: [ new AttackResponseMessage(0) ],
             customRepository: testRepository,
@@ -100,7 +100,7 @@ describe('HP Bonus Effect', () => {
         expect(state.field.creatures[1][0].damageTaken).to.equal(70, 'Should have taken 70 damage and survived with 10 HP');
     });
 
-    it('should work with bench Pokemon', () => {
+    it('should work with bench creature', () => {
         const { state, getExecutedCount } = runTestGame({
             actions: [ new PlayCardResponseMessage('hp-tool', 'tool', 0, 1) ],
             customRepository: testRepository,
@@ -145,7 +145,7 @@ describe('HP Bonus Effect', () => {
         expect(state.points[0]).to.equal(1, 'Player 0 should have knocked out the active creature - it must not inherit the benched tool holder\'s HP bonus');
     });
 
-    it('should prevent tool attachment when Pokemon already has one', () => {
+    it('should prevent tool attachment when creature already has one', () => {
         const { state, getExecutedCount } = runTestGame({
             actions: [ new PlayCardResponseMessage('hp-tool', 'tool', 0, 0) ],
             customRepository: testRepository,

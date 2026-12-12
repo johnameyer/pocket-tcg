@@ -215,10 +215,10 @@ describe('Search Effect', () => {
         });
 
         expect(getExecutedCount()).to.equal(1, 'Should have executed multi search supporter');
-        expect(state.hand[0].length).to.equal(2, 'Player 0 should have 2 cards in hand (found 2 Pokemon)');
+        expect(state.hand[0].length).to.equal(2, 'Player 0 should have 2 cards in hand (found 2 creatures)');
         expect(state.deck[0].length).to.equal(2, 'Player 0 deck should have 2 cards remaining');
-        // Should find the 2 Pokemon cards
-        expect(state.hand[0].map(c => c.templateId).sort()).to.deep.equal([ 'basic-creature', 'evolution-creature' ], 'Should have found both Pokemon');
+        // Should find the 2 creature cards
+        expect(state.hand[0].map(c => c.templateId).sort()).to.deep.equal([ 'basic-creature', 'evolution-creature' ], 'Should have found both creatures');
     });
 
     it('should search for variable amounts (based on hand size)', () => {
@@ -262,14 +262,14 @@ describe('Search Effect', () => {
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'basic-creature'),
                 StateBuilder.withHand(0, [ multiSearchSupporter ]),
-                StateBuilder.withDeck(0, [ basicCreature, basicItem, researchSupporter ]), // Only 1 Pokemon, but effect wants 2
+                StateBuilder.withDeck(0, [ basicCreature, basicItem, researchSupporter ]), // Only 1 creature, but effect wants 2
             ),
         });
 
         expect(getExecutedCount()).to.equal(1, 'Should have executed multi search supporter');
-        expect(state.hand[0].length).to.equal(1, 'Player 0 should have 1 card in hand (only 1 Pokemon available)');
+        expect(state.hand[0].length).to.equal(1, 'Player 0 should have 1 card in hand (only 1 creature available)');
         expect(state.deck[0].length).to.equal(2, 'Player 0 deck should have 2 cards remaining');
-        expect(state.hand[0][0].templateId).to.equal('basic-creature', 'Should have found the only Pokemon');
+        expect(state.hand[0][0].templateId).to.equal('basic-creature', 'Should have found the only creature');
     });
 
     it('should not allow playing supporter when deck is empty', () => {

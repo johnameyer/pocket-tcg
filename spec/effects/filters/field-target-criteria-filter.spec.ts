@@ -654,7 +654,7 @@ describe('FieldTargetCriteriaFilter', () => {
                     type: 'colorless',
                     weakness: 'fighting',
                     retreatCost: 1,
-                    attacks: [{ name: 'Tackle', damage: 10, energyRequirements: [{ type: 'colorless', amount: 1 }] }],
+                    attacks: [{ name: 'Bump', damage: 10, energyRequirements: [{ type: 'colorless', amount: 1 }] }],
                 },
             },
         });
@@ -667,7 +667,7 @@ describe('FieldTargetCriteriaFilter', () => {
 
             const result = FieldTargetCriteriaFilter.filter(
                 field as unknown as (FieldCard | undefined)[],
-                { fieldCriteria: { cardCriteria: { hasAttack: [ sharedMoveName, 'Tackle' ] }}},
+                { fieldCriteria: { cardCriteria: { hasAttack: [ sharedMoveName, 'Bump' ] }}},
                 handlerData,
                 cardRepository,
                 0,

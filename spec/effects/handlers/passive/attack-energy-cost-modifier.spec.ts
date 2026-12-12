@@ -38,7 +38,7 @@ describe('Attack Energy Cost Modifier Effect', () => {
                 type: 'grass',
                 weakness: 'fire',
                 retreatCost: 1,
-                attacks: [{ name: 'Quick Attack', damage: 15, energyRequirements: [{ type: 'grass', amount: 1 }] }],
+                attacks: [{ name: 'Swift Attack', damage: 15, energyRequirements: [{ type: 'grass', amount: 1 }] }],
             },
         },
         items: {

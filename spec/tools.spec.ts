@@ -16,7 +16,7 @@ describe('Creature Tools', () => {
             type: 'fire',
             weakness: 'water',
             retreatCost: 1,
-            attacks: [{ name: 'Ember', damage: 20, energyRequirements: [{ type: 'fire', amount: 1 }] }],
+            attacks: [{ name: 'Flare', damage: 20, energyRequirements: [{ type: 'fire', amount: 1 }] }],
         },
         'stone-wall': {
             templateId: 'stone-wall',
@@ -25,7 +25,7 @@ describe('Creature Tools', () => {
             type: 'fighting',
             weakness: 'grass',
             retreatCost: 3,
-            attacks: [{ name: 'Rock Throw', damage: 30, energyRequirements: [{ type: 'fighting', amount: 2 }] }],
+            attacks: [{ name: 'Boulder Toss', damage: 30, energyRequirements: [{ type: 'fighting', amount: 2 }] }],
         },
         'basic-creature': {
             templateId: 'basic-creature',
