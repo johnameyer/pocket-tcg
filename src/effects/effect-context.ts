@@ -4,8 +4,6 @@ import { Effect } from '../repository/effect-types.js';
 type BaseEffectContext = {
     sourcePlayer: number;
     effectName: string; // TODO: consider removing from trigger contexts (name varies per source; two .includes() flag checks in attack-damage-resolver/field-target-resolver need replacing first)
-    targetPlayerId?: number;
-    targetCreatureIndex?: number;
     /** Optional effects to resume after a wrapped choice/selection chain completes */
     selectionContinuationEffects?: Effect[];
     // sourceInstanceId and sourceToolInstanceId are NOT on the base type — each context type
