@@ -893,7 +893,7 @@ describe('End of a turn ended by attacking', () => {
                 StateBuilder.withCreatures(1, 'high-hp-creature'),
                 StateBuilder.withEnergy('basic-creature-0', { fire: 1 }),
                 StateBuilder.withDamage('basic-creature-0', 40),
-                StateBuilder.withTool('basic-creature-0', 'leftovers'),
+                StateBuilder.withTool('basic-creature-0', 'turn-end-healer'),
             ),
         });
 
