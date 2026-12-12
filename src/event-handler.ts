@@ -13,6 +13,7 @@ import { AttackDamageResolver } from './effects/attack-damage-resolver.js';
 import { ActionValidator } from './effects/action-validator.js';
 import { ControllerUtils } from './utils/controller-utils.js';
 import { EffectQueueProcessor } from './effects/effect-queue-processor.js';
+import { registerPassiveAbility } from './effects/passive-ability.js';
 import { getCurrentTemplateId } from './utils/field-card-utils.js';
 import { isPendingEnergySelection, isPendingCardSelection, isPendingChoiceSelection, isPendingFieldSelection } from './effects/pending-selection-types.js';
 import { PassiveEffectMatcher } from './effects/passive-effect-matcher.js';
@@ -347,15 +348,10 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                     EffectQueueProcessor.processQueue(controllers);
                 }
                 
-                // Apply passive effects from creature abilities through effect handler
-                const creatureData = controllers.cardRepository.getCreature(message.templateId);
-                if (creatureData.ability && creatureData.ability.trigger?.type === 'passive' && creatureData.ability.effects) {
-                    if (justPlayedCard) {
-                        const fieldPosition = controllers.field.getCards(sourceHandler).findIndex(c => c?.instanceId === justPlayedCard.instanceId);
-                        const abilityContext: AbilityEffectContext = { type: 'ability', sourcePlayer: sourceHandler, effectName: `${creatureData.name}'s ${creatureData.ability.name}`, creatureInstanceId: justPlayedCard.instanceId, fieldPosition: fieldPosition >= 0 ? fieldPosition : 0, sourceInstanceId: justPlayedCard.instanceId };
-                        EffectApplier.applyEffects(creatureData.ability.effects, controllers, abilityContext);
-                        EffectQueueProcessor.processQueue(controllers);
-                    }
+                // Register the creature's passive ability, if it has one
+                if (justPlayedCard) {
+                    const fieldPosition = controllers.field.getCards(sourceHandler).findIndex(c => c.instanceId === justPlayedCard.instanceId);
+                    registerPassiveAbility(controllers, sourceHandler, fieldPosition);
                 }
             } else if (message.cardType === 'supporter') {
                 controllers.turnState.setSupporterPlayedThisTurn(true);
@@ -532,6 +528,7 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                 }
             }
             
+            controllers.field.getCards(source).forEach((_, fieldPosition) => registerPassiveAbility(controllers, source, fieldPosition));
             controllers.setup.setPlayerReady(source);
         },
     },
@@ -626,13 +623,14 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                     const rawCard = controllers.field.state.creatures[sourceHandler]?.[0];
                     const originalInstanceId = rawCard?.evolutionStack?.[0]?.instanceId ?? targetCard.instanceId;
                     controllers.turnState.markEvolvedThisTurn(originalInstanceId);
-                    // Clear passive effects targeting the evolving creature (e.g., from attack effects)
+                    // The previous form's ability stops applying
                     const fieldInstanceId = controllers.field.getFieldInstanceId(sourceHandler, 0);
                     if (fieldInstanceId) {
-                        controllers.effects.clearEffectsForInstance(fieldInstanceId);
+                        controllers.effects.clearAbilityEffectsForInstance(fieldInstanceId);
                     }
                 }
                 controllers.field.evolveActiveCard(sourceHandler, message.evolutionTemplateId, evolutionInstanceId, turnNumber);
+                registerPassiveAbility(controllers, sourceHandler, 0);
                 
                 // Trigger on-play effects for the evolved creature (as evolution)
                 const evolvedCard = controllers.field.getCardByPosition(sourceHandler, 0);
@@ -658,13 +656,14 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                     const originalInstanceId = rawCard?.evolutionStack?.[0]?.instanceId ?? targetCard.instanceId;
                     controllers.turnState.markEvolvedThisTurn(originalInstanceId);
                     
-                    // Clear passive effects targeting the evolving creature (e.g., from attack effects)
+                    // The previous form's ability stops applying
                     const fieldInstanceId = controllers.field.getFieldInstanceId(sourceHandler, message.position);
                     if (fieldInstanceId) {
-                        controllers.effects.clearEffectsForInstance(fieldInstanceId);
+                        controllers.effects.clearAbilityEffectsForInstance(fieldInstanceId);
                     }
                 }
                 controllers.field.evolveBenchedCard(sourceHandler, message.position - 1, message.evolutionTemplateId, evolutionInstanceId, turnNumber);
+                registerPassiveAbility(controllers, sourceHandler, message.position);
                 
                 // Trigger on-play effects for the evolved creature (as evolution)
                 const benchCards = controllers.field.getCards(sourceHandler);
@@ -939,8 +938,6 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                 energyToRemove -= toRemove;
             }
             
-            // Clear passive effects targeting the retreating creature (e.g., from attack effects)
-            controllers.effects.clearEffectsForInstance(fieldInstanceId);
             
             // Switch active creature with bench creature
             controllers.field.retreat(sourceHandler, message.benchIndex);
