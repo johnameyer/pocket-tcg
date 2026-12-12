@@ -1,6 +1,6 @@
 import { sequence, loop, game, conditionalState, handleSingle } from '@cards-ts/state-machine';
 import { Controllers } from './controllers/controllers.js';
-import { GameOverMessage, KnockedOutMessage, TurnSummaryMessage, StatusEffectDamageMessage } from './messages/status/index.js';
+import { GameOverMessage, type GameResult, KnockedOutMessage, TurnSummaryMessage, StatusEffectDamageMessage } from './messages/status/index.js';
 import { EffectQueueProcessor } from './effects/effect-queue-processor.js';
 import { CreatureData } from './repository/card-types.js';
 import { isPendingEnergySelection, isPendingCardSelection } from './effects/pending-selection-types.js';
@@ -171,10 +171,7 @@ const handleGameOver = sequence<Controllers>([
             if (controllers.turnCounter.isMaxTurnsReached()) {
                 controllers.players.messageAll(new GameOverMessage({ type: 'turn-limit' }));
             } else {
-                const winnerId = getWinner(controllers);
-                if (winnerId !== -1) {
-                    controllers.players.messageAll(new GameOverMessage({ type: 'winner', playerId: winnerId }));
-                }
+                controllers.players.messageAll(new GameOverMessage(getResult(controllers)));
             }
         },
     },
@@ -211,23 +208,19 @@ const handleKnockout = sequence<Controllers>([
     }),
 ]);
 
-// Get the winner of the game, or -1 if there is none
-const getWinner = (controllers: Controllers): number => {
-    // Check if Controllers player is defeated
-    for (let i = 0; i < controllers.players.count; i++) {
-        if (isPlayerDefeated(controllers, i)) {
-            return (i + 1) % controllers.players.count;
-        }
+// Count a player's win conditions: enough points, and an opponent with no creatures left
+const countWinConditions = (controllers: Controllers, playerId: number) => {
+    const opponentId = (playerId + 1) % controllers.players.count;
+    return [ hasWonByPoints(controllers, playerId), isPlayerDefeated(controllers, opponentId) ].filter(met => met).length;
+};
+
+// Describe the result of a finished game; the player meeting more win conditions wins, and equal counts are a draw
+const getResult = (controllers: Controllers): GameResult => {
+    const [ first, second ] = [ 0, 1 ].map(playerId => countWinConditions(controllers, playerId));
+    if (first === second) {
+        return { type: 'draw' };
     }
-    
-    // Check if Controllers player has won by points
-    for (let i = 0; i < controllers.players.count; i++) {
-        if (hasWonByPoints(controllers, i)) {
-            return i;
-        }
-    }
-    
-    return -1;
+    return { type: 'winner', playerId: first > second ? 0 : 1 };
 };
 
 // Draw a card and show turn summary
