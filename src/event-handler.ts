@@ -23,6 +23,12 @@ const getSetupCreatureIds = (controllers: Controllers, playerId: number): string
     .filter(card => card.type === 'creature' && isBasicCreature(controllers.cardRepository.cardRepository, card.templateId))
     .map(card => card.templateId);
 
+/** Turn actions have to wait until the player has made any selection an effect asked for */
+const canTakeTurnAction = [
+    EventHandler.isTurn('turn'),
+    (controllers: Controllers) => !controllers.turnState.getPendingSelection(),
+];
+
 /**
  * FALLBACK HANDLING NOTES:
  * 
@@ -78,7 +84,7 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
         },
     },
     'attack-response': {
-        canRespond: EventHandler.isTurn('turn'),
+        canRespond: canTakeTurnAction,
         validateEvent: {
             validators: [
                 EventHandler.validate('Invalid attack index', (controllers: Controllers, source: number, message: AttackResponseMessage) => {
@@ -217,7 +223,7 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
         },
     },
     'play-card-response': {
-        canRespond: EventHandler.isTurn('turn'),
+        canRespond: canTakeTurnAction,
         validateEvent: {
             validators: [
                 EventHandler.validate('Card not in hand', (controllers: Controllers, source: number, message: PlayCardResponseMessage) => {
@@ -481,7 +487,7 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
         },
     },
     'end-turn-response': {
-        canRespond: EventHandler.isTurn('turn'),
+        canRespond: canTakeTurnAction,
         merge: (controllers: Controllers, sourceHandler: number, message: EndTurnResponseMessage) => {
             controllers.waiting.removePosition(sourceHandler);
             controllers.players.messageAll(new TurnEndedMessage({ type: 'player', playerId: sourceHandler }));
@@ -546,7 +552,7 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
         },
     },
     'evolve-response': {
-        canRespond: EventHandler.isTurn('turn'),
+        canRespond: canTakeTurnAction,
         validateEvent: {
             validators: [
                 EventHandler.validate('Evolution card not in hand', (controllers: Controllers, source: number, message: EvolveResponseMessage) => {
@@ -703,6 +709,7 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
         },
     },
     'attach-energy-response': {
+        canRespond: canTakeTurnAction,
         validateEvent: {
             validators: [
                 EventHandler.validate('No energy available to attach', (controllers: Controllers, source: number, message: AttachEnergyResponseMessage) => {
@@ -764,7 +771,7 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
         },
     },
     'use-ability-response': {
-        canRespond: EventHandler.isTurn('turn'),
+        canRespond: canTakeTurnAction,
         validateEvent: {
             validators: [
                 EventHandler.validate('Cannot use ability - invalid field position', (controllers: Controllers, source: number, message: UseAbilityResponseMessage) => {
@@ -819,7 +826,7 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
         },
     },
     'use-stadium-response': {
-        canRespond: EventHandler.isTurn('turn'),
+        canRespond: canTakeTurnAction,
         validateEvent: {
             validators: [
                 EventHandler.validate('Cannot use stadium - no stadium in play', (controllers: Controllers) => {
@@ -874,7 +881,7 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
         },
     },
     'retreat-response': {
-        canRespond: EventHandler.isTurn('turn'),
+        canRespond: canTakeTurnAction,
         validateEvent: {
             validators: [
                 EventHandler.validate('Already retreated this turn', (controllers: Controllers, source: number, message: RetreatResponseMessage) => {
