@@ -778,26 +778,7 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                     const cardData = controllers.cardRepository.getCreature(fieldCard.templateId);
                     return !cardData.ability;
                 }),
-                EventHandler.validate('Cannot use ability - already used this turn', (controllers: Controllers, source: number, message: UseAbilityResponseMessage) => {
-                    const fieldCards = controllers.field.getPlayedCards(source);
-                    const fieldCard = fieldCards[message.fieldCardPosition];
-                    if (!fieldCard) {
-                        return false;
-                    }
-                    const cardData = controllers.cardRepository.getCreature(fieldCard.templateId);
-                    const ability = cardData.ability;
-                    if (!ability) {
-                        return false;
-                    }
-
-                    // Allow unlimited abilities to be used multiple times
-                    if (ability.trigger?.unlimited) {
-                        return false;
-                    }
-
-                    return controllers.turnState.hasAbilityBeenUsedThisTurn(fieldCard.instanceId, ability.name);
-                }),
-                EventHandler.validate('Cannot use ability - effects cannot be applied', (controllers: Controllers, source: number, message: UseAbilityResponseMessage) => {
+                EventHandler.validate('Cannot use ability', (controllers: Controllers, source: number, message: UseAbilityResponseMessage) => {
                     const handlerData = ControllerUtils.createPlayerView(controllers, source);
                     return !ActionValidator.canUseAbility(handlerData, controllers.cardRepository.cardRepository, source, message.fieldCardPosition);
                 }),
