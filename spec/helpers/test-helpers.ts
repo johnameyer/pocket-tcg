@@ -1,4 +1,4 @@
-import { HandlerChain, ControllerState, HandlerResponsesQueue } from '@cards-ts/core';
+import { HandlerChain, ControllerState, HandlerResponsesQueue, Message } from '@cards-ts/core';
 import { GameHandler, HandlerData } from '../../src/game-handler.js';
 import { ResponseMessage } from '../../src/messages/response-message.js';
 import { gameFactory } from '../../src/game-factory.js';
@@ -9,13 +9,13 @@ import { CardRepository } from '../../src/repository/card-repository.js';
 import { StateBuilder } from './state-builder.js';
 
 type ActionHandler = (handlerData: HandlerData, responses: HandlerResponsesQueue<ResponseMessage>) => void;
-type MessageHandler = (handlerData: HandlerData, message: ResponseMessage) => void;
+type MessageHandler = (handlerData: HandlerData, responses: HandlerResponsesQueue<ResponseMessage>, message: Message) => void;
 
 export const handlerCallLog: Array<{ player: number; handler: string }> = [];
 
 export function createTestPlayers(actionHandler: ActionHandler, messageHandler?: MessageHandler) {
     const gameHandler: () => GameHandler = () => {
-        const handlers: GameHandler = {
+        const handlers: GameHandler & { handleMessage: MessageHandler } = {
             handleAction: (data: HandlerData, queue: HandlerResponsesQueue<ResponseMessage>) => {
                 return actionHandler(data, queue);
             },
@@ -37,6 +37,7 @@ export function createTestPlayers(actionHandler: ActionHandler, messageHandler?:
             handleSetup: (data: HandlerData, queue: HandlerResponsesQueue<ResponseMessage>) => {
                 return actionHandler(data, queue);
             },
+            handleMessage: messageHandler || (() => {}),
         };
         return handlers;
     };
@@ -283,7 +284,10 @@ export function runTestGame(config: TestGameConfig) {
     let validatedCount = 0;
     const actions = config.actions; // Pass by reference - will be mutated by shift()
     const tracker = createActionTracker(actions, config.playerPosition);
-    const players = createTestPlayers(tracker.handler);
+    const messages: string[] = [];
+    const players = createTestPlayers(tracker.handler, (_, __, message) => {
+        messages.push(message.components.map(String).join(' '));
+    });
     const params = new GameSetup().getDefaultParams();
     
     let preConfiguredState: ControllerState<Controllers>;
@@ -388,6 +392,8 @@ export function runTestGame(config: TestGameConfig) {
          */
         getExecutedCount: () => validatedCount,
         state,
+        /** Text of every message sent to the players, once per recipient */
+        messages,
     };
 }
 

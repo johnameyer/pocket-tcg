@@ -39,7 +39,7 @@ export class PassiveEffectHandler extends AbstractEffectHandler<RegisterPassiveE
             sourceToolInstanceId,
         );
 
-        controllers.players.messageAll(new PassiveEffectActivatedMessage([ `${context.effectName} is now active!` ]));
+        controllers.players.messageAll(new PassiveEffectActivatedMessage(context.effectName));
     }
 }
 

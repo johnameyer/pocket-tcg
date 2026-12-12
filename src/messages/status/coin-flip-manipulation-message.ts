@@ -1,10 +1,15 @@
-import { Message, Presentable } from '@cards-ts/core';
+import { Message } from '@cards-ts/core';
 
-/** An effect guaranteed the outcome of the next coin flip. */
+/**
+ * The next coin flip is guaranteed
+ */
 export class CoinFlipManipulationMessage extends Message {
     readonly type = 'coin-flip-manipulation';
 
-    constructor(components: Presentable[]) {
-        super(components);
+    constructor(
+        public readonly effectName: string,
+        public readonly result: 'heads' | 'tails',
+    ) {
+        super([ `${effectName} guarantees the next coin flip will be ${result}!` ]);
     }
 }

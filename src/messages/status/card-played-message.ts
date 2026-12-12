@@ -1,25 +1,22 @@
 import { Message } from '@cards-ts/core';
 
-export type PlayedCardType = 'creature' | 'item' | 'supporter' | 'tool' | 'stadium';
+export type PlayedCardType = 'creature' | 'item' | 'supporter' | 'stadium';
 
-function renderText(playerName: string, cardName: string, cardType: PlayedCardType, targetCardTemplateId?: string): string {
+function renderText(playerName: string, cardName: string, cardType: PlayedCardType): string {
     switch (cardType) {
         case 'creature':
             return `${playerName} played ${cardName} to the bench!`;
-        case 'tool':
-            return `${playerName} attached ${cardName} to ${targetCardTemplateId}!`;
         case 'stadium':
             return `${playerName} played ${cardName}!`;
-        default:
+        case 'item':
+        case 'supporter':
             return `${playerName} played ${cardName}.`;
     }
 }
 
 /**
- * A card of any playable type (creature, item, supporter, tool, stadium) being played.
- * Previously one near-identical class per cardType (CreaturePlayedMessage, ItemPlayedMessage,
- * SupporterPlayedMessage, ToolPlayedMessage, StadiumPlayedMessage) - merged since they only ever
- * differed in rendered text and the cardType they hardcoded, not in what they represent.
+ * A creature, item, supporter or stadium card being played. Tools are attached to a creature,
+ * so they have their own ToolPlayedMessage.
  */
 export class CardPlayedMessage extends Message {
     readonly type = 'card-played';
@@ -30,11 +27,7 @@ export class CardPlayedMessage extends Message {
         public readonly cardTemplateId: string,
         public readonly cardName: string,
         public readonly cardType: PlayedCardType,
-        /** Tool-only: the creature's owning player/field position/template id it was attached to. */
-        public readonly targetPlayerId?: number,
-        public readonly targetFieldPosition?: number,
-        public readonly targetCardTemplateId?: string,
     ) {
-        super([ renderText(playerName, cardName, cardType, targetCardTemplateId) ]);
+        super([ renderText(playerName, cardName, cardType) ]);
     }
 }

@@ -3,7 +3,7 @@ import { EventHandler, buildEventHandler } from '@cards-ts/core';
 import { Controllers } from './controllers/controllers.js';
 import { ResponseMessage } from './messages/response-message.js';
 import { SelectActiveCardResponseMessage, SetupCompleteResponseMessage, EvolveResponseMessage, AttackResponseMessage, PlayCardResponseMessage, EndTurnResponseMessage, AttachEnergyResponseMessage, UseAbilityResponseMessage, SelectTargetResponseMessage, RetreatResponseMessage, SelectEnergyResponseMessage, SelectCardResponseMessage, SelectChoiceResponseMessage } from './messages/response/index.js';
-import { AttackResultMessage, EvolutionMessage, CardPlayedMessage, SwitchMessage, ConfusionSelfDamageMessage, TurnEndedMessage, EnergyAttachedMessage } from './messages/status/index.js';
+import { AttackResultMessage, EvolutionMessage, CardPlayedMessage, ToolPlayedMessage, SwitchMessage, ConfusionSelfDamageMessage, TurnEndedMessage, EnergyAttachedMessage } from './messages/status/index.js';
 import { GameCard } from './controllers/card-types.js';
 import { EffectApplier } from './effects/effect-applier.js';
 import { AttackEffectContext, AbilityEffectContext, CardPlayedEffectContext } from './effects/effect-context.js';
@@ -68,7 +68,7 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
             controllers.field.promoteToBattle(sourceHandler, message.benchIndex);
             
             const newActiveCard = controllers.field.getCardByPosition(sourceHandler, 0);
-            controllers.players.messageAll(new SwitchMessage([ `Player ${sourceHandler + 1} sent out ${newActiveCard.name}!` ]));
+            controllers.players.messageAll(new SwitchMessage({ type: 'sent-out', playerId: sourceHandler, creatureName: newActiveCard!.data.name }));
         },
     },
     'attack-response': {
@@ -114,7 +114,7 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                 if (confusionResult.selfDamage > 0) {
                     controllers.field.applyDamage(sourceHandler, confusionResult.selfDamage, 0);
                 }
-                controllers.players.messageAll(new ConfusionSelfDamageMessage([ `${playerCard.templateId} is confused and hurt itself in its confusion!` ]));
+                controllers.players.messageAll(new ConfusionSelfDamageMessage(playerCard.data.name));
                 controllers.turnState.setShouldEndTurn(true);
                 return;
             }
@@ -170,7 +170,7 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
             
             // Process all non-damage boost attack effects AFTER the attack
             if (attack.effects) {
-                const effectName = `${playerCard.templateId}'s ${attack.name}`;
+                const effectName = `${playerCard.data.name}'s ${attack.name}`;
                 const context: AttackEffectContext = { type: 'attack', sourcePlayer: sourceHandler, effectName, attackerInstanceId: playerCard.instanceId, defenderInstanceId: targetCard.instanceId, defenderPlayerId: targetId };
                 
                 // Apply all attack effects (no damage boost effects to filter)
@@ -200,11 +200,11 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
             EffectQueueProcessor.processQueue(controllers);
             
             controllers.players.messageAll(new AttackResultMessage(
-                attackResult.attacker.name,
+                playerCard.data.name,
                 attack.name,
                 attackResult.damage,
-                attackResult.target.name,
-                attackResult.target.hp,
+                targetCard.data.name,
+                Math.max(0, controllers.field.getMaxHp((sourceHandler + 1) % controllers.players.count, 0) - attackResult.target!.damageTaken),
             ));
             
             controllers.turnState.setShouldEndTurn(true);
@@ -415,15 +415,15 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                     controllers.tools.attachTool(rawTargetCard.fieldInstanceId, message.templateId, toolInstanceId);
                     
                     const targetCard = controllers.field.getCards(targetPlayerId)[targetFieldIndex];
-                    controllers.players.messageAll(new CardPlayedMessage(
+                    controllers.players.messageAll(new ToolPlayedMessage(
                         sourceHandler,
                         `Player ${sourceHandler + 1}`,
                         message.templateId,
                         toolData.name,
-                        'tool',
                         targetPlayerId,
                         targetFieldIndex,
                         targetCard.templateId,
+                        controllers.cardRepository.getCreature(targetCard.templateId).name,
                     ));
                     
                     // Apply tool effects through the effect handler
@@ -502,7 +502,7 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
              */
             controllers.effects.clearEndOfTurnEffects();
 
-            controllers.players.messageAll(new TurnEndedMessage([ `Player ${sourceHandler + 1} ended their turn.` ]));
+            controllers.players.messageAll(new TurnEndedMessage({ type: 'player', playerId: sourceHandler }));
             controllers.turnState.setShouldEndTurn(true);
         },
     },

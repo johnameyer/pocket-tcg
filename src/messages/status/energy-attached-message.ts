@@ -5,11 +5,10 @@ import { EnergyRequirementType } from '../../repository/energy-types.js';
 function generateMessage(
     energyType: EnergyRequirementType,
     creatureName: string,
-    player?: string | number,
+    player: number,
 ): Presentable[] {
     const energyName = getEnergyName(energyType);
-    const playerStr = player !== undefined ? ` (${player})` : '';
-    return [ `An ${energyName} energy was attached to ${creatureName}${playerStr}` ];
+    return [ `An ${energyName} energy was attached to ${creatureName} (${player})` ];
 }
 
 /**
@@ -21,7 +20,7 @@ export class EnergyAttachedMessage extends Message {
     constructor(
         public readonly energyType: EnergyRequirementType,
         public readonly creatureName: string,
-        public readonly player?: string | number,
+        public readonly player: number,
     ) {
         super(generateMessage(energyType, creatureName, player));
     }

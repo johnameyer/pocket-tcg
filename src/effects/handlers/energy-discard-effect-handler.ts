@@ -64,7 +64,7 @@ export class EnergyDiscardEffectHandler extends AbstractEffectHandler<EnergyDisc
         }
 
         if (totalDiscarded === 0) {
-            controllers.players.messageAll(new EnergyDiscardMessage([ `${context.effectName} could not discard any energy` ]));
+            controllers.players.messageAll(new EnergyDiscardMessage(context.effectName, { type: 'nothing-to-discard' }));
         }
     }
 
@@ -77,7 +77,7 @@ export class EnergyDiscardEffectHandler extends AbstractEffectHandler<EnergyDisc
     ): number {
         const sourceInstanceId = controllers.field.getFieldInstanceId(playerId, fieldIndex);
         if (!sourceInstanceId) {
-            controllers.players.messageAll(new EnergyDiscardMessage([ `${effectName} source creature not found!` ]));
+            controllers.players.messageAll(new EnergyDiscardMessage(effectName, { type: 'source-not-found' }));
             return 0;
         }
         
@@ -98,7 +98,7 @@ export class EnergyDiscardEffectHandler extends AbstractEffectHandler<EnergyDisc
         }
         
         if (discardedCount > 0) {
-            controllers.players.messageAll(new EnergyDiscardMessage([ `${effectName} discarded ${discardedCount} energy!` ]));
+            controllers.players.messageAll(new EnergyDiscardMessage(effectName, { type: 'discarded', count: discardedCount }));
         }
         return discardedCount;
     }

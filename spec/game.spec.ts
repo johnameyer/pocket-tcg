@@ -7,6 +7,8 @@ import { PlayCardResponseMessage } from '../src/messages/response/play-card-resp
 import { StatusEffectType } from '../src/controllers/status-effect-controller.js';
 import { CardRepository } from '../src/repository/card-repository.js';
 import { CreatureData, SupporterData } from '../src/repository/card-types.js';
+import { SelectActiveCardResponseMessage } from '../src/messages/response/select-active-card-response-message.js';
+import { EndTurnResponseMessage } from '../src/messages/response/index.js';
 import { StateBuilder } from './helpers/state-builder.js';
 import { runTestGame } from './helpers/test-helpers.js';
 import { mockRepository } from './mock-repository.js';
@@ -281,6 +283,15 @@ describe('Creature Pocket TCG Game', () => {
                 expect(state.turnCounter.turnNumber).to.be.gte(6, 'Turn counter should reach the limit');
             });
 
+            it('should announce a turn limit tie without naming a winner', () => {
+                const { messages } = runTestGame({
+                    actions: [ new EndTurnResponseMessage() ],
+                    stateCustomizer: StateBuilder.withTurnNumber(30),
+                });
+
+                expect(messages).to.include('Tie - Turn limit reached');
+            });
+
             it('should not end game before turn limit is reached', () => {
                 const params = {
                     ...new GameSetup().getDefaultParams(),
@@ -362,6 +373,47 @@ describe('Creature Pocket TCG Game', () => {
             expect(creature.attacks[0].description).to.equal('Attack description');
             expect(creature.ability?.description).to.equal('Ability description');
             expect(supporter.description).to.equal('Supporter description');
+        });
+    });
+
+    describe('Game messages name cards', () => {
+        const attacking = StateBuilder.combine(
+            StateBuilder.withCreatures(0, 'basic-creature'),
+            StateBuilder.withCreatures(1, 'high-hp-creature'),
+            StateBuilder.withEnergy('basic-creature-0', { fire: 3 }),
+        );
+
+        it('names the attacker, the target and its remaining HP', () => {
+            const { messages } = runTestGame({ actions: [ new AttackResponseMessage(0) ], stateCustomizer: attacking });
+
+            expect(messages).to.include('Basic Creature used Basic Attack for 20 damage! High HP Creature has 160 HP remaining.');
+        });
+
+        it('names the creature sent out after a knockout', () => {
+            const { state } = runTestGame({
+                actions: [ new AttackResponseMessage(0) ],
+                stateCustomizer: StateBuilder.combine(
+                    attacking,
+                    StateBuilder.withCreatures(1, 'basic-creature', [ 'high-hp-creature' ]),
+                    StateBuilder.withDamage('basic-creature-1', 50),
+                ),
+            });
+            const { messages } = runTestGame({ actions: [ new SelectActiveCardResponseMessage(0) ], resumeFrom: state, playerPosition: 1 });
+
+            expect(messages).to.include('Player 2 sent out High HP Creature!');
+        });
+
+        it('names a creature that hurts itself in confusion', () => {
+            const { messages } = runTestGame({
+                actions: [ new AttackResponseMessage(0) ],
+                stateCustomizer: StateBuilder.combine(
+                    attacking,
+                    StateBuilder.withStatusEffect(0, 'confusion'),
+                    StateBuilder.withMockedCoinFlips([ false ]),
+                ),
+            });
+
+            expect(messages).to.include('Basic Creature is confused and hurt itself in its confusion!');
         });
     });
 });

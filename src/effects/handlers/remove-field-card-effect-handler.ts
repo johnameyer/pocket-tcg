@@ -118,18 +118,18 @@ export class RemoveFieldCardEffectHandler extends AbstractEffectHandler<RemoveFi
                 for (const gameCard of gameCards) {
                     hand.push(gameCard);
                 }
-                controllers.players.messageAll(new RemoveFieldCardMessage([ `${context.effectName} returned ${creatureData.name} to hand!` ]));
+                controllers.players.messageAll(new RemoveFieldCardMessage(context.effectName, creatureData.name, 'hand'));
             } else if (effect.destination === 'deck') {
                 // Shuffle each card into the owner's deck
                 for (const gameCard of gameCards) {
                     controllers.deck.addCard(playerId, gameCard);
                 }
                 controllers.deck.shuffle(playerId);
-                controllers.players.messageAll(new RemoveFieldCardMessage([ `${context.effectName} shuffled ${creatureData.name} into the deck!` ]));
+                controllers.players.messageAll(new RemoveFieldCardMessage(context.effectName, creatureData.name, 'deck'));
             } else {
                 // destination === 'discard'
                 controllers.discard.discardFieldCard(playerId, instancedCard);
-                controllers.players.messageAll(new RemoveFieldCardMessage([ `${context.effectName} discarded ${creatureData.name}!` ]));
+                controllers.players.messageAll(new RemoveFieldCardMessage(context.effectName, creatureData.name, 'discard'));
             }
         }
     }

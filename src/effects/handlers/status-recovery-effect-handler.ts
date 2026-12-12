@@ -126,13 +126,12 @@ export class StatusRecoveryEffectHandler extends AbstractEffectHandler<StatusRec
                     }
                 }
                 
-                const conditionNames = effect.conditions.join(' and ');
-                controllers.players.messageAll(new StatusRecoveryMessage([ `${context.effectName} cures ${conditionNames} from ${creatureName}!` ]));
+                controllers.players.messageAll(new StatusRecoveryMessage(context.effectName, creatureName, { type: 'listed', conditions: effect.conditions }));
             } else {
                 // Remove all status conditions
                 controllers.statusEffects.clearAllStatusEffects(playerId);
                 
-                controllers.players.messageAll(new StatusRecoveryMessage([ `${context.effectName} cures all status conditions from ${creatureName}!` ]));
+                controllers.players.messageAll(new StatusRecoveryMessage(context.effectName, creatureName, { type: 'all' }));
             }
         }
     }

@@ -1,10 +1,21 @@
-import { Message, Presentable } from '@cards-ts/core';
+import { Message } from '@cards-ts/core';
 
-/** Cards found (or not found) via a deck-search effect. */
+const cards = (count: number) => `${count} card${count !== 1 ? 's' : ''}`;
+
+export type SearchOutcome =
+    | { type: 'found', count: number }
+    | { type: 'none-matching' };
+
+/**
+ * What a search effect found
+ */
 export class SearchMessage extends Message {
     readonly type = 'search';
 
-    constructor(components: Presentable[]) {
-        super(components);
+    constructor(
+        public readonly effectName: string,
+        public readonly outcome: SearchOutcome,
+    ) {
+        super([ outcome.type === 'found' ? `${effectName} found ${cards(outcome.count)}!` : `${effectName} found no matching cards!` ]);
     }
 }

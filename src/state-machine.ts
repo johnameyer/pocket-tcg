@@ -88,7 +88,7 @@ const processKnockouts = {
                 const targetCard = controllers.field.getCardByPosition(i, 0);
                 if (targetCard) {
                     const cardData = controllers.cardRepository.getCreature(targetCard.templateId);
-                    controllers.players.messageAll(new KnockedOutMessage(cardData.name));
+                    controllers.players.messageAll(new KnockedOutMessage(cardData.name, 'active'));
                     
                     // Get field instance ID for cleanup
                     const fieldInstanceId = controllers.field.getFieldInstanceId(i, 0);
@@ -129,7 +129,7 @@ const processKnockouts = {
                 if (benchCard.damageTaken >= controllers.field.getMaxHp(i, benchIndex + 1)) {
                     // Send knockout message
                     const cardData = controllers.cardRepository.getCreature(benchCard.templateId);
-                    controllers.players.messageAll(new KnockedOutMessage(`${cardData.name} (bench)`));
+                    controllers.players.messageAll(new KnockedOutMessage(cardData.name, 'bench'));
                     
                     // Get field instance ID for cleanup (benchIndex + 1 because bench starts at position 1)
                     const fieldInstanceId = controllers.field.getFieldInstanceId(i, benchIndex + 1);
@@ -169,11 +169,11 @@ const handleGameOver = sequence<Controllers>([
         run: (controllers: Controllers) => {
             // Check if game ended due to turn limit
             if (controllers.turnCounter.isMaxTurnsReached()) {
-                controllers.players.messageAll(new GameOverMessage('Tie - Turn limit reached'));
+                controllers.players.messageAll(new GameOverMessage({ type: 'turn-limit' }));
             } else {
-                const winnerName = getWinner(controllers);
-                if (winnerName) {
-                    controllers.players.messageAll(new GameOverMessage(winnerName));
+                const winnerId = getWinner(controllers);
+                if (winnerId !== -1) {
+                    controllers.players.messageAll(new GameOverMessage({ type: 'winner', playerId: winnerId }));
                 }
             }
         },
@@ -211,24 +211,23 @@ const handleKnockout = sequence<Controllers>([
     }),
 ]);
 
-// Get the winner of the game
-const getWinner = (controllers: Controllers): string => {
+// Get the winner of the game, or -1 if there is none
+const getWinner = (controllers: Controllers): number => {
     // Check if Controllers player is defeated
     for (let i = 0; i < controllers.players.count; i++) {
         if (isPlayerDefeated(controllers, i)) {
-            const winnerIndex = (i + 1) % controllers.players.count;
-            return `Player ${winnerIndex + 1}`;
+            return (i + 1) % controllers.players.count;
         }
     }
     
     // Check if Controllers player has won by points
     for (let i = 0; i < controllers.players.count; i++) {
         if (hasWonByPoints(controllers, i)) {
-            return `Player ${i + 1}`;
+            return i;
         }
     }
     
-    return '';
+    return -1;
 };
 
 // Draw a card and show turn summary
@@ -576,22 +575,12 @@ const gameTurn = loop<Controllers>({
                         if (activeCard) {
                             if (damageResult.poisonDamage > 0) {
                                 const actualDamage = controllers.field.applyDamage(playerId, damageResult.poisonDamage);
-                                controllers.players.messageAll(new StatusEffectDamageMessage(
-                                    [ `Player ${playerId + 1}'s card takes ${damageResult.poisonDamage} poison damage!` ],
-                                    playerId,
-                                    'poison',
-                                    damageResult.poisonDamage,
-                                ));
+                                controllers.players.messageAll(new StatusEffectDamageMessage(playerId, 'poison', damageResult.poisonDamage));
                             }
                         
                             if (damageResult.burnDamage > 0) {
                                 const actualDamage = controllers.field.applyDamage(playerId, damageResult.burnDamage);
-                                controllers.players.messageAll(new StatusEffectDamageMessage(
-                                    [ `Player ${playerId + 1}'s card takes ${damageResult.burnDamage} burn damage!` ],
-                                    playerId,
-                                    'burn',
-                                    damageResult.burnDamage,
-                                ));
+                                controllers.players.messageAll(new StatusEffectDamageMessage(playerId, 'burn', damageResult.burnDamage));
                             }
                         }
                     } catch (error) {

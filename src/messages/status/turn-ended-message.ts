@@ -1,13 +1,18 @@
-import { Message, Presentable } from '@cards-ts/core';
+import { Message } from '@cards-ts/core';
+
+export type TurnEndCause =
+    | { type: 'player', playerId: number }
+    | { type: 'effect', effectName: string };
 
 /**
- * A player's turn ended - shared between the end-turn effect handler and event-handler.ts's own
- * 'end-turn-response' handling, since both represent the same thing.
+ * A turn ended, by the player or by an effect
  */
 export class TurnEndedMessage extends Message {
     readonly type = 'turn-ended';
 
-    constructor(components: Presentable[]) {
-        super(components);
+    constructor(
+        public readonly cause: TurnEndCause,
+    ) {
+        super([ cause.type === 'player' ? `Player ${cause.playerId + 1} ended their turn.` : `${cause.effectName} ends the turn!` ]);
     }
 }

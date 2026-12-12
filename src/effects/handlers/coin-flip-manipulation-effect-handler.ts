@@ -42,7 +42,7 @@ export class CoinFlipManipulationEffectHandler extends AbstractEffectHandler<Coi
         }
         
         // Send a message about the coin flip manipulation
-        controllers.players.messageAll(new CoinFlipManipulationMessage([ `${context.effectName} guarantees the next coin flip will be ${effect.guaranteeNextHeads ? 'heads' : 'tails'}!` ]));
+        controllers.players.messageAll(new CoinFlipManipulationMessage(context.effectName, effect.guaranteeNextHeads ? 'heads' : 'tails'));
     }
 }
 

@@ -1,10 +1,15 @@
-import { Message, Presentable } from '@cards-ts/core';
+import { Message } from '@cards-ts/core';
 
-/** Energy was moved from one creature to another (or the effect had nothing to transfer). */
+/**
+ * How much energy an effect moved
+ */
 export class EnergyTransferMessage extends Message {
     readonly type = 'energy-transfer';
 
-    constructor(components: Presentable[]) {
-        super(components);
+    constructor(
+        public readonly effectName: string,
+        public readonly transferred: number,
+    ) {
+        super([ transferred > 0 ? `${effectName} transferred ${transferred} energy!` : `${effectName} could not transfer energy!` ]);
     }
 }

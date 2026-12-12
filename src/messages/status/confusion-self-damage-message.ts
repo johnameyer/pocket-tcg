@@ -1,10 +1,14 @@
-import { Message, Presentable } from '@cards-ts/core';
+import { Message } from '@cards-ts/core';
 
-/** An attack failed due to confusion and the attacker hurt itself. */
+/**
+ * A confused creature hurt itself
+ */
 export class ConfusionSelfDamageMessage extends Message {
     readonly type = 'confusion-self-damage';
 
-    constructor(components: Presentable[]) {
-        super(components);
+    constructor(
+        public readonly creatureName: string,
+    ) {
+        super([ `${creatureName} is confused and hurt itself in its confusion!` ]);
     }
 }

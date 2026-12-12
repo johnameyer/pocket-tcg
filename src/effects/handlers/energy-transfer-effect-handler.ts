@@ -107,11 +107,7 @@ export class EnergyTransferEffectHandler extends AbstractEffectHandler<EnergyTra
             }
         }
 
-        if (transferred > 0) {
-            controllers.players.messageAll(new EnergyTransferMessage([ `${context.effectName} transferred ${transferred} energy!` ]));
-        } else {
-            controllers.players.messageAll(new EnergyTransferMessage([ `${context.effectName} could not transfer energy!` ]));
-        }
+        controllers.players.messageAll(new EnergyTransferMessage(context.effectName, transferred));
     }
 }
 

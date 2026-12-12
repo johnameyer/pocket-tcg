@@ -1,16 +1,28 @@
-import { Message, Presentable } from '@cards-ts/core';
+import { Message } from '@cards-ts/core';
+
+export type ShuffledCards = 'deck' | 'hand' | 'opponent-hand';
+
+function renderText(effectName: string, shuffled: ShuffledCards): string {
+    switch (shuffled) {
+        case 'deck':
+            return `${effectName} shuffles the deck!`;
+        case 'hand':
+            return `${effectName} shuffles the hand into the deck!`;
+        case 'opponent-hand':
+            return `${effectName} shuffles the opponent's hand into the deck!`;
+    }
+}
 
 /**
- * A deck was shuffled. Shared across every effect handler that announces this same bare fact
- * (ShuffleEffectHandler, SearchEffectHandler, PeekAndPullEffectHandler) - they all mean the exact
- * same thing regardless of which effect triggered it. Handlers whose shuffle message also carries
- * effect-specific detail (e.g. "shuffled N cards from hand into the deck") keep that in their own
- * message class instead, since that's not just "the deck was shuffled".
+ * An effect shuffled a deck, or a hand into a deck
  */
 export class ShuffleMessage extends Message {
     readonly type = 'shuffle';
 
-    constructor(components: Presentable[]) {
-        super(components);
+    constructor(
+        public readonly effectName: string,
+        public readonly shuffled: ShuffledCards,
+    ) {
+        super([ renderText(effectName, shuffled) ]);
     }
 }
