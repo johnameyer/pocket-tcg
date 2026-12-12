@@ -33,7 +33,7 @@
     "url": "https://github.com/johnameyer/pocket-tcg/issues"
   },
   "dependencies": {
-    "@cards-ts/core": "github:johnameyer/cards-ts#feature/get-validation-error&path:libs/core",
+    "@cards-ts/core": "github:johnameyer/cards-ts#5f57e4786c297a6d1de0e4348fc8e446b2863454&path:libs/core",
     "@cards-ts/state-machine": "^0.8.2",
     "yargs": "^17.7.2"
   },
