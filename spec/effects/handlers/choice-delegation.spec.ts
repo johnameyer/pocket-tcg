@@ -283,3 +283,45 @@ describe('Choice Delegation Effect', () => {
         });
     });
 });
+
+describe('Selection by the opponent', () => {
+    const repository = new MockCardRepository({
+        supporters: {
+            'their-choice': {
+                templateId: 'their-choice',
+                name: 'Their Choice',
+                effects: [{
+                    type: 'choice-delegation',
+                    choice: { type: 'single-choice', chooser: 'opponent', choices: [{ name: 'One', value: 'One' }, { name: 'Two', value: 'Two' }] },
+                    options: [
+                        { name: 'One', effects: [{ type: 'draw', amount: { type: 'constant', value: 1 }}] },
+                        { name: 'Two', effects: [{ type: 'draw', amount: { type: 'constant', value: 2 }}] },
+                    ],
+                }],
+            },
+        },
+    });
+
+    const setup = (card: string) => StateBuilder.combine(
+        StateBuilder.withCreatures(0, 'basic-creature'),
+        StateBuilder.withCreatures(1, 'basic-creature', [ 'high-hp-creature', 'tank-creature' ]),
+        StateBuilder.withHand(0, [{ templateId: card, type: 'supporter' }]),
+        StateBuilder.withDeck(0, Array(5).fill({ templateId: 'basic-creature' })),
+    );
+
+    it('asks the opponent to make a choice that is theirs', () => {
+        const { state } = runTestGame({
+            actions: [ new PlayCardResponseMessage('their-choice', 'supporter') ],
+            customRepository: repository,
+            stateCustomizer: setup('their-choice'),
+        });
+        const { state: chosen } = runTestGame({
+            actions: [ new SelectChoiceResponseMessage([ 'Two' ]) ],
+            customRepository: repository,
+            resumeFrom: state,
+            playerPosition: 1,
+        });
+
+        expect(chosen.hand[0]).to.have.length(2);
+    });
+});
