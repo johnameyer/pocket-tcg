@@ -3,7 +3,7 @@ import { EventHandler, buildEventHandler } from '@cards-ts/core';
 import { Controllers } from './controllers/controllers.js';
 import { ResponseMessage } from './messages/response-message.js';
 import { SelectActiveCardResponseMessage, SetupCompleteResponseMessage, EvolveResponseMessage, AttackResponseMessage, PlayCardResponseMessage, EndTurnResponseMessage, AttachEnergyResponseMessage, UseAbilityResponseMessage, SelectTargetResponseMessage, RetreatResponseMessage, SelectEnergyResponseMessage, SelectCardResponseMessage, SelectChoiceResponseMessage } from './messages/response/index.js';
-import { AttackResultMessage, EvolutionMessage, CardPlayedMessage, SwitchMessage, ConfusionSelfDamageMessage, TurnEndedMessage, EnergyAttachedMessage } from './messages/status/index.js';
+import { AttackResultMessage, EvolutionMessage, CardPlayedMessage, ToolPlayedMessage, SwitchMessage, ConfusionSelfDamageMessage, TurnEndedMessage, EnergyAttachedMessage } from './messages/status/index.js';
 import { GameCard } from './controllers/card-types.js';
 import { EffectApplier } from './effects/effect-applier.js';
 import { AttackEffectContext, AbilityEffectContext, CardPlayedEffectContext } from './effects/effect-context.js';
@@ -415,12 +415,11 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                     controllers.tools.attachTool(rawTargetCard.fieldInstanceId, message.templateId, toolInstanceId);
                     
                     const targetCard = controllers.field.getCards(targetPlayerId)[targetFieldIndex];
-                    controllers.players.messageAll(new CardPlayedMessage(
+                    controllers.players.messageAll(new ToolPlayedMessage(
                         sourceHandler,
                         `Player ${sourceHandler + 1}`,
                         message.templateId,
                         toolData.name,
-                        'tool',
                         targetPlayerId,
                         targetFieldIndex,
                         targetCard.templateId,

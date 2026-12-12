@@ -175,7 +175,7 @@ export class ShuffleEffectHandler extends AbstractEffectHandler<ShuffleEffect> {
         }
         
         // Send a message about the draw
-        controllers.players.messageAll(new DrawMessage(context.effectName, { type: 'redrew', count: actualDrawAmount, drawer: target === 'self' ? 'self' : 'opponent' }));
+        controllers.players.messageAll(new DrawMessage(context.effectName, { type: 'drew', count: actualDrawAmount, drawer: target === 'self' ? 'self' : 'opponent' }));
         
         // If we couldn't draw all the requested cards, show a message
         if (actualDrawAmount < drawAmount) {

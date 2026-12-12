@@ -102,7 +102,7 @@ export class DrawEffectHandler extends AbstractEffectHandler<DrawEffect> {
         }
         
         // Send a message about the cards drawn
-        controllers.players.messageAll(new DrawMessage(context.effectName, { type: 'drew', count: actualAmount }));
+        controllers.players.messageAll(new DrawMessage(context.effectName, { type: 'drew', count: actualAmount, drawer: 'self' }));
         
         // If we couldn't draw all the requested cards, show a message
         if (actualAmount < amount) {

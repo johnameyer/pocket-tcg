@@ -5,6 +5,7 @@ export { HealResultMessage } from './heal-result-message.js';
 export { TurnSummaryMessage } from './turn-summary-message.js';
 export { EvolutionMessage } from './evolution-message.js';
 export { CardPlayedMessage, type PlayedCardType } from './card-played-message.js';
+export { ToolPlayedMessage } from './tool-played-message.js';
 export { EnergyAttachedMessage } from './energy-attached-message.js';
 export { EnergyAttachMessage, type EnergyAttachFailure } from './energy-attach-message.js';
 export { DrawMessage, type DrawOutcome } from './draw-message.js';
