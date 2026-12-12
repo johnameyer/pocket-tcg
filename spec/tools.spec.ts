@@ -51,9 +51,9 @@ describe('Creature Tools', () => {
     const mockItemData: Record<string, ItemData> = {};
     
     const mockToolData: Record<string, ToolData> = {
-        leftovers: {
-            templateId: 'leftovers',
-            name: 'Leftovers',
+        'turn-end-healer': {
+            templateId: 'turn-end-healer',
+            name: 'Turn End Healer',
             effects: [{ type: 'hp', operation: 'heal', amount: { type: 'constant', value: 20 }, target: { type: 'fixed', player: 'self', position: 'active' }}],
             trigger: { type: 'end-of-turn' },
         },
@@ -85,43 +85,43 @@ describe('Creature Tools', () => {
         it('should allow attaching tool to different creature', () => {
             const { state } = runTestGame({
                 actions: [
-                    new PlayCardResponseMessage('leftovers', 'tool', 0, 0),
-                    new PlayCardResponseMessage('leftovers', 'tool', 0, 1),
+                    new PlayCardResponseMessage('turn-end-healer', 'tool', 0, 0),
+                    new PlayCardResponseMessage('turn-end-healer', 'tool', 0, 1),
                 ],
                 stateCustomizer: StateBuilder.combine(
                     StateBuilder.withCreatures(0, 'flame-sprite', [ 'stone-wall' ]),
                     StateBuilder.withHand(0, [
-                        { templateId: 'leftovers', type: 'tool' as const },
-                        { templateId: 'leftovers', type: 'tool' as const },
+                        { templateId: 'turn-end-healer', type: 'tool' as const },
+                        { templateId: 'turn-end-healer', type: 'tool' as const },
                     ]),
                 ),
                 customRepository: toolTestRepository,
             });
 
-            expect(state.tools.attachedTools['flame-sprite-0']?.templateId).to.equal('leftovers');
-            expect(state.tools.attachedTools['stone-wall-0-0']?.templateId).to.equal('leftovers');
+            expect(state.tools.attachedTools['flame-sprite-0']?.templateId).to.equal('turn-end-healer');
+            expect(state.tools.attachedTools['stone-wall-0-0']?.templateId).to.equal('turn-end-healer');
         });
 
         it('should name the holder when announcing an attached tool', () => {
             const { messages } = runTestGame({
-                actions: [ new PlayCardResponseMessage('leftovers', 'tool', 0, 0) ],
+                actions: [ new PlayCardResponseMessage('turn-end-healer', 'tool', 0, 0) ],
                 stateCustomizer: StateBuilder.combine(
                     StateBuilder.withCreatures(0, 'flame-sprite'),
-                    StateBuilder.withHand(0, [{ templateId: 'leftovers', type: 'tool' as const }]),
+                    StateBuilder.withHand(0, [{ templateId: 'turn-end-healer', type: 'tool' as const }]),
                 ),
                 customRepository: toolTestRepository,
             });
 
-            expect(messages).to.include('Player 1 attached Leftovers to Flame Sprite!');
+            expect(messages).to.include('Player 1 attached Turn End Healer to Flame Sprite!');
         });
 
         it('should not run a triggered tool when it is attached', () => {
             const { state } = runTestGame({
-                actions: [ new PlayCardResponseMessage('leftovers', 'tool', 0, 0) ],
+                actions: [ new PlayCardResponseMessage('turn-end-healer', 'tool', 0, 0) ],
                 stateCustomizer: StateBuilder.combine(
                     StateBuilder.withCreatures(0, 'flame-sprite'),
                     StateBuilder.withDamage('flame-sprite-0', 30),
-                    StateBuilder.withHand(0, [{ templateId: 'leftovers', type: 'tool' as const }]),
+                    StateBuilder.withHand(0, [{ templateId: 'turn-end-healer', type: 'tool' as const }]),
                 ),
                 customRepository: toolTestRepository,
             });
@@ -167,7 +167,7 @@ describe('Creature Tools', () => {
                 stateCustomizer: StateBuilder.combine(
                     StateBuilder.withCreatures(0, 'basic-creature'),
                     StateBuilder.withHand(0, [{ templateId: 'power-enhancer', type: 'tool' as const }]),
-                    StateBuilder.withTool('basic-creature-0', 'leftovers'),
+                    StateBuilder.withTool('basic-creature-0', 'turn-end-healer'),
                 ),
                 customRepository: mockRepository,
             });
@@ -183,7 +183,7 @@ describe('Creature Tools', () => {
                 stateCustomizer: StateBuilder.combine(
                     StateBuilder.withCreatures(0, 'basic-creature', [ 'high-hp-creature' ]),
                     StateBuilder.withHand(0, [{ templateId: 'power-enhancer', type: 'tool' as const }]),
-                    StateBuilder.withTool('basic-creature-0', 'leftovers'),
+                    StateBuilder.withTool('basic-creature-0', 'turn-end-healer'),
                 ),
                 customRepository: mockRepository,
             });
