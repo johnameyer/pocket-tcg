@@ -23,13 +23,13 @@ describe('Peek Top Effect', () => {
         it('should return true when deck has cards', () => {
             const handlerData = HandlerDataBuilder.default(HandlerDataBuilder.withDeck(5));
             const context: CardPlayedEffectContext = { type: 'card-played', sourcePlayer: 0, effectName: 'Test Peek', cardType: 'supporter' };
-            expect(handler.canApply(handlerData, effect, context)).to.be.true;
+            expect(handler.canApply(handlerData, effect, context, testRepository)).to.be.true;
         });
 
         it('should return false when deck is empty', () => {
             const handlerData = HandlerDataBuilder.default(HandlerDataBuilder.withDeck(0));
             const context: CardPlayedEffectContext = { type: 'card-played', sourcePlayer: 0, effectName: 'Test Peek', cardType: 'supporter' };
-            expect(handler.canApply(handlerData, effect, context)).to.be.false;
+            expect(handler.canApply(handlerData, effect, context, testRepository)).to.be.false;
         });
     });
 

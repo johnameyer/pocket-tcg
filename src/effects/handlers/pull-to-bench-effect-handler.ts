@@ -6,15 +6,20 @@ import { AbstractEffectHandler, ResolutionRequirement } from '../interfaces/effe
 import { CardCriteriaFilter } from '../filters/card-criteria-filter.js';
 import { HandlerData } from '../../game-handler.js';
 import { CardRepository } from '../../repository/card-repository.js';
+import { getCountFromView, resolveCount } from '../effect-utils.js';
 
 export class PullToBenchEffectHandler extends AbstractEffectHandler<PullToBenchEffect> {
     getResolutionRequirements(_effect: PullToBenchEffect): ResolutionRequirement[] {
         return [];
     }
 
-    canApply(handlerData: HandlerData, _effect: PullToBenchEffect, _context: EffectContext, _cardRepository: CardRepository): boolean {
+    /**
+     * Needs bench space and something to place; a count the view can't evaluate (e.g. a coin flip) is taken as 1.
+     */
+    canApply(handlerData: HandlerData, effect: PullToBenchEffect, context: EffectContext, cardRepository: CardRepository): boolean {
         const { field } = handlerData;
-        return field.creatures[0]?.length < 4;
+        return field.creatures[0]?.length < 4
+            && getCountFromView(effect.count, handlerData, cardRepository, context.sourcePlayer) > 0;
     }
 
     apply(controllers: Controllers, effect: PullToBenchEffect, context: EffectContext): void {
@@ -22,6 +27,7 @@ export class PullToBenchEffectHandler extends AbstractEffectHandler<PullToBenchE
         const deck = controllers.deck.getDeck(playerId);
         const cardRepository = controllers.cardRepository.cardRepository;
 
+        const count = resolveCount(effect.count, controllers, context);
         const criteria = { cardType: 'creature' as const, ...effect.criteria };
         const matching = CardCriteriaFilter.filter(deck, criteria, cardRepository);
 
@@ -30,7 +36,7 @@ export class PullToBenchEffectHandler extends AbstractEffectHandler<PullToBenchE
         }
 
         const shuffled = [ ...matching ].sort(() => Math.random() - 0.5);
-        const toPlace = shuffled.slice(0, effect.count);
+        const toPlace = shuffled.slice(0, count);
 
         for (const card of toPlace) {
             const deckIndex = deck.indexOf(card);

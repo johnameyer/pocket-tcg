@@ -341,3 +341,50 @@ export function getEffectValueFromView(effectValue: EffectValue, handlerData: Ha
     }
     throw new Error(`Cannot resolve ${effectValue.type} value from a handler view`);
 }
+
+/**
+ * Evaluates a count that card data gives either as a fixed number or as an EffectValue; counts never go below 0.
+ * Evaluate each count once per effect resolution: random values such as coin flips give a new result every time.
+ */
+export function resolveCount(count: number | EffectValue, controllers: Controllers, context: EffectContext): number {
+    return Math.max(0, typeof count === 'number' ? count : getEffectValue(count, controllers, context));
+}
+
+/**
+ * Reads a target count that must already have been evaluated.
+ * EffectApplier evaluates the counts on an effect's targets once before resolving them (see `EffectApplier.resolveTargetCounts`),
+ * so that a selection prompt and the validation of its answer see the same number.
+ */
+export function requireResolvedCount(count: number | EffectValue): number {
+    if (typeof count !== 'number') {
+        throw new Error(`A ${count.type} count must be evaluated before its target is resolved`);
+    }
+    return count;
+}
+
+/** Whether `getEffectValueFromView` can evaluate this value */
+function isResolvableFromView(effectValue: EffectValue): boolean {
+    switch (effectValue.type) {
+        case 'constant':
+            return true;
+        case 'comparison':
+            return [ effectValue.left, effectValue.right, effectValue.trueValue, effectValue.falseValue ].every(isResolvableFromView);
+        case 'count':
+            return effectValue.countType === 'field' || effectValue.countType === 'energy';
+        default:
+            return false;
+    }
+}
+
+/**
+ * Evaluates a count from a handler view, for deciding whether an effect can be applied.
+ * Counts the view can't evaluate (random values like coin flips, or hidden information) are taken as 1,
+ * the smallest count that still does something: playability stays optimistic, and should the count come out as 0
+ * when the effect resolves the effect does nothing.
+ */
+export function getCountFromView(count: number | EffectValue, handlerData: HandlerData, cardRepository: CardRepository, sourcePlayer: number): number {
+    if (typeof count === 'number') {
+        return count;
+    }
+    return isResolvableFromView(count) ? Math.max(0, getEffectValueFromView(count, handlerData, cardRepository, sourcePlayer)) : 1;
+}

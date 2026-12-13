@@ -1,4 +1,5 @@
 import { FieldTargetCriteria } from '../criteria/field-target-criteria.js';
+import { EffectValue } from '../effect-value-types.js';
 
 export { FieldTargetCriteria };
 
@@ -64,7 +65,12 @@ export type MultiChoiceFieldTarget = {
     type: 'multi-choice';
     chooser: 'self' | 'opponent';
     criteria: FieldTargetCriteria;
-    count: number;
+    /**
+     * Number of targets to choose; a fixed number or an EffectValue evaluated once when the
+     * effect resolves (so the prompt and the validation of the answer agree on the same number)
+     * @example { type: 'coin-flip', headsValue: 1, tailsValue: 0, flipCount: 2 } // Choose one target per heads
+     */
+    count: number | EffectValue;
     /**
      * When true, the same option may be chosen more than once (a multiset of size
      * `count` rather than `count` distinct options) — e.g. distributing several
@@ -80,14 +86,18 @@ export type MultiChoiceFieldTarget = {
  * When `random: true` and `count` are provided, picks `count` times randomly
  * (with replacement) instead of returning all matching creatures.  The same
  * creature can be picked multiple times; HP effect handlers aggregate hits per
- * creature so on-damage triggers fire only once.
+ * creature so on-damage triggers fire only once.  `count` may be an EffectValue,
+ * evaluated once when the effect resolves.
+ *
+ * @example { type: 'all-matching', criteria: { player: 'opponent', location: 'field' }, random: true, count: { type: 'count', countType: 'energy', fieldCriteria: { player: 'self', position: 'active' }, energyCriteria: { energyTypes: ['metal'] } } }
+ * // One random opposing creature is picked for each metal energy on the own active creature
  */
 export type AllMatchingFieldTarget = {
     type: 'all-matching';
     criteria: FieldTargetCriteria;
 } & (
     | { random?: false; count?: never }
-    | { random: true; count: number }
+    | { random: true; count: number | EffectValue }
 );
 
 /**

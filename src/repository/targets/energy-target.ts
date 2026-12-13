@@ -1,4 +1,5 @@
 import { AttachableEnergyType } from '../energy-types.js';
+import { EffectValue } from '../effect-value-types.js';
 import { FieldTarget } from './field-target.js';
 
 /**
@@ -21,8 +22,11 @@ export type FieldEnergyTarget<TContextualRefs extends string = string> = {
     fieldTarget: FieldTarget<TContextualRefs>;
     /** Criteria for which energy to target */
     criteria?: EnergyCriteria;
-    /** Number of energy to target */
-    count: number;
+    /**
+     * Number of energy to target; a fixed number or an EffectValue evaluated once when the effect resolves
+     * @example { type: 'count', countType: 'field', criteria: { player: 'self', location: 'field' } } // One energy per own creature in play
+     */
+    count: number | EffectValue;
     /**
      * If true, select energy randomly from the pool rather than deterministically.
      * For all-matching field targets, picks randomly across all creatures' energy.
@@ -39,8 +43,8 @@ export type DiscardEnergyTarget = {
     type: 'discard';
     /** Criteria for which energy types to target; omit for any type */
     criteria?: EnergyCriteria;
-    /** Number of energy to target */
-    count: number;
+    /** Number of energy to target; a fixed number or an EffectValue evaluated once when the effect resolves */
+    count: number | EffectValue;
 };
 
 /**

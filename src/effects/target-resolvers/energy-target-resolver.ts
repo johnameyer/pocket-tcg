@@ -6,6 +6,7 @@ import { EnergyDictionary } from '../../controllers/energy-controller.js';
 import { getCurrentInstanceId } from '../../utils/field-card-utils.js';
 import { HandlerData } from '../../game-handler.js';
 import { CardRepository } from '../../repository/card-repository.js';
+import { requireResolvedCount, resolveCount } from '../effect-utils.js';
 import { FieldTargetResolver } from './field-target-resolver.js';
 
 /**
@@ -97,11 +98,34 @@ export class EnergyTargetResolver {
             return { type: 'no-valid-targets' };
         }
 
+        if (requireResolvedCount(target.count) === 0) {
+            // Taking no energy needs no prompt
+            return { type: 'resolved-multi', targets: [] };
+        }
+
         if (target.type === 'discard') {
             return this.resolveDiscardEnergyTarget(target, controllers, context);
         }
 
         return this.resolveFieldEnergyTarget(target, controllers, context);
+    }
+
+    /**
+     * Evaluates the energy `count` (and the count of the inner field target, if any) once,
+     * returning the target with fixed numbers in their place.
+     */
+    static withResolvedCount(target: EnergyTarget, controllers: Controllers, context: EffectContext): EnergyTarget {
+        const count = resolveCount(target.count, controllers, context);
+        if (target.type === 'discard') {
+            return { ...target, count };
+        }
+        return { ...target, count, fieldTarget: FieldTargetResolver.withResolvedCount(target.fieldTarget, controllers, context) };
+    }
+
+    /** Whether a target whose counts have been evaluated asks for no energy at all */
+    static selectsNothing(target: EnergyTarget): boolean {
+        return requireResolvedCount(target.count) === 0
+            || (target.type === 'field' && FieldTargetResolver.selectsNothing(target.fieldTarget));
     }
 
     /**
@@ -128,7 +152,7 @@ export class EnergyTargetResolver {
             'discard',
             'Discard pile',
             availableEnergy,
-            target.count,
+            requireResolvedCount(target.count),
         );
     }
 
@@ -183,6 +207,8 @@ export class EnergyTargetResolver {
         controllers: Controllers,
         context: EffectContext,
     ): EnergyTargetResolutionResult {
+        const count = requireResolvedCount(target.count);
+
         // First, resolve the field target to determine which creature(s)
         const fieldResolution = FieldTargetResolver.resolveTarget(target.fieldTarget, controllers, context);
 
@@ -223,7 +249,7 @@ export class EnergyTargetResolver {
             // If only one option, auto-resolve it (still may require a type choice on that one creature)
             if (energyOptions.length === 1) {
                 const opt = energyOptions[0];
-                return this.resolvePoolWithTypeChoice(opt.playerId, opt.fieldIndex, 'field', opt.displayName, opt.availableEnergy, target.count);
+                return this.resolvePoolWithTypeChoice(opt.playerId, opt.fieldIndex, 'field', opt.displayName, opt.availableEnergy, count);
             }
 
             return { type: 'requires-selection', availableTargets: energyOptions };
@@ -248,7 +274,7 @@ export class EnergyTargetResolver {
 
             // Random selection bypasses type choice by design (the whole point is non-determinism)
             if (target.random) {
-                const selectedEnergy = this.selectEnergyRandomly(availableEnergy, target.count, controllers);
+                const selectedEnergy = this.selectEnergyRandomly(availableEnergy, count, controllers);
                 return {
                     type: 'resolved-multi',
                     targets: [{
@@ -260,17 +286,17 @@ export class EnergyTargetResolver {
                 };
             }
 
-            return this.resolvePoolWithTypeChoice(fieldTarget.playerId, fieldTarget.fieldIndex, 'field', 'creature', availableEnergy, target.count);
+            return this.resolvePoolWithTypeChoice(fieldTarget.playerId, fieldTarget.fieldIndex, 'field', 'creature', availableEnergy, count);
         }
 
         // Handle all-matching targets
         if (fieldResolution.type === 'all-matching') {
             if (target.random) {
-                return this.resolveAllMatchingRandomly(fieldResolution.targets, target, controllers);
+                return this.resolveAllMatchingRandomly(fieldResolution.targets, count, target.criteria, controllers);
             }
             // Non-random all-matching: collect all matching energy from every creature, up to count total
             const results: Array<{ playerId: number; fieldIndex: number; energy: Partial<Record<AttachableEnergyType, number>> }> = [];
-            let remaining = target.count;
+            let remaining = count;
 
             for (const fieldTarget of fieldResolution.targets) {
                 if (remaining <= 0) {
@@ -412,7 +438,8 @@ export class EnergyTargetResolver {
      */
     private static resolveAllMatchingRandomly(
         fieldTargets: Array<{ playerId: number; fieldIndex: number }>,
-        target: { count: number; criteria?: EnergyCriteria },
+        count: number,
+        criteria: EnergyCriteria | undefined,
         controllers: Controllers,
     ): EnergyTargetResolutionResult {
         // Build flat pool of (playerId, fieldIndex, energyType) entries
@@ -426,7 +453,7 @@ export class EnergyTargetResolver {
             }
             const instanceId = getCurrentInstanceId(creature);
             const attachedEnergy = controllers.energy.getAttachedEnergyByInstance(instanceId);
-            const availableEnergy = this.filterEnergyByCriteria(attachedEnergy, target.criteria);
+            const availableEnergy = this.filterEnergyByCriteria(attachedEnergy, criteria);
 
             for (const [ type, qty ] of Object.entries(availableEnergy) as [AttachableEnergyType, number][]) {
                 for (let i = 0; i < (qty || 0); i++) {
@@ -441,7 +468,7 @@ export class EnergyTargetResolver {
 
         // Randomly pick `count` energy from the pool
         const remaining = [ ...pool ];
-        const picks = Math.min(target.count, remaining.length);
+        const picks = Math.min(count, remaining.length);
         const perCreature = new Map<string, { playerId: number; fieldIndex: number; energy: Partial<Record<AttachableEnergyType, number>> }>();
 
         for (let i = 0; i < picks; i++) {
