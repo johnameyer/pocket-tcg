@@ -2,7 +2,7 @@ import { expect } from 'chai';
 import { UseStadiumResponseMessage } from '../../../src/messages/response/use-stadium-response-message.js';
 import { EndTurnResponseMessage } from '../../../src/messages/response/end-turn-response-message.js';
 import { StateBuilder } from '../../helpers/state-builder.js';
-import { runTestGame } from '../../helpers/test-helpers.js';
+import { expectRejected, runTestGame } from '../../helpers/test-helpers.js';
 import { MockCardRepository } from '../../mock-repository.js';
 
 describe('Use Stadium Ability', () => {
@@ -82,7 +82,7 @@ describe('Use Stadium Ability', () => {
         const { state } = runTestGame({
             actions: [
                 new UseStadiumResponseMessage(),
-                new UseStadiumResponseMessage(),
+                expectRejected(new UseStadiumResponseMessage()),
                 new EndTurnResponseMessage(),
             ],
             customRepository: testRepository,

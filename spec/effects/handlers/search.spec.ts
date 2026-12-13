@@ -1,7 +1,7 @@
 import { expect } from 'chai';
 import { PlayCardResponseMessage } from '../../../src/messages/response/play-card-response-message.js';
 import { StateBuilder } from '../../helpers/state-builder.js';
-import { runTestGame } from '../../helpers/test-helpers.js';
+import { expectRejected, runTestGame } from '../../helpers/test-helpers.js';
 import { MockCardRepository } from '../../mock-repository.js';
 import { SearchEffectHandler } from '../../../src/effects/handlers/search-effect-handler.js';
 import { CardPlayedEffectContext } from '../../../src/effects/effect-context.js';
@@ -274,7 +274,7 @@ describe('Search Effect', () => {
 
     it('should not allow playing supporter when deck is empty', () => {
         const { state, getExecutedCount } = runTestGame({
-            actions: [ new PlayCardResponseMessage('search-supporter', 'supporter') ],
+            actions: [ expectRejected(new PlayCardResponseMessage('search-supporter', 'supporter')) ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'basic-creature'),

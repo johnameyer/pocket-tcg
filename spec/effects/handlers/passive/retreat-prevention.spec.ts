@@ -3,7 +3,7 @@ import { PlayCardResponseMessage } from '../../../../src/messages/response/play-
 import { RetreatResponseMessage } from '../../../../src/messages/response/retreat-response-message.js';
 import { EndTurnResponseMessage } from '../../../../src/messages/response/end-turn-response-message.js';
 import { StateBuilder } from '../../../helpers/state-builder.js';
-import { runTestGame } from '../../../helpers/test-helpers.js';
+import { expectRejected, runTestGame } from '../../../helpers/test-helpers.js';
 import { MockCardRepository } from '../../../mock-repository.js';
 import { getCurrentTemplateId } from '../../../../src/utils/field-card-utils.js';
 
@@ -114,7 +114,7 @@ describe('Retreat Prevention Effect', () => {
 
         const { state } = runTestGame({
             actions: [
-                new RetreatResponseMessage(0), // Opponent tries to retreat
+                expectRejected(new RetreatResponseMessage(0)), // Opponent tries to retreat
             ],
             customRepository: testRepository,
             resumeFrom: stateAfterPlayer0,
@@ -128,7 +128,7 @@ describe('Retreat Prevention Effect', () => {
         const { state, getExecutedCount } = runTestGame({
             actions: [
                 new PlayCardResponseMessage('self-prevention-item', 'item'),
-                new RetreatResponseMessage(0), // Try to retreat own active
+                expectRejected(new RetreatResponseMessage(0)), // Try to retreat own active
             ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
@@ -157,7 +157,7 @@ describe('Retreat Prevention Effect', () => {
                 new PlayCardResponseMessage('choice-prevention-item', 'item'),
                 // Target selection would be needed here for single-choice
                 new EndTurnResponseMessage(),
-                new RetreatResponseMessage(0),
+                expectRejected(new RetreatResponseMessage(0)),
             ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
@@ -185,7 +185,7 @@ describe('Retreat Prevention Effect', () => {
             actions: [
                 new PlayCardResponseMessage('all-prevention-item', 'item'),
                 new EndTurnResponseMessage(),
-                new RetreatResponseMessage(0), // Opponent tries to retreat active
+                expectRejected(new RetreatResponseMessage(0)), // Opponent tries to retreat active
             ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
@@ -265,7 +265,7 @@ describe('Retreat Prevention Effect', () => {
                 new PlayCardResponseMessage('prevention-item', 'item'),
                 new PlayCardResponseMessage('prevention-item', 'item'),
                 new EndTurnResponseMessage(),
-                new RetreatResponseMessage(0), // Opponent tries to retreat
+                expectRejected(new RetreatResponseMessage(0)), // Opponent tries to retreat
             ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(

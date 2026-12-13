@@ -2,7 +2,7 @@ import { expect } from 'chai';
 import { PlayCardResponseMessage } from '../../../../src/messages/response/play-card-response-message.js';
 import { EvolveResponseMessage } from '../../../../src/messages/response/evolve-response-message.js';
 import { StateBuilder } from '../../../helpers/state-builder.js';
-import { runTestGame } from '../../../helpers/test-helpers.js';
+import { expectRejected, runTestGame } from '../../../helpers/test-helpers.js';
 import { MockCardRepository } from '../../../mock-repository.js';
 import { getCurrentTemplateId } from '../../../../src/utils/field-card-utils.js';
 
@@ -139,7 +139,7 @@ describe('Evolution Flexibility Effect', () => {
         const { state, getExecutedCount } = runTestGame({
             actions: [
                 new PlayCardResponseMessage('flexibility-item', 'item'),
-                new EvolveResponseMessage('flexible-evolution-water', 0),
+                expectRejected(new EvolveResponseMessage('flexible-evolution-water', 0)),
             ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(

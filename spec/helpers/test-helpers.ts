@@ -6,7 +6,10 @@ import { GameSetup } from '../../src/game-setup.js';
 import { Controllers } from '../../src/controllers/controllers.js';
 import { mockRepository, MockCardRepository } from '../mock-repository.js';
 import { CardRepository } from '../../src/repository/card-repository.js';
+import { ScriptedResponse, ScriptedResponses } from '../../src/testing/scripted-responses.js';
 import { StateBuilder } from './state-builder.js';
+
+export { expectRejected } from '../../src/testing/scripted-responses.js';
 
 type ActionHandler = (handlerData: HandlerData, responses: HandlerResponsesQueue<ResponseMessage>) => void;
 type MessageHandler = (handlerData: HandlerData, responses: HandlerResponsesQueue<ResponseMessage>, message: Message) => void;
@@ -71,7 +74,7 @@ export function createTestPlayersWithDifferentHandlers(
     ];
 }
 
-export function createActionTracker(actions: ResponseMessage[], playerPosition?: number) {
+export function createActionTracker(script: ScriptedResponses, playerPosition?: number) {
     return {
         handler: (handlerData: HandlerData, responses: HandlerResponsesQueue<ResponseMessage>) => {
             /*
@@ -81,9 +84,8 @@ export function createActionTracker(actions: ResponseMessage[], playerPosition?:
             if (playerPosition !== undefined && handlerData.turn !== playerPosition) {
                 return;
             }
-            // Shift the next action off the list
-            if (actions.length > 0) {
-                const action = actions.shift()!;
+            const action = script.next();
+            if (action) {
                 responses.push(action);
             }
         },
@@ -230,7 +232,8 @@ export function initializePassiveEffectsForTestState(
 }
 
 export interface TestGameConfig {
-    actions: ResponseMessage[];
+    /** Responses to submit in order; wrap with expectRejected(...) those the game should reject */
+    actions: ScriptedResponse[];
     stateCustomizer?: (state: ControllerState<Controllers>) => void;
     resumeFrom?: ControllerState<Controllers>;
     customRepository?: MockCardRepository;
@@ -276,20 +279,19 @@ export interface TestGameConfig {
  *    state = runTestGame({actions: [P1_actions], resumeFrom: state}).state;
  *    ```
  * 
- * DEBUG TIP: If actions seem to be converted to EndTurnResponseMessage unexpectedly,
- * check getExecutedCount() to verify actions were validated. Failed validations
- * cause the action to be skipped and turn to end.
+ * STRICTNESS: every scripted action must be accepted by the game and the whole script must be consumed,
+ * otherwise this throws naming the offending action. Wrap actions that are meant to be rejected with
+ * `expectRejected(action)`; those must then fail validation.
  */
 export function runTestGame(config: TestGameConfig) {
-    let validatedCount = 0;
-    const actions = config.actions; // Pass by reference - will be mutated by shift()
-    const tracker = createActionTracker(actions, config.playerPosition);
+    const script = new ScriptedResponses(config.actions);
+    const tracker = createActionTracker(script, config.playerPosition);
     const messages: string[] = [];
     const players = createTestPlayers(tracker.handler, (_, __, message) => {
         messages.push(message.components.map(String).join(' '));
     });
     const params = new GameSetup().getDefaultParams();
-    
+
     let preConfiguredState: ControllerState<Controllers>;
     if (config.resumeFrom) {
         preConfiguredState = config.resumeFrom;
@@ -299,15 +301,15 @@ export function runTestGame(config: TestGameConfig) {
     } else {
         preConfiguredState = StateBuilder.createActionPhaseState(config.stateCustomizer)!;
     }
-    
+
     const repository = config.customRepository || mockRepository;
-    
+
     // Initialize passive effects for any abilities and tools in the pre-configured state
     initializePassiveEffectsForTestState(preConfiguredState, repository);
-    
+
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Framework driver requires state to be untyped for private API
     const driver = gameFactory(repository).getGameDriver(players, params, [ 'TestPlayer', 'OpponentPlayer' ], preConfiguredState as any);
-    
+
     driver.resume();
     const maxSteps = 5; // prevent infinite loops
     for (let step = 0; step < maxSteps && !driver.getState().completed; step++) {
@@ -320,20 +322,17 @@ export function runTestGame(config: TestGameConfig) {
                 } else {
                     payload = message;
                 }
-                const wasValidated = driver.handleEvent(position, payload, data);
-                if (wasValidated) {
-                    validatedCount++;
-                }
+                script.submit(driver, position, payload, data);
             }
         }
-        
+
         // If we're in a waiting state with actions available, handle actions before resume
         const currentState = driver.getState();
-        if (!currentState.completed && currentState.waiting && actions.length > 0) {
+        if (!currentState.completed && currentState.waiting && script.remaining > 0) {
             const waitingPositions = currentState.waiting.waiting;
             if (waitingPositions) {
                 const positions = Array.isArray(waitingPositions) ? waitingPositions : [ waitingPositions ];
-                
+
                 /*
                  * If waiting for a player action and this is an action for that player
                  * submit the action manually so the game will then be able to resume.
@@ -343,54 +342,35 @@ export function runTestGame(config: TestGameConfig) {
                     // Get the waiting player
                     const waitingPlayer = positions[0];
                     const targetPlayer = config.playerPosition ?? 0;
-                    
+
                     // Only handle actions for the target player
                     if (waitingPlayer !== targetPlayer) {
                         // TODO nicer contextual error message
                         throw new Error('Action for wrong player');
                     }
-                    
-                    // Get the next action directly from the array
-                    const nextAction = actions.shift();
+
+                    const nextAction = script.next();
                     if (nextAction) {
-                        const wasValidated = driver.handleEvent(waitingPlayer, nextAction, undefined);
-                        if (wasValidated) {
-                            validatedCount++;
-                        }
+                        script.submit(driver, waitingPlayer, nextAction);
                     }
                 }
             }
         }
-        
+
         driver.resume();
     }
-    
-    // Final check: if we still have actions after the loop completes, that's an error
+
     const finalState = driver.getState();
-    if ((finalState.completed || finalState.waiting) && actions.length > 0) {
-        const waitingPositions = finalState.waiting.waiting;
-        if (waitingPositions) {
-            const positions = Array.isArray(waitingPositions) ? waitingPositions : [ waitingPositions ];
-            if (positions.length > 0) {
-                // If there are actions left but we're still waiting, throw an error
-                throw new Error(
-                    `Test has ${actions.length} actions remaining but game is waiting for player(s) ${positions.join(', ')}. `
-                    + 'Actions may be for the wrong player or turn order.',
-                );
-            }
-        }
-    }
+    const waitingPositions = finalState.waiting.waiting;
+    const waitingFor = (Array.isArray(waitingPositions) ? waitingPositions : [ waitingPositions ]).join(', ');
+    script.assertConsumed(finalState.completed ? 'the game has already ended' : `game is waiting for player(s) ${waitingFor}. Actions may be for the wrong player or turn order.`);
 
     const state = driver.getState() as ControllerState<Controllers>;
-    
+
     return {
         driver,
-        /**
-         * Number of actions that were successfully validated and executed.
-         * Use to debug if actions aren't being validated - if getExecutedCount() < actions.length,
-         * some actions failed validation and were skipped (usually converting to EndTurnResponseMessage).
-         */
-        getExecutedCount: () => validatedCount,
+        /** Number of scripted actions that the game accepted */
+        getExecutedCount: () => script.accepted,
         state,
         /** Text of every message sent to the players, once per recipient */
         messages,

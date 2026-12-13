@@ -4,7 +4,7 @@ import { PlayCardResponseMessage } from '../src/messages/response/play-card-resp
 import { EnergyDictionary } from '../src/controllers/energy-controller.js';
 import { getCurrentTemplateId } from '../src/utils/field-card-utils.js';
 import { StateBuilder } from './helpers/state-builder.js';
-import { runTestGame } from './helpers/test-helpers.js';
+import { expectRejected, runTestGame } from './helpers/test-helpers.js';
 import { MockCardRepository } from './mock-repository.js';
 
 // Helper to get total energy from an energy dictionary
@@ -28,7 +28,7 @@ describe('Creature Retreat System', () => {
 
     it('should prevent retreat with insufficient energy', () => {
         const { state } = runTestGame({
-            actions: [ new RetreatResponseMessage(0) ],
+            actions: [ expectRejected(new RetreatResponseMessage(0)) ],
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'basic-creature', [ 'high-hp-creature' ]),
                 StateBuilder.withEnergy('basic-creature-0', {}),
@@ -131,7 +131,7 @@ describe('Creature Retreat System', () => {
     describe('Retreat Validation Edge Cases', () => {
         it('should prevent retreat with negative bench index', () => {
             const { state } = runTestGame({
-                actions: [ new RetreatResponseMessage(-1) ],
+                actions: [ expectRejected(new RetreatResponseMessage(-1)) ],
                 stateCustomizer: StateBuilder.combine(
                     StateBuilder.withCreatures(0, 'basic-creature', [ 'high-hp-creature' ]),
                     StateBuilder.withEnergy('basic-creature-0', { fire: 1 }),
@@ -143,7 +143,7 @@ describe('Creature Retreat System', () => {
 
         it('should prevent retreat with out-of-range bench index', () => {
             const { state } = runTestGame({
-                actions: [ new RetreatResponseMessage(5) ],
+                actions: [ expectRejected(new RetreatResponseMessage(5)) ],
                 stateCustomizer: StateBuilder.combine(
                     StateBuilder.withCreatures(0, 'basic-creature', [ 'high-hp-creature' ]),
                     StateBuilder.withEnergy('basic-creature-0', { fire: 1 }),
@@ -155,7 +155,7 @@ describe('Creature Retreat System', () => {
 
         it('should prevent retreat when no bench creatures available', () => {
             const { state } = runTestGame({
-                actions: [ new RetreatResponseMessage(0) ],
+                actions: [ expectRejected(new RetreatResponseMessage(0)) ],
                 stateCustomizer: StateBuilder.combine(
                     StateBuilder.withCreatures(0, 'basic-creature', []),
                     StateBuilder.withEnergy('basic-creature-0', { fire: 1 }),
@@ -169,7 +169,7 @@ describe('Creature Retreat System', () => {
             const { state } = runTestGame({
                 actions: [
                     new RetreatResponseMessage(0), // Should succeed: Charmander -> Snorlax  
-                    new RetreatResponseMessage(1), // Should fail: blocked by once-per-turn rule
+                    expectRejected(new RetreatResponseMessage(1)), // Should fail: blocked by once-per-turn rule
                 ],
                 stateCustomizer: StateBuilder.combine(
                     StateBuilder.withCreatures(0, 'basic-creature', [ 'high-hp-creature', 'basic-creature' ]),
@@ -186,7 +186,7 @@ describe('Creature Retreat System', () => {
             const { state } = runTestGame({
                 actions: [
                     new RetreatResponseMessage(0), // Charmander -> Snorlax (succeeds)
-                    new RetreatResponseMessage(1), // Try Snorlax -> Froakie (blocked)
+                    expectRejected(new RetreatResponseMessage(1)), // Try Snorlax -> Froakie (blocked)
                 ],
                 stateCustomizer: StateBuilder.combine(
                     StateBuilder.withCreatures(0, 'basic-creature', [ 'high-hp-creature', 'basic-creature' ]),

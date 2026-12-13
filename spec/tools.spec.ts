@@ -4,7 +4,7 @@ import { AttackResponseMessage } from '../src/messages/response/attack-response-
 import { CardRepository } from '../src/repository/card-repository.js';
 import { CreatureData, ToolData, SupporterData, ItemData } from '../src/repository/card-types.js';
 import { StateBuilder } from './helpers/state-builder.js';
-import { runTestGame } from './helpers/test-helpers.js';
+import { expectRejected, runTestGame } from './helpers/test-helpers.js';
 import { mockRepository } from './mock-repository.js';
 
 describe('Creature Tools', () => {
@@ -69,7 +69,7 @@ describe('Creature Tools', () => {
     describe('Tool attachment validation', () => {
         it('should prevent attaching tool when creature already has one', () => {
             const { state } = runTestGame({
-                actions: [ new PlayCardResponseMessage('power-enhancer', 'tool', 0, 0) ],
+                actions: [ expectRejected(new PlayCardResponseMessage('power-enhancer', 'tool', 0, 0)) ],
                 stateCustomizer: StateBuilder.combine(
                     StateBuilder.withCreatures(0, 'flame-sprite'),
                     StateBuilder.withHand(0, [{ templateId: 'power-enhancer', type: 'tool' as const }]),
@@ -162,7 +162,7 @@ describe('Creature Tools', () => {
         it('should prevent attaching tool when creature already has one', () => {
             const { state } = runTestGame({
                 actions: [
-                    new PlayCardResponseMessage('power-enhancer', 'tool', 0, 0),
+                    expectRejected(new PlayCardResponseMessage('power-enhancer', 'tool', 0, 0)),
                 ],
                 stateCustomizer: StateBuilder.combine(
                     StateBuilder.withCreatures(0, 'basic-creature'),

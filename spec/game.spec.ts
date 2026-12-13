@@ -13,7 +13,7 @@ import { CreatureData, SupporterData } from '../src/repository/card-types.js';
 import { SelectActiveCardResponseMessage } from '../src/messages/response/select-active-card-response-message.js';
 import { EndTurnResponseMessage } from '../src/messages/response/index.js';
 import { StateBuilder } from './helpers/state-builder.js';
-import { runTestGame } from './helpers/test-helpers.js';
+import { expectRejected, runTestGame } from './helpers/test-helpers.js';
 import { mockRepository, MockCardRepository } from './mock-repository.js';
 import { HandlerDataBuilder } from './helpers/handler-data-builder.js';
 
@@ -73,7 +73,7 @@ describe('Creature Pocket TCG Game', () => {
     describe('Attack Index Validation', () => {
         it('should prevent attack with negative index', () => {
             const { state } = runTestGame({
-                actions: [ new AttackResponseMessage(-1) ],
+                actions: [ expectRejected(new AttackResponseMessage(-1)) ],
                 stateCustomizer: StateBuilder.combine(
                     StateBuilder.withCreatures(0, 'basic-creature'),
                     StateBuilder.withCreatures(1, 'high-hp-creature'),
@@ -87,7 +87,7 @@ describe('Creature Pocket TCG Game', () => {
 
         it('should prevent attack with out-of-range index', () => {
             const { state } = runTestGame({
-                actions: [ new AttackResponseMessage(5) ],
+                actions: [ expectRejected(new AttackResponseMessage(5)) ],
                 stateCustomizer: StateBuilder.combine(
                     StateBuilder.withCreatures(0, 'basic-creature'),
                     StateBuilder.withCreatures(1, 'high-hp-creature'),
@@ -103,7 +103,7 @@ describe('Creature Pocket TCG Game', () => {
     describe('Card Play Validation', () => {
         it('should prevent playing card not in hand', () => {
             const { state } = runTestGame({
-                actions: [ new PlayCardResponseMessage('basic-supporter', 'supporter') ],
+                actions: [ expectRejected(new PlayCardResponseMessage('basic-supporter', 'supporter')) ],
                 stateCustomizer: StateBuilder.combine(
                     StateBuilder.withCreatures(0, 'basic-creature'),
                     StateBuilder.withHand(0, []),
@@ -115,7 +115,7 @@ describe('Creature Pocket TCG Game', () => {
 
         it('should prevent playing Creature when bench is full', () => {
             const { state } = runTestGame({
-                actions: [ new PlayCardResponseMessage('basic-creature', 'creature') ],
+                actions: [ expectRejected(new PlayCardResponseMessage('basic-creature', 'creature')) ],
                 stateCustomizer: StateBuilder.combine(
                     StateBuilder.withCreatures(0, 'basic-creature', [ 'basic-creature', 'high-hp-creature', 'evolution-creature' ]),
                     StateBuilder.withHand(0, [{ templateId: 'basic-creature', type: 'creature' as const }]),
@@ -127,7 +127,7 @@ describe('Creature Pocket TCG Game', () => {
 
         it('should prevent playing evolved Creature directly', () => {
             const { state } = runTestGame({
-                actions: [ new PlayCardResponseMessage('evolution-creature', 'creature') ],
+                actions: [ expectRejected(new PlayCardResponseMessage('evolution-creature', 'creature')) ],
                 stateCustomizer: StateBuilder.combine(
                     StateBuilder.withCreatures(0, 'basic-creature'),
                     StateBuilder.withHand(0, [{ templateId: 'evolution-creature', type: 'creature' as const }]),
@@ -164,7 +164,7 @@ describe('Creature Pocket TCG Game', () => {
 
         it('does not apply a triggered ability when asked to use it', () => {
             const { state } = runTestGame({
-                actions: [ new UseAbilityResponseMessage(0) ],
+                actions: [ expectRejected(new UseAbilityResponseMessage(0)) ],
                 customRepository: repository,
                 stateCustomizer: StateBuilder.withCreatures(0, 'on-play-ability'),
             });
@@ -180,7 +180,7 @@ describe('Creature Pocket TCG Game', () => {
 
         it('applies a once per turn ability only once', () => {
             const { state } = runTestGame({
-                actions: [ new UseAbilityResponseMessage(0), new UseAbilityResponseMessage(0) ],
+                actions: [ new UseAbilityResponseMessage(0), expectRejected(new UseAbilityResponseMessage(0)) ],
                 customRepository: repository,
                 stateCustomizer: StateBuilder.withCreatures(0, 'once-ability'),
             });

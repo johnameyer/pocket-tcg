@@ -6,6 +6,7 @@ import { GameCard } from '../src/controllers/card-types.js';
 import { EndTurnResponseMessage } from '../src/messages/response/end-turn-response-message.js';
 import { StateBuilder } from './helpers/state-builder.js';
 import { runTestGame } from './helpers/test-helpers.js';
+import { MockCardRepository } from './mock-repository.js';
 
 describe('Knockout System', () => {
     describe('Point Awarding', () => {
@@ -63,8 +64,7 @@ describe('Knockout System', () => {
         it('should award 3 points when a mega ex card is knocked out', () => {
             const { state } = runTestGame({
                 actions: [
-                    new AttackResponseMessage(0),
-                    new SelectActiveCardResponseMessage(0),
+                    new AttackResponseMessage(0), // Knockout ends the game, so no replacement is selected
                 ],
                 stateCustomizer: StateBuilder.combine(
                     StateBuilder.withCreatures(0, 'basic-creature'),
@@ -182,19 +182,40 @@ describe('Knockout System', () => {
     it('should detach tools when benched creature with tool is knocked out', () => {
         const { state } = runTestGame({
             actions: [ new AttackResponseMessage(0) ],
+            customRepository: new MockCardRepository({
+                creatures: {
+                    'bench-sniper': {
+                        templateId: 'bench-sniper',
+                        name: 'Bench Sniper',
+                        maxHp: 60,
+                        type: 'fire',
+                        weakness: 'water',
+                        retreatCost: 1,
+                        attacks: [{
+                            name: 'Snipe',
+                            damage: 0,
+                            energyRequirements: [{ type: 'fire', amount: 1 }],
+                            effects: [{
+                                type: 'hp',
+                                amount: { type: 'constant', value: 20 },
+                                target: { type: 'all-matching', criteria: { player: 'opponent', location: 'field', position: 'bench' }},
+                                operation: 'damage',
+                            }],
+                        }],
+                    },
+                },
+            }),
             stateCustomizer: StateBuilder.combine(
-                StateBuilder.withCreatures(0, 'basic-creature', [ 'basic-creature' ]),
-                StateBuilder.withCreatures(1, 'basic-creature'),
-                StateBuilder.withDamage('basic-creature-0-0', 40), // Bench creature near KO
-                StateBuilder.withEnergy('basic-creature-1', { fire: 1 }),
-                StateBuilder.withTool('basic-creature-0-0', 'basic-tool'),
+                StateBuilder.withCreatures(0, 'bench-sniper'),
+                StateBuilder.withCreatures(1, 'basic-creature', [ 'basic-creature' ]),
+                StateBuilder.withDamage('basic-creature-1-0', 40), // Bench creature near KO
+                StateBuilder.withEnergy('bench-sniper-0', { fire: 1 }),
+                StateBuilder.withTool('basic-creature-1-0', 'basic-tool'),
             ),
         });
-        
-        // If bench creature was knocked out, tool should be detached
-        if (state.field.creatures[0].length === 1) {
-            expect(state.tools.attachedTools['basic-creature-0-0']).to.be.undefined;
-        }
+
+        expect(state.field.creatures[1]).to.have.length(1, 'Benched creature should be knocked out');
+        expect(state.tools.attachedTools['basic-creature-1-0']).to.be.undefined;
     });
 
     // basic-creature has 60 HP; hp-boost-stadium raises it to 80

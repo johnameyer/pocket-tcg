@@ -1,5 +1,5 @@
 import { expect } from 'chai';
-import { runTestGame } from '../helpers/test-helpers.js';
+import { expectRejected, runTestGame } from '../helpers/test-helpers.js';
 import { StateBuilder } from '../helpers/state-builder.js';
 import { PlayCardResponseMessage } from '../../src/messages/response/play-card-response-message.js';
 import { SelectTargetResponseMessage } from '../../src/messages/response/select-target-response-message.js';
@@ -229,7 +229,7 @@ describe('Pending Target Selection', () => {
                 ],
                 customRepository: testRepository,
                 stateCustomizer: StateBuilder.combine(
-                    StateBuilder.withCreatures(0, 'basic-creature'),
+                    StateBuilder.withCreatures(0, 'basic-creature', [ 'basic-creature' ]),
                     StateBuilder.withCreatures(1, 'basic-creature'),
                     StateBuilder.withHand(0, [{ templateId: 'multi-select', type: 'supporter' }]),
                     StateBuilder.withDamage('basic-creature-0', 20),
@@ -265,18 +265,17 @@ describe('Pending Target Selection', () => {
             const { state } = runTestGame({
                 actions: [
                     new PlayCardResponseMessage('invalid-target', 'supporter'),
-                    new SelectTargetResponseMessage([{ playerId: 0, fieldIndex: 5 }]), // Invalid index
+                    expectRejected(new SelectTargetResponseMessage([{ playerId: 0, fieldIndex: 5 }])), // Invalid index
                 ],
                 customRepository: testRepository,
                 stateCustomizer: StateBuilder.combine(
-                    StateBuilder.withCreatures(0, 'basic-creature'),
+                    StateBuilder.withCreatures(0, 'basic-creature', [ 'basic-creature' ]),
                     StateBuilder.withHand(0, [{ templateId: 'invalid-target', type: 'supporter' }]),
                     StateBuilder.withDamage('basic-creature-0', 30),
                 ),
             });
 
-            // Should handle gracefully - either no effect or default to valid target
-            expect(state.field.creatures[0][0].damageTaken).to.be.at.most(30, 'Should not cause error');
+            expect(state.field.creatures[0][0].damageTaken).to.equal(30, 'Rejected selection should not heal');
         });
 
         it('should handle selection with no valid targets', () => {
@@ -300,7 +299,7 @@ describe('Pending Target Selection', () => {
             });
 
             const { state } = runTestGame({
-                actions: [ new PlayCardResponseMessage('no-targets', 'supporter') ],
+                actions: [ expectRejected(new PlayCardResponseMessage('no-targets', 'supporter')) ],
                 customRepository: testRepository,
                 stateCustomizer: StateBuilder.combine(
                     StateBuilder.withCreatures(0, 'basic-creature'),
@@ -489,7 +488,7 @@ describe('Turn actions while a selection is pending', () => {
     for (const [ name, action ] of actions) {
         it(`does not ${name} before the choice is made`, () => {
             const { state } = runTestGame({
-                actions: [ new PlayCardResponseMessage('draw-choice', 'item'), action() ],
+                actions: [ new PlayCardResponseMessage('draw-choice', 'item'), expectRejected(action()) ],
                 customRepository: repository,
                 stateCustomizer: setup,
             });
@@ -504,7 +503,7 @@ describe('Turn actions while a selection is pending', () => {
 
     it('still resolves the choice after an early action is ignored', () => {
         const { state } = runTestGame({
-            actions: [ new PlayCardResponseMessage('draw-choice', 'item'), new AttackResponseMessage(0), new SelectChoiceResponseMessage([ 'Draw' ]) ],
+            actions: [ new PlayCardResponseMessage('draw-choice', 'item'), expectRejected(new AttackResponseMessage(0)), new SelectChoiceResponseMessage([ 'Draw' ]) ],
             customRepository: repository,
             stateCustomizer: setup,
         });

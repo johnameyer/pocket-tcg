@@ -2,7 +2,7 @@ import { expect } from 'chai';
 import { PlayCardResponseMessage } from '../../../src/messages/response/play-card-response-message.js';
 import { EvolveResponseMessage } from '../../../src/messages/response/evolve-response-message.js';
 import { StateBuilder } from '../../helpers/state-builder.js';
-import { runTestGame } from '../../helpers/test-helpers.js';
+import { expectRejected, runTestGame } from '../../helpers/test-helpers.js';
 import { MockCardRepository } from '../../mock-repository.js';
 import { PeekAndPullEffectHandler } from '../../../src/effects/handlers/peek-and-pull-effect-handler.js';
 import { CardPlayedEffectContext } from '../../../src/effects/effect-context.js';
@@ -270,7 +270,7 @@ describe('Peek Top Effect', () => {
 
     it('should not play when deck is empty', () => {
         const { state, getExecutedCount } = runTestGame({
-            actions: [ new PlayCardResponseMessage('item-peek-supporter', 'supporter') ],
+            actions: [ expectRejected(new PlayCardResponseMessage('item-peek-supporter', 'supporter')) ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'basic-creature'),

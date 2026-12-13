@@ -2,7 +2,7 @@ import { expect } from 'chai';
 import { PlayCardResponseMessage } from '../src/messages/response/play-card-response-message.js';
 import { GameCard } from '../src/controllers/card-types.js';
 import { StateBuilder } from './helpers/state-builder.js';
-import { runTestGame } from './helpers/test-helpers.js';
+import { expectRejected, runTestGame } from './helpers/test-helpers.js';
 
 describe('Supporters', () => {
     const basicSupporter = { templateId: 'basic-supporter', type: 'supporter' as const };
@@ -11,7 +11,7 @@ describe('Supporters', () => {
         const { state, getExecutedCount } = runTestGame({
             actions: [
                 new PlayCardResponseMessage('basic-supporter', 'supporter'),
-                new PlayCardResponseMessage('basic-supporter', 'supporter'),
+                expectRejected(new PlayCardResponseMessage('basic-supporter', 'supporter')),
             ],
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withHand(0, [ basicSupporter, basicSupporter ]),

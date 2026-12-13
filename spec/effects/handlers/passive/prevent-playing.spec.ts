@@ -2,7 +2,7 @@ import { expect } from 'chai';
 import { PlayCardResponseMessage } from '../../../../src/messages/response/play-card-response-message.js';
 import { EndTurnResponseMessage } from '../../../../src/messages/response/end-turn-response-message.js';
 import { StateBuilder } from '../../../helpers/state-builder.js';
-import { runTestGame } from '../../../helpers/test-helpers.js';
+import { expectRejected, runTestGame } from '../../../helpers/test-helpers.js';
 import { MockCardRepository } from '../../../mock-repository.js';
 
 describe('Prevent Playing Effect', () => {
@@ -154,7 +154,7 @@ describe('Prevent Playing Effect', () => {
             actions: [
                 new PlayCardResponseMessage('prevent-item', 'item'),
                 new EndTurnResponseMessage(),
-                new PlayCardResponseMessage('normal-item', 'item'), // Opponent tries to play item
+                expectRejected(new PlayCardResponseMessage('normal-item', 'item')), // Opponent tries to play item
             ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
@@ -170,26 +170,28 @@ describe('Prevent Playing Effect', () => {
     });
 
     it('should prevent opponent from playing multiple card types', () => {
-        const { state, getExecutedCount } = runTestGame({
-            actions: [
-                new PlayCardResponseMessage('prevent-items-supporters', 'item'),
-                new EndTurnResponseMessage(),
-                new PlayCardResponseMessage('normal-item', 'item'), // Opponent tries to play item (blocked)
-                new PlayCardResponseMessage('supporter', 'supporter'), // Opponent tries to play supporter (blocked)
-            ],
-            customRepository: testRepository,
-            stateCustomizer: StateBuilder.combine(
-                StateBuilder.withCreatures(0, 'basic-creature'),
-                StateBuilder.withCreatures(1, 'high-hp-creature'),
-                StateBuilder.withHand(0, [ preventItemsSupporters ]),
-                StateBuilder.withHand(1, [ normalItem, supporter ]),
-                StateBuilder.withDeck(1, [{ templateId: 'basic-creature', type: 'creature' }, { templateId: 'basic-creature', type: 'creature' }]),
-            ),
-        });
+        // A rejected play forfeits the turn, so each card type is attempted in its own game
+        for (const attempt of [ new PlayCardResponseMessage('normal-item', 'item'), new PlayCardResponseMessage('supporter', 'supporter') ]) {
+            const { state } = runTestGame({
+                actions: [
+                    new PlayCardResponseMessage('prevent-items-supporters', 'item'),
+                    new EndTurnResponseMessage(),
+                    expectRejected(attempt), // Opponent tries to play the card (blocked)
+                ],
+                customRepository: testRepository,
+                stateCustomizer: StateBuilder.combine(
+                    StateBuilder.withCreatures(0, 'basic-creature'),
+                    StateBuilder.withCreatures(1, 'high-hp-creature'),
+                    StateBuilder.withHand(0, [ preventItemsSupporters ]),
+                    StateBuilder.withHand(1, [ normalItem, supporter ]),
+                    StateBuilder.withDeck(1, [{ templateId: 'basic-creature', type: 'creature' }, { templateId: 'basic-creature', type: 'creature' }]),
+                ),
+            });
 
-        // Verify cards are still in opponent's hand
-        expect(state.hand[1].some((card: { templateId: string }) => card.templateId === 'normal-item')).to.be.true;
-        expect(state.hand[1].some((card: { templateId: string }) => card.templateId === 'supporter')).to.be.true;
+            // Verify cards are still in opponent's hand
+            expect(state.hand[1].some((card: { templateId: string }) => card.templateId === 'normal-item')).to.be.true;
+            expect(state.hand[1].some((card: { templateId: string }) => card.templateId === 'supporter')).to.be.true;
+        }
     });
 
     it('should prevent opponent from playing creatures', () => {
@@ -197,7 +199,7 @@ describe('Prevent Playing Effect', () => {
             actions: [
                 new PlayCardResponseMessage('prevent-creatures', 'item'),
                 new EndTurnResponseMessage(),
-                new PlayCardResponseMessage('basic-creature', 'creature'), // Opponent tries to play creature
+                expectRejected(new PlayCardResponseMessage('basic-creature', 'creature')), // Opponent tries to play creature
             ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
@@ -217,7 +219,7 @@ describe('Prevent Playing Effect', () => {
             actions: [
                 new PlayCardResponseMessage('prevent-tools', 'item'),
                 new EndTurnResponseMessage(),
-                new PlayCardResponseMessage('tool', 'tool', undefined, 0), // Opponent tries to play tool
+                expectRejected(new PlayCardResponseMessage('tool', 'tool', undefined, 0)), // Opponent tries to play tool
             ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
@@ -233,35 +235,41 @@ describe('Prevent Playing Effect', () => {
     });
 
     it('should prevent all card types when specified', () => {
-        const { state, getExecutedCount } = runTestGame({
-            actions: [
-                new PlayCardResponseMessage('prevent-all', 'item'),
-                new EndTurnResponseMessage(),
-                new PlayCardResponseMessage('basic-creature', 'creature'), // Opponent tries to play creature
-                new PlayCardResponseMessage('normal-item', 'item'), // Opponent tries to play item
-                new PlayCardResponseMessage('supporter', 'supporter'), // Opponent tries to play supporter
-            ],
-            customRepository: testRepository,
-            stateCustomizer: StateBuilder.combine(
-                StateBuilder.withCreatures(0, 'basic-creature'),
-                StateBuilder.withCreatures(1, 'high-hp-creature'),
-                StateBuilder.withHand(0, [ preventAll ]),
-                StateBuilder.withHand(1, [ basicCreature, normalItem, supporter ]),
-                StateBuilder.withDeck(1, [{ templateId: 'basic-creature', type: 'creature' }, { templateId: 'basic-creature', type: 'creature' }]),
-            ),
-        });
+        // A rejected play forfeits the turn, so each card type is attempted in its own game
+        const attempts = [
+            new PlayCardResponseMessage('basic-creature', 'creature'),
+            new PlayCardResponseMessage('normal-item', 'item'),
+            new PlayCardResponseMessage('supporter', 'supporter'),
+        ];
+        for (const attempt of attempts) {
+            const { state } = runTestGame({
+                actions: [
+                    new PlayCardResponseMessage('prevent-all', 'item'),
+                    new EndTurnResponseMessage(),
+                    expectRejected(attempt), // Opponent tries to play the card (blocked)
+                ],
+                customRepository: testRepository,
+                stateCustomizer: StateBuilder.combine(
+                    StateBuilder.withCreatures(0, 'basic-creature'),
+                    StateBuilder.withCreatures(1, 'high-hp-creature'),
+                    StateBuilder.withHand(0, [ preventAll ]),
+                    StateBuilder.withHand(1, [ basicCreature, normalItem, supporter ]),
+                    StateBuilder.withDeck(1, [{ templateId: 'basic-creature', type: 'creature' }, { templateId: 'basic-creature', type: 'creature' }]),
+                ),
+            });
 
-        // Verify all cards are still in opponent's hand
-        expect(state.hand[1].some((card: { templateId: string }) => card.templateId === 'basic-creature')).to.be.true;
-        expect(state.hand[1].some((card: { templateId: string }) => card.templateId === 'normal-item')).to.be.true;
-        expect(state.hand[1].some((card: { templateId: string }) => card.templateId === 'supporter')).to.be.true;
+            // Verify all cards are still in opponent's hand
+            expect(state.hand[1].some((card: { templateId: string }) => card.templateId === 'basic-creature')).to.be.true;
+            expect(state.hand[1].some((card: { templateId: string }) => card.templateId === 'normal-item')).to.be.true;
+            expect(state.hand[1].some((card: { templateId: string }) => card.templateId === 'supporter')).to.be.true;
+        }
     });
 
     it('should target self when specified', () => {
         const { state, getExecutedCount } = runTestGame({
             actions: [
                 new PlayCardResponseMessage('self-prevent-item', 'item'),
-                new PlayCardResponseMessage('supporter', 'supporter'), // Try to play supporter (blocked)
+                expectRejected(new PlayCardResponseMessage('supporter', 'supporter')), // Try to play supporter (blocked)
             ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
@@ -325,7 +333,7 @@ describe('Prevent Playing Effect', () => {
                 new PlayCardResponseMessage('prevent-item', 'item'),
                 new PlayCardResponseMessage('prevent-item', 'item'),
                 new EndTurnResponseMessage(),
-                new PlayCardResponseMessage('normal-item', 'item'), // Opponent tries to play item (blocked by multiple effects)
+                expectRejected(new PlayCardResponseMessage('normal-item', 'item')), // Opponent tries to play item (blocked by multiple effects)
             ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(

@@ -136,7 +136,7 @@ describe('Target Matching', () => {
                 ],
                 customRepository: testRepository,
                 stateCustomizer: StateBuilder.combine(
-                    StateBuilder.withCreatures(0, 'basic-creature'),
+                    StateBuilder.withCreatures(0, 'basic-creature', [ 'basic-creature' ]),
                     StateBuilder.withCreatures(1, 'basic-creature'),
                     StateBuilder.withHand(0, [{ templateId: 'opponent-choice', type: 'supporter' }]),
                     StateBuilder.withDamage('basic-creature-0', 20),

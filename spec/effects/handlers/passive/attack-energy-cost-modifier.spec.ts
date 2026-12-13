@@ -3,7 +3,7 @@ import { PlayCardResponseMessage } from '../../../../src/messages/response/play-
 import { AttackResponseMessage } from '../../../../src/messages/response/attack-response-message.js';
 import { EndTurnResponseMessage } from '../../../../src/messages/response/end-turn-response-message.js';
 import { StateBuilder } from '../../../helpers/state-builder.js';
-import { runTestGame } from '../../../helpers/test-helpers.js';
+import { expectRejected, runTestGame } from '../../../helpers/test-helpers.js';
 import { MockCardRepository } from '../../../mock-repository.js';
 
 describe('Attack Energy Cost Modifier Effect', () => {
@@ -132,7 +132,7 @@ describe('Attack Energy Cost Modifier Effect', () => {
             actions: [
                 new PlayCardResponseMessage('increase-item', 'item'),
                 new EndTurnResponseMessage(),
-                new AttackResponseMessage(0), // Opponent attack with increased cost (needs 3 energy instead of 2)
+                expectRejected(new AttackResponseMessage(0)), // Opponent attack with increased cost (needs 3 energy instead of 2)
             ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
@@ -277,7 +277,7 @@ describe('Attack Energy Cost Modifier Effect', () => {
                 new PlayCardResponseMessage('reduce-item-eot', 'item'),
                 new EndTurnResponseMessage(),
                 new EndTurnResponseMessage(), // At Turn 1, effect expired
-                new AttackResponseMessage(0), // Attack with expired effect (needs 2 energy, has 1)
+                expectRejected(new AttackResponseMessage(0)), // Attack with expired effect (needs 2 energy, has 1)
             ],
             customRepository: testRepoWithSimpleDuration,
             stateCustomizer: StateBuilder.combine(
