@@ -2,7 +2,7 @@ import { expect } from 'chai';
 import { PlayCardResponseMessage } from '../../../../src/messages/response/play-card-response-message.js';
 import { AttackResponseMessage } from '../../../../src/messages/response/attack-response-message.js';
 import { StateBuilder } from '../../../helpers/state-builder.js';
-import { runTestGame } from '../../../helpers/test-helpers.js';
+import { expectRejected, runTestGame } from '../../../helpers/test-helpers.js';
 import { MockCardRepository } from '../../../mock-repository.js';
 
 describe('HP Bonus Effect', () => {
@@ -147,7 +147,7 @@ describe('HP Bonus Effect', () => {
 
     it('should prevent tool attachment when creature already has one', () => {
         const { state, getExecutedCount } = runTestGame({
-            actions: [ new PlayCardResponseMessage('hp-tool', 'tool', 0, 0) ],
+            actions: [ expectRejected(new PlayCardResponseMessage('hp-tool', 'tool', 0, 0)) ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'basic-creature'),

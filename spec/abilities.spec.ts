@@ -3,7 +3,7 @@ import { AttackResponseMessage } from '../src/messages/response/attack-response-
 import { PassiveEffect } from '../src/controllers/effect-controller.js';
 import { CardRepository } from '../src/repository/card-repository.js';
 import { CreatureData, CreatureAbility } from '../src/repository/card-types.js';
-import { EvolveResponseMessage, PlayCardResponseMessage, RetreatResponseMessage, SetupCompleteResponseMessage } from '../src/messages/response/index.js';
+import { EvolveResponseMessage, PlayCardResponseMessage, RetreatResponseMessage, SelectActiveCardResponseMessage, SetupCompleteResponseMessage } from '../src/messages/response/index.js';
 import { gameFactory } from '../src/game-factory.js';
 import { ModifierEffect } from '../src/repository/effect-types.js';
 import { StateBuilder } from './helpers/state-builder.js';
@@ -148,30 +148,20 @@ describe('Creature Abilities', () => {
     describe('Ability passive effects cleared on knockout', () => {
         it('should clear ability passive effects when creature is knocked out', () => {
             const { state } = runTestGame({
-                actions: [ new AttackResponseMessage(0), new AttackResponseMessage(0) ],
+                actions: [ new AttackResponseMessage(0), new SelectActiveCardResponseMessage(0) ],
                 stateCustomizer: StateBuilder.combine(
                     StateBuilder.withCreatures(0, 'basic-attacker'),
-                    StateBuilder.withCreatures(1, 'defensive-creature'),
-                    StateBuilder.withEnergy('basic-attacker-0', { fire: 4 }),
+                    StateBuilder.withCreatures(1, 'defensive-creature', [ 'basic-attacker' ]),
+                    StateBuilder.withEnergy('basic-attacker-0', { fire: 1 }),
+                    // 40 damage reduced to 30 by the ability knocks out the 100 HP creature
+                    StateBuilder.withDamage('defensive-creature-1', 70),
                 ),
                 customRepository: abilityTestRepository,
             });
 
-            /*
-             * Check that defensive creature was knocked out or is still alive
-             * It has 100 HP and 10 damage reduction, so 2 attacks of 40 damage (reduced to 30 each) = 60 total damage
-             * Creature should still be alive with 60 damage taken
-             */
-            const defensiveCreature = state.field.creatures[1][0];
-            if (defensiveCreature && defensiveCreature.damageTaken < 100) {
-                // Not knocked out yet, check that effect is still active
-                const damageReductionEffects = state.effects.activePassiveEffects.filter((e: PassiveEffect) => e.effect.type === 'damage-reduction');
-                expect(damageReductionEffects.length).to.be.greaterThan(0, 'Effect should still be active if creature is alive');
-            } else {
-                // Knocked out - should have no damage reduction effects
-                const damageReductionEffects = state.effects.activePassiveEffects.filter((e: PassiveEffect) => e.effect.type === 'damage-reduction');
-                expect(damageReductionEffects).to.have.lengthOf(0, 'Damage reduction effect should be cleared after knockout');
-            }
+            expect(state.field.creatures[1].map(creature => creature.evolutionStack[0].templateId)).to.deep.equal([ 'basic-attacker' ], 'Defensive creature should be knocked out');
+            const damageReductionEffects = state.effects.activePassiveEffects.filter((e: PassiveEffect) => e.effect.type === 'damage-reduction');
+            expect(damageReductionEffects).to.have.lengthOf(0, 'Damage reduction effect should be cleared after knockout');
         });
     });
 });

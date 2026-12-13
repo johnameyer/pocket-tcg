@@ -1,5 +1,5 @@
 import { expect } from 'chai';
-import { runTestGame } from '../../helpers/test-helpers.js';
+import { expectRejected, runTestGame } from '../../helpers/test-helpers.js';
 import { StateBuilder } from '../../helpers/state-builder.js';
 import { PlayCardResponseMessage } from '../../../src/messages/response/play-card-response-message.js';
 import { MockCardRepository } from '../../mock-repository.js';
@@ -128,7 +128,7 @@ describe('Draw Effect', () => {
         });
 
         const { state } = runTestGame({
-            actions: [ new PlayCardResponseMessage('draw-supporter', 'supporter') ],
+            actions: [ expectRejected(new PlayCardResponseMessage('draw-supporter', 'supporter')) ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withHand(0, [{ templateId: 'draw-supporter', type: 'supporter' }]),

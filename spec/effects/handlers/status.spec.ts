@@ -1,5 +1,5 @@
 import { expect } from 'chai';
-import { runTestGame } from '../../helpers/test-helpers.js';
+import { expectRejected, runTestGame } from '../../helpers/test-helpers.js';
 import { StateBuilder } from '../../helpers/state-builder.js';
 import { AttackResponseMessage } from '../../../src/messages/response/attack-response-message.js';
 import { MockCardRepository } from '../../mock-repository.js';
@@ -10,7 +10,6 @@ import { HandlerDataBuilder } from '../../helpers/handler-data-builder.js';
 import { EndTurnResponseMessage } from '../../../src/messages/response/end-turn-response-message.js';
 import { PlayCardResponseMessage } from '../../../src/messages/response/play-card-response-message.js';
 import { SelectActiveCardResponseMessage } from '../../../src/messages/response/select-active-card-response-message.js';
-import { SelectTargetResponseMessage } from '../../../src/messages/response/select-target-response-message.js';
 import { getCurrentTemplateId } from '../../../src/utils/field-card-utils.js';
 
 describe('Status Effect', () => {
@@ -328,7 +327,7 @@ describe('Status recovery during the checkup between turns', () => {
 
     it('keeps a card paralyzed through its owner\'s turn', () => {
         const { state } = runTestGame({
-            actions: [ new EndTurnResponseMessage(), new AttackResponseMessage(0) ],
+            actions: [ new EndTurnResponseMessage(), expectRejected(new AttackResponseMessage(0)) ],
             stateCustomizer: StateBuilder.combine(
                 opposingActives,
                 StateBuilder.withStatusEffect(1, 'paralysis'),
@@ -395,7 +394,6 @@ describe('Status conditions when a card leaves the active spot', () => {
         const { state } = runTestGame({
             actions: [
                 new PlayCardResponseMessage('switch-item', 'item'),
-                new SelectTargetResponseMessage([{ playerId: 1, fieldIndex: 1 }]),
                 new EndTurnResponseMessage(),
             ],
             customRepository: testRepository,

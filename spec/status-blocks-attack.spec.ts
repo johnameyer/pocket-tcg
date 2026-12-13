@@ -1,6 +1,6 @@
 import { expect } from 'chai';
 import { AttackResponseMessage } from '../src/messages/response/attack-response-message.js';
-import { runTestGame } from './helpers/test-helpers.js';
+import { expectRejected, runTestGame } from './helpers/test-helpers.js';
 import { StateBuilder } from './helpers/state-builder.js';
 
 /*
@@ -13,7 +13,7 @@ import { StateBuilder } from './helpers/state-builder.js';
 describe('Sleep/paralysis blocks attacking (event-handler validation)', () => {
     it('rejects an attack attempt from a sleeping active creature', () => {
         const { state, getExecutedCount } = runTestGame({
-            actions: [ new AttackResponseMessage(0) ],
+            actions: [ expectRejected(new AttackResponseMessage(0)) ],
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'basic-creature'),
                 StateBuilder.withCreatures(1, 'basic-creature'),
@@ -28,7 +28,7 @@ describe('Sleep/paralysis blocks attacking (event-handler validation)', () => {
 
     it('rejects an attack attempt from a paralyzed active creature', () => {
         const { state, getExecutedCount } = runTestGame({
-            actions: [ new AttackResponseMessage(0) ],
+            actions: [ expectRejected(new AttackResponseMessage(0)) ],
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'basic-creature'),
                 StateBuilder.withCreatures(1, 'basic-creature'),

@@ -1,5 +1,5 @@
 import { expect } from 'chai';
-import { runTestGame } from '../../helpers/test-helpers.js';
+import { expectRejected, runTestGame } from '../../helpers/test-helpers.js';
 import { StateBuilder } from '../../helpers/state-builder.js';
 import { MockCardRepository } from '../../mock-repository.js';
 import { PlayCardResponseMessage } from '../../../src/messages/response/play-card-response-message.js';
@@ -120,7 +120,7 @@ describe('Tool Discard Effect', () => {
         });
 
         const { state } = runTestGame({
-            actions: [ new PlayCardResponseMessage('tool-discard-item', 'item') ],
+            actions: [ expectRejected(new PlayCardResponseMessage('tool-discard-item', 'item')) ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'basic-creature'),

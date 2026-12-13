@@ -1,5 +1,5 @@
 import { expect } from 'chai';
-import { runTestGame } from '../../helpers/test-helpers.js';
+import { expectRejected, runTestGame } from '../../helpers/test-helpers.js';
 import { StateBuilder } from '../../helpers/state-builder.js';
 import { PlayCardResponseMessage } from '../../../src/messages/response/play-card-response-message.js';
 import { AttackResponseMessage } from '../../../src/messages/response/attack-response-message.js';
@@ -684,11 +684,11 @@ describe('Energy Effect', () => {
                 const { state, getExecutedCount } = runTestGame({
                     actions: [
                         new PlayCardResponseMessage('distribute-psychic-supporter', 'supporter'),
-                        new SelectTargetResponseMessage([
+                        expectRejected(new SelectTargetResponseMessage([
                             { playerId: 0, fieldIndex: 5 },
                             { playerId: 0, fieldIndex: 5 },
                             { playerId: 0, fieldIndex: 5 },
-                        ]),
+                        ])),
                     ],
                     customRepository: distributionTestRepository,
                     stateCustomizer: StateBuilder.combine(
@@ -795,7 +795,7 @@ describe('Energy Effect', () => {
             const { state, getExecutedCount } = runTestGame({
                 actions: [
                     new PlayCardResponseMessage('attach-two-bench-supporter', 'supporter'),
-                    new SelectTargetResponseMessage([{ playerId: 0, fieldIndex: 1 }, { playerId: 0, fieldIndex: 1 }]),
+                    expectRejected(new SelectTargetResponseMessage([{ playerId: 0, fieldIndex: 1 }, { playerId: 0, fieldIndex: 1 }])),
                 ],
                 customRepository: distributionTestRepository,
                 stateCustomizer: StateBuilder.combine(
