@@ -49,6 +49,15 @@ export class CardCriteriaFilter {
         criteria: CardCriteria,
         cardRepository: CardRepository,
     ): boolean {
+        // Name lists apply to every card type
+        const cardName = () => cardRepository.getCard(card.templateId).data.name;
+        if ('names' in criteria && criteria.names && !criteria.names.includes(cardName())) {
+            return false;
+        }
+        if ('excludeNames' in criteria && criteria.excludeNames && criteria.excludeNames.includes(cardName())) {
+            return false;
+        }
+
         // Handle specific card type criteria
         if ('cardType' in criteria) {
             // For trainer cards, check if it's item or supporter
@@ -68,18 +77,8 @@ export class CardCriteriaFilter {
         }
 
         // Handle creature criteria
-        if ('isType' in criteria || 'stage' in criteria || 'maxHp' in criteria || 'retreatCost' in criteria || 'previousStageName' in criteria || 'attributes' in criteria || 'hasAbility' in criteria || 'hasAttack' in criteria || 'hasName' in criteria) {
+        if ('name' in criteria || 'isType' in criteria || 'stage' in criteria || 'maxHp' in criteria || 'retreatCost' in criteria || 'previousStageName' in criteria || 'attributes' in criteria || 'hasAbility' in criteria || 'hasAttack' in criteria || 'hasName' in criteria) {
             return this.matchesCreatureCriteria(card, criteria, cardRepository);
-        }
-
-        // Handle name criteria
-        if ('name' in criteria && criteria.name && criteria.name.length > 0) {
-            try {
-                const cardData = cardRepository.getCard(card.templateId);
-                return 'name' in cardData && criteria.name.includes(cardData.name as string);
-            } catch {
-                return false;
-            }
         }
 
         return true; // No criteria to match means all cards pass

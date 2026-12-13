@@ -111,4 +111,50 @@ describe('CardCriteriaFilter', () => {
             expect(result.map(card => card.templateId)).to.deep.equal([ 'tank-creature' ]);
         });
     });
+
+    describe('names', () => {
+        const cardRepository = new MockCardRepository();
+        const cards: GameCard[] = [
+            { instanceId: '1', type: 'item', templateId: 'basic-item' },
+            { instanceId: '2', type: 'item', templateId: 'shuffle-item' },
+            { instanceId: '3', type: 'supporter', templateId: 'basic-supporter' },
+            { instanceId: '4', type: 'creature', templateId: 'basic-creature' },
+            { instanceId: '5', type: 'creature', templateId: 'evolution-creature' },
+            { instanceId: '6', type: 'stadium', templateId: 'basic-stadium' },
+        ];
+        const ids = (criteria: Parameters<typeof CardCriteriaFilter.filter>[1]) => CardCriteriaFilter.filter(cards, criteria, cardRepository).map(card => card.instanceId);
+
+        it('keeps only cards with one of the given names', () => {
+            expect(ids({ cardType: 'item', names: [ 'Shuffle Item' ] })).to.deep.equal([ '2' ]);
+        });
+
+        it('applies names to any card type', () => {
+            expect(ids({ cardType: 'supporter', names: [ 'Basic Supporter' ] })).to.deep.equal([ '3' ]);
+            expect(ids({ cardType: 'supporter', names: [ 'Basic Item' ] })).to.deep.equal([], 'A name of another card type should not match');
+        });
+
+        it('excludes cards with any of the excluded names', () => {
+            expect(ids({ cardType: 'item', excludeNames: [ 'Basic Item' ] })).to.deep.equal([ '2' ]);
+        });
+
+        it('excludes names from creature criteria too', () => {
+            expect(ids({ cardType: 'creature', excludeNames: [ 'Basic Creature' ] })).to.deep.equal([ '5' ]);
+        });
+
+        it('filters creatures by name without a card type', () => {
+            expect(ids({ name: [ 'Evolution Creature' ] })).to.deep.equal([ '5' ]);
+        });
+
+        it('matches creature names regardless of case', () => {
+            expect(ids({ name: [ 'basic creature' ] })).to.deep.equal([ '4' ]);
+        });
+
+        it('does not match non-creature cards by creature name', () => {
+            expect(ids({ name: [ 'Basic Item' ] })).to.deep.equal([]);
+        });
+
+        it('filters stadium cards by type', () => {
+            expect(ids({ cardType: 'stadium' })).to.deep.equal([ '6' ]);
+        });
+    });
 });
