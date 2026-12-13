@@ -11,12 +11,29 @@ import { EnergyRequirement } from '../repository/card-types.js';
 import { toFieldCard, getFieldInstanceId } from '../utils/field-card-utils.js';
 import { FieldTargetCriteriaFilter } from './filters/field-target-criteria-filter.js';
 import { getEffectValueFromView } from './effect-utils.js';
+import { PassiveEffectContext } from './effect-context.js';
 
 /**
  * Utility class for finding and filtering applicable passive effects.
  * Centralizes the logic for checking if passive effects apply to specific targets.
  */
 export class PassiveEffectMatcher {
+    /**
+     * The context a registered passive effect's values (e.g. a damage modifier's amount) are evaluated in,
+     * so that 'self'/'opponent' and `isSource` resolve against the effect's owner and creature.
+     *
+     * @param passiveEffect The registered passive effect
+     * @returns The context for evaluating its values
+     */
+    static getValueContext(passiveEffect: PassiveEffect): PassiveEffectContext {
+        return {
+            type: 'passive',
+            sourcePlayer: passiveEffect.sourcePlayer,
+            effectName: passiveEffect.effectName,
+            sourceInstanceId: passiveEffect.cardInstanceId,
+        };
+    }
+
     /**
      * Check if a retreat-prevention effect applies to the creature at a player's field position.
      *
@@ -202,7 +219,7 @@ export class PassiveEffectMatcher {
                 continue;
             }
 
-            const amount = getEffectValueFromView(effect.amount, handlerData, cardRepository, passiveEffect.sourcePlayer);
+            const amount = getEffectValueFromView(effect.amount, handlerData, cardRepository, passiveEffect);
             if (effect.operation === 'decrease') {
                 effectiveRetreatCost -= amount;
             } else {

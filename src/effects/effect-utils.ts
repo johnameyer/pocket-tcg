@@ -8,6 +8,7 @@ import { HandlerData } from '../game-handler.js';
 import { CardRepository } from '../repository/card-repository.js';
 import { EnergyController } from '../controllers/energy-controller.js';
 import { toFieldCard, getFieldInstanceId } from '../utils/field-card-utils.js';
+import type { PassiveEffect } from '../controllers/effect-controller.js';
 import { EffectContext } from './effect-context.js';
 import { FieldTargetResolver } from './target-resolvers/field-target-resolver.js';
 import { CardTargetResolver } from './target-resolvers/card-target-resolver.js';
@@ -308,15 +309,28 @@ export function evaluateConditionWithContext(condition: FieldCriteria, controlle
 /**
  * Resolves the values used by passive costs from a handler view, so that handlers and the event handler agree.
  * Only constants, comparisons and field / energy counts can be read from a view.
+ *
+ * @param effectValue The value to resolve
+ * @param handlerData View of the game state
+ * @param cardRepository Card repository for criteria matching
+ * @param passiveEffect The passive effect the value belongs to: 'self' / 'opponent' resolve against its owner
+ *   and `isSource` against the creature it is registered for
  */
-export function getEffectValueFromView(effectValue: EffectValue, handlerData: HandlerData, cardRepository: CardRepository, sourcePlayer: number): number {
-    const evaluate = (value: EffectValue) => getEffectValueFromView(value, handlerData, cardRepository, sourcePlayer);
+export function getEffectValueFromView(
+    effectValue: EffectValue,
+    handlerData: HandlerData,
+    cardRepository: CardRepository,
+    passiveEffect: Pick<PassiveEffect, 'sourcePlayer' | 'cardInstanceId'>,
+): number {
+    const evaluate = (value: EffectValue) => getEffectValueFromView(value, handlerData, cardRepository, passiveEffect);
     const matchingCreatures = (criteria: FieldTargetCriteria) => handlerData.field.creatures.flatMap((creatures, playerId) => {
-        const isOwn = playerId === sourcePlayer;
+        const isOwn = playerId === passiveEffect.sourcePlayer;
         if (criteria.player === 'self' && !isOwn || criteria.player === 'opponent' && isOwn) {
             return [];
         }
-        return creatures.filter((creature, fieldIndex) => FieldTargetResolver.creatureMatchesCriteria(toFieldCard(creature), criteria, handlerData, cardRepository, playerId, fieldIndex));
+        return creatures.filter((creature, fieldIndex) => FieldTargetResolver.creatureMatchesCriteria(
+            toFieldCard(creature), criteria, handlerData, cardRepository, playerId, fieldIndex, passiveEffect.cardInstanceId,
+        ));
     });
 
     if (effectValue.type === 'constant') {

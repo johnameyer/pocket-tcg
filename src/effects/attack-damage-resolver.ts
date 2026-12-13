@@ -98,7 +98,7 @@ export class AttackDamageResolver {
         for (const passiveEffect of damageBoostEffects) {
             const boost = passiveEffect.effect;
             if (this.shouldApplyDamageBoost(boost, passiveEffect, playercreature, currentPlayer, targetcreature, targetId, controllers)) {
-                const amount = getEffectValue(boost.amount, controllers, { ...context, sourcePlayer: passiveEffect.sourcePlayer });
+                const amount = getEffectValue(boost.amount, controllers, PassiveEffectMatcher.getValueContext(passiveEffect));
                 totalDamage += amount;
             }
         }
@@ -133,7 +133,7 @@ export class AttackDamageResolver {
             }
             
             const reduction = passiveEffect.effect;
-            const amount = getEffectValue(reduction.amount, controllers, { ...context, sourcePlayer: passiveEffect.sourcePlayer });
+            const amount = getEffectValue(reduction.amount, controllers, PassiveEffectMatcher.getValueContext(passiveEffect));
             totalDamage = Math.max(0, totalDamage - amount);
         }
         

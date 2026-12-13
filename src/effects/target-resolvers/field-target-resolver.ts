@@ -93,7 +93,7 @@ export class FieldTargetResolver {
                 
                 for (let fieldIndex = 0; fieldIndex < allCreatures.length; fieldIndex++) {
                     const creature = allCreatures[fieldIndex];
-                    if (creature && FieldTargetResolver.creatureMatchesCriteria(creature, criteria, handlerData, controllers.cardRepository.cardRepository, playerId, fieldIndex)) {
+                    if (creature && FieldTargetResolver.creatureMatchesCriteria(creature, criteria, handlerData, controllers.cardRepository.cardRepository, playerId, fieldIndex, this.getSourceFieldInstanceId(context, handlerData))) {
                         matchingTargets.push({ playerId, fieldIndex });
                     }
                 }
@@ -332,7 +332,7 @@ export class FieldTargetResolver {
                         }
                         
                         // Check if creature matches criteria
-                        if (FieldTargetResolver.creatureMatchesCriteria(creature, target.criteria, handlerData, controllers.cardRepository.cardRepository, playerId, fieldIndex)) {
+                        if (FieldTargetResolver.creatureMatchesCriteria(creature, target.criteria, handlerData, controllers.cardRepository.cardRepository, playerId, fieldIndex, this.getSourceFieldInstanceId(context, handlerData))) {
                             const creatureData = controllers.cardRepository.getCreature(creature.templateId);
                             availableTargets.push({
                                 playerId,
@@ -410,7 +410,7 @@ export class FieldTargetResolver {
                 for (let fieldIndex = 0; fieldIndex < allCreatures.length; fieldIndex++) {
                     const creature = allCreatures[fieldIndex];
                     if (creature 
-                        && FieldTargetResolver.creatureMatchesCriteria(toFieldCard(creature), criteria, handlerData, cardRepository, playerId, fieldIndex)
+                        && FieldTargetResolver.creatureMatchesCriteria(toFieldCard(creature), criteria, handlerData, cardRepository, playerId, fieldIndex, this.getSourceFieldInstanceId(context, handlerData))
                         && validationFn(toFieldCard(creature), handlerData)) {
                         return true;
                     }
@@ -478,7 +478,7 @@ export class FieldTargetResolver {
                 
                 for (let fieldIndex = 0; fieldIndex < allCreatures.length; fieldIndex++) {
                     const creature = allCreatures[fieldIndex];
-                    if (creature && FieldTargetResolver.creatureMatchesCriteria(toFieldCard(creature), criteria, handlerData, cardRepository, playerId, fieldIndex)) {
+                    if (creature && FieldTargetResolver.creatureMatchesCriteria(toFieldCard(creature), criteria, handlerData, cardRepository, playerId, fieldIndex, this.getSourceFieldInstanceId(context, handlerData))) {
                         return true;
                     }
                 }
@@ -556,11 +556,34 @@ export class FieldTargetResolver {
     }
     
     /**
-     * Checks if a creature matches the given criteria 
+     * Field instance id of the creature an effect comes from, which `isSource` criteria match.
+     * Attacks come from the active creature and abilities from their field position; triggered,
+     * tool and passive effects carry the instance they were registered for.
+     *
+     * @param context Effect context
+     * @param handlerData HandlerData view
+     * @returns The field instance id, or undefined when the effect does not come from a creature
+     */
+    static getSourceFieldInstanceId(context: EffectContext, handlerData: HandlerData): string | undefined {
+        if (context.type === 'attack') {
+            return handlerData.field.creatures[context.sourcePlayer][0]?.fieldInstanceId;
+        }
+        if (context.type === 'ability') {
+            return handlerData.field.creatures[context.sourcePlayer][context.fieldPosition]?.fieldInstanceId;
+        }
+        return context.sourceInstanceId;
+    }
+
+    /**
+     * Checks if a creature matches the given criteria
      * 
      * @param creature The creature to check
      * @param criteria The criteria to match against
      * @param handlerData HandlerData view
+     * @param cardRepository Card repository for card-attribute lookups
+     * @param playerId The player ID that owns the creature
+     * @param fieldIndex The creature's field position (0 = active, 1+ = bench)
+     * @param sourceFieldInstanceId Field instance id of the creature the effect comes from, matched by `isSource`
      * @returns True if the creature matches the criteria, false otherwise
      */
     static creatureMatchesCriteria(
@@ -569,18 +592,24 @@ export class FieldTargetResolver {
         handlerData: HandlerData,
         cardRepository: CardRepository,
         playerId: number,
-        fieldIndex?: number,
+        fieldIndex: number,
+        sourceFieldInstanceId: string | undefined,
     ): boolean {
         if (!criteria) {
-            return true; 
+            return true;
         }
-        
+
         // Check position criteria using field index
-        if (criteria.position === 'active' && fieldIndex !== undefined && fieldIndex !== 0) {
+        if (criteria.position === 'active' && fieldIndex !== 0) {
             return false;
         }
-        
-        if (criteria.position === 'bench' && fieldIndex !== undefined && fieldIndex === 0) {
+
+        if (criteria.position === 'bench' && fieldIndex === 0) {
+            return false;
+        }
+
+        if (criteria.isSource && (sourceFieldInstanceId === undefined
+            || handlerData.field.creatures[playerId]?.[fieldIndex]?.fieldInstanceId !== sourceFieldInstanceId)) {
             return false;
         }
         
@@ -829,6 +858,6 @@ export class FieldTargetResolver {
             return false; // No creature at the specified position
         }
 
-        return this.creatureMatchesCriteria(toFieldCard(creature), target.criteria, handlerData, controllers.cardRepository.cardRepository, targetPlayerId, targetCreatureIndex);
+        return this.creatureMatchesCriteria(toFieldCard(creature), target.criteria, handlerData, controllers.cardRepository.cardRepository, targetPlayerId, targetCreatureIndex, this.getSourceFieldInstanceId(context, handlerData));
     }
 }
