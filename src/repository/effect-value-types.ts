@@ -31,13 +31,16 @@ export type MultiplicationValue = {
 
 /**
  * Represents a value that depends on coin flip results.
- * flipCount may be a fixed number or a dynamic EffectValue evaluated at resolution time.
+ * flipCount may be a fixed number, a dynamic EffectValue evaluated at resolution time,
+ * or 'until-tails' to keep flipping until the first tails (headsValue per heads plus tailsValue for the final tails).
+ *
+ * @example { type: 'coin-flip', headsValue: 40, tailsValue: 0, flipCount: 'until-tails' } // 40 damage for each heads
  */
 export type CoinFlipValue = {
     type: 'coin-flip';
     headsValue: number;
     tailsValue: number;
-    flipCount?: number | EffectValue;
+    flipCount?: number | EffectValue | 'until-tails';
 };
 
 /**

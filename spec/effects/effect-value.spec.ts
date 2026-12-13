@@ -4,6 +4,7 @@ import { StateBuilder } from '../helpers/state-builder.js';
 import { PlayCardResponseMessage } from '../../src/messages/response/play-card-response-message.js';
 import { AttackResponseMessage } from '../../src/messages/response/attack-response-message.js';
 import { MockCardRepository } from '../mock-repository.js';
+import { MAX_UNTIL_TAILS_FLIPS } from '../../src/effects/effect-utils.js';
 
 describe('Effect Value Calculation', () => {
     describe('Constant Values', () => {
@@ -890,6 +891,37 @@ describe('Effect Value Calculation', () => {
                         energyRequirements: [{ type: 'lightning', amount: 1 }],
                     }],
                 },
+                'until-tails-attacker': {
+                    templateId: 'until-tails-attacker',
+                    name: 'Until Tails Attacker',
+                    maxHp: 80,
+                    type: 'lightning',
+                    weakness: 'fighting',
+                    retreatCost: 1,
+                    attacks: [
+                        {
+                            name: 'Rolling Strike',
+                            damage: { type: 'coin-flip', headsValue: 40, tailsValue: 0, flipCount: 'until-tails' },
+                            energyRequirements: [{ type: 'lightning', amount: 1 }],
+                        },
+                        {
+                            name: 'Rolling Boost',
+                            damage: {
+                                type: 'addition',
+                                values: [
+                                    { type: 'constant', value: 30 },
+                                    { type: 'coin-flip', headsValue: 30, tailsValue: 0, flipCount: 'until-tails' },
+                                ],
+                            },
+                            energyRequirements: [{ type: 'lightning', amount: 1 }],
+                        },
+                        {
+                            name: 'Endless Strike',
+                            damage: { type: 'coin-flip', headsValue: 1, tailsValue: 0, flipCount: 'until-tails' },
+                            energyRequirements: [{ type: 'lightning', amount: 1 }],
+                        },
+                    ],
+                },
                 'high-hp-defender': {
                     templateId: 'high-hp-defender',
                     name: 'High HP Defender',
@@ -920,6 +952,69 @@ describe('Effect Value Calculation', () => {
 
             expect(state.field.creatures[1][0].damageTaken).to.equal(40, 'Should deal 20 for each of the 2 heads');
             expect(state.coinFlip.mockedResults).to.deep.equal([], 'Should consume all 3 flips');
+        });
+
+        it('should deal no damage when the first flip is tails (until tails)', () => {
+            const { state } = runTestGame({
+                actions: [ new AttackResponseMessage(0) ],
+                customRepository: testRepository,
+                stateCustomizer: StateBuilder.combine(
+                    StateBuilder.withCreatures(0, 'until-tails-attacker'),
+                    StateBuilder.withCreatures(1, 'high-hp-defender'),
+                    StateBuilder.withEnergy('until-tails-attacker-0', { lightning: 1 }),
+                    StateBuilder.withMockedCoinFlips([ false, true ]),
+                ),
+            });
+
+            expect(state.field.creatures[1][0].damageTaken).to.equal(0, 'Should deal 0 damage with 0 heads');
+            expect(state.coinFlip.mockedResults).to.deep.equal([ true ], 'Should stop flipping at the first tails');
+        });
+
+        it('should deal damage for each heads until tails', () => {
+            const { state } = runTestGame({
+                actions: [ new AttackResponseMessage(0) ],
+                customRepository: testRepository,
+                stateCustomizer: StateBuilder.combine(
+                    StateBuilder.withCreatures(0, 'until-tails-attacker'),
+                    StateBuilder.withCreatures(1, 'high-hp-defender'),
+                    StateBuilder.withEnergy('until-tails-attacker-0', { lightning: 1 }),
+                    StateBuilder.withMockedCoinFlips([ true, true, true, false, true ]),
+                ),
+            });
+
+            expect(state.field.creatures[1][0].damageTaken).to.equal(120, 'Should deal 40 for each of the 3 heads');
+            expect(state.coinFlip.mockedResults).to.deep.equal([ true ], 'Should stop flipping at the first tails');
+        });
+
+        it('should add damage for each heads until tails to a base amount', () => {
+            const { state } = runTestGame({
+                actions: [ new AttackResponseMessage(1) ],
+                customRepository: testRepository,
+                stateCustomizer: StateBuilder.combine(
+                    StateBuilder.withCreatures(0, 'until-tails-attacker'),
+                    StateBuilder.withCreatures(1, 'high-hp-defender'),
+                    StateBuilder.withEnergy('until-tails-attacker-0', { lightning: 1 }),
+                    StateBuilder.withMockedCoinFlips([ true, true, false ]),
+                ),
+            });
+
+            expect(state.field.creatures[1][0].damageTaken).to.equal(90, 'Should deal 30 plus 30 for each of the 2 heads');
+        });
+
+        it('should stop flipping until tails at the safety cap', () => {
+            const { state } = runTestGame({
+                actions: [ new AttackResponseMessage(2) ],
+                customRepository: testRepository,
+                stateCustomizer: StateBuilder.combine(
+                    StateBuilder.withCreatures(0, 'until-tails-attacker'),
+                    StateBuilder.withCreatures(1, 'high-hp-defender'),
+                    StateBuilder.withEnergy('until-tails-attacker-0', { lightning: 1 }),
+                    StateBuilder.withMockedCoinFlips(new Array(MAX_UNTIL_TAILS_FLIPS + 5).fill(true)),
+                ),
+            });
+
+            expect(state.field.creatures[1][0].damageTaken).to.equal(MAX_UNTIL_TAILS_FLIPS, 'Should count heads only up to the cap');
+            expect(state.coinFlip.mockedResults.length).to.equal(5, 'Should stop flipping once the cap is reached');
         });
     });
 });
