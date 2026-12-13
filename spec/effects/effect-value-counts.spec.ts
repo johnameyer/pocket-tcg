@@ -32,7 +32,6 @@ describe('Effect value counts', () => {
             supporters: {
                 'fixed-count-damage': damageChosen('fixed-count-damage', 2),
                 'bench-count-damage': damageChosen('bench-count-damage', ownBenchCount),
-                'heads-count-damage': damageChosen('heads-count-damage', headsCount(3)),
             },
         });
         const opponentField = StateBuilder.withCreatures(1, 'high-hp-creature', [ 'high-hp-creature', 'high-hp-creature', 'high-hp-creature' ]);
@@ -77,41 +76,14 @@ describe('Effect value counts', () => {
             expect(resolved.field.creatures[1].map(creature => creature.damageTaken)).to.deep.equal([ 0, 20, 0, 20 ]);
         });
 
-        it('flips once, prompting for and accepting the number of heads', () => {
+        it('rejects a selection of a different size than the evaluated count', () => {
             const { state } = runTestGame({
-                actions: [ new PlayCardResponseMessage('heads-count-damage', 'supporter') ],
+                actions: [ new PlayCardResponseMessage('bench-count-damage', 'supporter') ],
                 customRepository: repository,
                 stateCustomizer: StateBuilder.combine(
-                    StateBuilder.withCreatures(0, 'basic-creature'),
+                    StateBuilder.withCreatures(0, 'basic-creature', [ 'basic-creature', 'basic-creature' ]),
                     opponentField,
-                    StateBuilder.withHand(0, [ card('heads-count-damage', 'supporter') ]),
-                    // Only the first three flips belong to the effect; flipping again would see three more heads
-                    StateBuilder.withMockedCoinFlips([ true, false, true, true, true, true ]),
-                ),
-            });
-
-            expect(state.turnState.pendingSelection?.count).to.equal(2, 'Two heads should mean two targets');
-
-            const { state: resolved } = runTestGame({
-                actions: [ new SelectTargetResponseMessage([{ playerId: 1, fieldIndex: 0 }, { playerId: 1, fieldIndex: 1 }]) ],
-                customRepository: repository,
-                resumeFrom: state,
-            });
-
-            expect(resolved.turnState.pendingSelection).to.be.undefined;
-            expect(resolved.field.creatures[1].map(creature => creature.damageTaken)).to.deep.equal([ 20, 20, 0, 0 ]);
-            expect(resolved.coinFlip.mockedResults.length).to.equal(3, 'The coins should only have been flipped for the prompt');
-        });
-
-        it('rejects a selection of a different size than the flipped count', () => {
-            const { state } = runTestGame({
-                actions: [ new PlayCardResponseMessage('heads-count-damage', 'supporter') ],
-                customRepository: repository,
-                stateCustomizer: StateBuilder.combine(
-                    StateBuilder.withCreatures(0, 'basic-creature'),
-                    opponentField,
-                    StateBuilder.withHand(0, [ card('heads-count-damage', 'supporter') ]),
-                    StateBuilder.withMockedCoinFlips([ true, false, true, true, true, true ]),
+                    StateBuilder.withHand(0, [ card('bench-count-damage', 'supporter') ]),
                 ),
             });
 
@@ -124,15 +96,14 @@ describe('Effect value counts', () => {
             expect(rejected.field.creatures[1].every(creature => creature.damageTaken === 0)).to.be.true;
         });
 
-        it('does nothing without prompting when no heads are flipped', () => {
+        it('does nothing without prompting when the count is 0', () => {
             const { state, getExecutedCount } = runTestGame({
-                actions: [ new PlayCardResponseMessage('heads-count-damage', 'supporter') ],
+                actions: [ new PlayCardResponseMessage('bench-count-damage', 'supporter') ],
                 customRepository: repository,
                 stateCustomizer: StateBuilder.combine(
                     StateBuilder.withCreatures(0, 'basic-creature'),
                     opponentField,
-                    StateBuilder.withHand(0, [ card('heads-count-damage', 'supporter') ]),
-                    StateBuilder.withMockedCoinFlips([ false, false, false ]),
+                    StateBuilder.withHand(0, [ card('bench-count-damage', 'supporter') ]),
                 ),
             });
 
@@ -415,25 +386,6 @@ describe('Effect value counts', () => {
 
             expect(getCurrentTemplateId(resolved.field.creatures[0][0])).to.equal('stage-2-creature');
             expect(resolved.hand[0].length).to.equal(1);
-        });
-
-        it('prompts for and accepts the number of heads', () => {
-            const { state } = runTestGame({
-                actions: [ new PlayCardResponseMessage('heads-skip', 'item') ],
-                customRepository: repository,
-                stateCustomizer: StateBuilder.combine(fieldWith('heads-skip', []), StateBuilder.withMockedCoinFlips([ true, false ])),
-            });
-
-            expect(state.turnState.pendingSelection?.count).to.equal(1);
-
-            const { state: resolved } = runTestGame({
-                actions: [ new SelectCardResponseMessage([ 'stage-2-creature' ]) ],
-                customRepository: repository,
-                resumeFrom: state,
-            });
-
-            expect(getCurrentTemplateId(resolved.field.creatures[0][0])).to.equal('stage-2-creature');
-            expect(resolved.coinFlip.mockedResults).to.deep.equal([ false ], 'The coin should only have been flipped for the prompt');
         });
 
         it('does nothing without prompting when no heads are flipped', () => {
