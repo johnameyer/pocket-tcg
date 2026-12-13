@@ -608,6 +608,17 @@ describe('Count Effect Value', () => {
                 expect(getEffectValueFromView(anyStadium, HandlerDataBuilder.default(), testRepository, 0)).to.equal(0);
             });
 
+            it('should scale the count with arithmetic', () => {
+                const handlerData = HandlerDataBuilder.default(HandlerDataBuilder.withStadium('basic-stadium', 1, 'Basic Stadium'));
+                const bonus = { type: 'addition' as const, values: [
+                    { type: 'constant' as const, value: 20 },
+                    { type: 'multiplication' as const, base: anyStadium, multiplier: { type: 'constant' as const, value: 40 }},
+                ] };
+
+                expect(getEffectValueFromView(bonus, handlerData, testRepository, 0)).to.equal(60);
+                expect(getEffectValueFromView(bonus, HandlerDataBuilder.default(), testRepository, 0)).to.equal(20);
+            });
+
             it('should match criteria relative to the source player', () => {
                 const handlerData = HandlerDataBuilder.default(HandlerDataBuilder.withStadium('basic-stadium', 1, 'Basic Stadium'));
                 const ownStadium: StadiumCountValue = { type: 'count', countType: 'stadium', criteria: { player: 'self' }};
