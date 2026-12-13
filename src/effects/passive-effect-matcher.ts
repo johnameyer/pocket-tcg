@@ -1,8 +1,9 @@
 import { Controllers } from '../controllers/controllers.js';
 import { PassiveEffect } from '../controllers/effect-controller.js';
 import { PreventDamageEffect } from '../repository/effect-types.js';
+import { FieldTargetCriteria } from '../repository/criteria/field-target-criteria.js';
 import { ControllerUtils } from '../utils/controller-utils.js';
-import { getRelativePlayer, matchesPlayerTarget } from '../utils/player-target-utils.js';
+import { matchesPlayerTarget } from '../utils/player-target-utils.js';
 import { HandlerData } from '../game-handler.js';
 import { CardRepository } from '../repository/card-repository.js';
 import { GameCard } from '../controllers/card-types.js';
@@ -18,45 +19,57 @@ import { getEffectValueFromView } from './effect-utils.js';
  */
 export class PassiveEffectMatcher {
     /**
-     * Check if a retreat-prevention effect applies to a specific player and field position.
-     * 
+     * Check if a retreat-prevention effect applies to the creature at a player's field position.
+     *
      * @param effect The passive effect to check
+     * @param handlerData View of the game state
+     * @param cardRepository Card repository for criteria matching
      * @param playerId The player ID to check
      * @param fieldIndex The field position to check (0 = active, 1+ = bench)
      * @returns True if the effect prevents retreat for the specified target
      */
     static isRetreatPreventedFor(
         effect: PassiveEffect,
+        handlerData: HandlerData,
+        cardRepository: CardRepository,
         playerId: number,
         fieldIndex: number,
     ): boolean {
-        // Check if this is a retreat-prevention effect
-        if (effect.effect.type !== 'retreat-prevention') {
+        return effect.effect.type === 'retreat-prevention'
+            && this.matchesWithEnergy(effect.effect.target, effect, handlerData, cardRepository, playerId, fieldIndex);
+    }
+
+    /**
+     * Check whether a passive effect's target criteria match the creature at a player's field position,
+     * taking the energy attached to it into account.
+     *
+     * @param criteria The criteria to evaluate
+     * @param passiveEffect The effect being matched
+     * @param handlerData View of the game state
+     * @param cardRepository Card repository for criteria matching
+     * @param playerId The player ID of the creature
+     * @param fieldIndex The field position of the creature (0 = active, 1+ = bench)
+     * @returns True if there is a creature at that position and it matches
+     */
+    private static matchesWithEnergy(
+        criteria: FieldTargetCriteria,
+        passiveEffect: PassiveEffect,
+        handlerData: HandlerData,
+        cardRepository: CardRepository,
+        playerId: number,
+        fieldIndex: number,
+    ): boolean {
+        const creature = handlerData.field.creatures[playerId]?.[fieldIndex];
+        if (!creature) {
             return false;
         }
-        
-        const retreatEffect = effect.effect;
-        
-        // Check player criteria
-        if (retreatEffect.target.player) {
-            const targetPlayer = getRelativePlayer(retreatEffect.target.player, effect.sourcePlayer);
-            if (targetPlayer !== playerId) {
-                return false;
-            }
-        }
-        
-        // Check position criteria
-        if (retreatEffect.target.position) {
-            const isActive = fieldIndex === 0;
-            if (retreatEffect.target.position === 'active' && !isActive) {
-                return false;
-            }
-            if (retreatEffect.target.position === 'bench' && isActive) {
-                return false;
-            }
-        }
-        
-        return true;
+        // Field criteria are matched separately so that attached energy is taken into account
+        const { fieldCriteria, ...placement } = criteria;
+        return FieldTargetCriteriaFilter.matchesContextual(
+            placement, toFieldCard(creature), fieldIndex, playerId, passiveEffect, getFieldInstanceId(creature), cardRepository,
+        ) && FieldTargetCriteriaFilter.matchesFieldCriteria(
+            fieldCriteria || {}, toFieldCard(creature), cardRepository, handlerData.energy.attachedEnergyByInstance,
+        );
     }
 
     /**
@@ -115,17 +128,18 @@ export class PassiveEffectMatcher {
      * Get all retreat-prevention effects that apply to a specific player and field position.
      * 
      * @param handlerData View of the game state
+     * @param cardRepository Card repository for criteria matching
      * @param playerId The player ID to check
      * @param fieldIndex The field position to check (0 = active, 1+ = bench)
      * @returns Array of applicable retreat-prevention effects
      */
     static getApplicableRetreatPreventions(
         handlerData: HandlerData,
+        cardRepository: CardRepository,
         playerId: number,
         fieldIndex: number,
     ): PassiveEffect[] {
-        return handlerData.effects.activePassiveEffects.filter(effect => this.isRetreatPreventedFor(effect, playerId, fieldIndex),
-        );
+        return handlerData.effects.activePassiveEffects.filter(effect => this.isRetreatPreventedFor(effect, handlerData, cardRepository, playerId, fieldIndex));
     }
 
     /**
@@ -289,50 +303,16 @@ export class PassiveEffectMatcher {
         fieldIndex: number,
         baseRequirements: EnergyRequirement[],
     ): EnergyRequirement[] {
-        const instancedCreature = handlerData.field.creatures[playerId]?.[fieldIndex];
-        if (!instancedCreature) {
-            return baseRequirements;
-        }
-        const creature = toFieldCard(instancedCreature);
-        
         // Collect the total applicable modifier of each energy type
         const totalModifiers = new Map<EnergyRequirementType, number>();
-        
+
         for (const passiveEffect of handlerData.effects.activePassiveEffects) {
             const effect = passiveEffect.effect;
-            if (effect.type !== 'attack-energy-cost-modifier') {
+            if (effect.type !== 'attack-energy-cost-modifier'
+                || !this.matchesWithEnergy(effect.target, passiveEffect, handlerData, cardRepository, playerId, fieldIndex)) {
                 continue;
             }
-            
-            // Check if this effect applies to the creature
-            const matchesCriteria = FieldTargetCriteriaFilter.matchesFieldCriteria(
-                effect.target.fieldCriteria || {},
-                creature,
-                cardRepository,
-                handlerData.energy.attachedEnergyByInstance,
-            );
-            
-            if (!matchesCriteria) {
-                continue;
-            }
-            
-            // Check player targeting
-            if (effect.target.player
-                && !matchesPlayerTarget(playerId, effect.target.player, passiveEffect.sourcePlayer)) {
-                continue;
-            }
-            
-            // Check position targeting
-            if (effect.target.position) {
-                const isActive = fieldIndex === 0;
-                if (effect.target.position === 'active' && !isActive) {
-                    continue;
-                }
-                if (effect.target.position === 'bench' && isActive) {
-                    continue;
-                }
-            }
-            
+
             // Extract the modifier amount
             const amount = getEffectValueFromView(effect.amount, handlerData, cardRepository, passiveEffect.sourcePlayer);
             totalModifiers.set(effect.energyType, (totalModifiers.get(effect.energyType) ?? 0) + amount);
@@ -394,42 +374,12 @@ export class PassiveEffectMatcher {
             return false;
         }
 
-        const creature = controllers.field.getRawCardByPosition(playerId, fieldIndex);
-        if (!creature) {
-            return false;
-        }
-
         const handlerData = ControllerUtils.createPlayerView(controllers, playerId);
 
         return preventEffects.some(passiveEffect => {
             const eff = passiveEffect.effect;
-            // Check player criteria
-            if (eff.target.player) {
-                const expectedPlayerId = getRelativePlayer(eff.target.player, passiveEffect.sourcePlayer);
-                if (expectedPlayerId !== playerId) {
-                    return false;
-                }
-            }
-            // Check position criteria
-            if (eff.target.position) {
-                const isActive = fieldIndex === 0;
-                if (eff.target.position === 'active' && !isActive) {
-                    return false;
-                }
-                if (eff.target.position === 'bench' && isActive) {
-                    return false;
-                }
-            }
-            // Check field criteria (including hasEnergy)
-            if (eff.target.fieldCriteria) {
-                if (!FieldTargetCriteriaFilter.matchesFieldCriteria(
-                    eff.target.fieldCriteria,
-                    controllers.field.getCardByPosition(playerId, fieldIndex)!,
-                    controllers.cardRepository.cardRepository,
-                    handlerData.energy?.attachedEnergyByInstance,
-                )) {
-                    return false;
-                }
+            if (!this.matchesWithEnergy(eff.target, passiveEffect, handlerData, controllers.cardRepository.cardRepository, playerId, fieldIndex)) {
+                return false;
             }
             // Check specific condition if provided
             if (condition && eff.conditions && eff.conditions.length > 0) {

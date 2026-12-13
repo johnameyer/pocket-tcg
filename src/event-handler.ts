@@ -831,7 +831,7 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                 }),
                 EventHandler.validate('Retreat is prevented', (controllers: Controllers, source: number, message: RetreatResponseMessage) => {
                     const handlerData = ControllerUtils.createPlayerView(controllers, source);
-                    return ActionValidator.isRetreatPrevented(handlerData, source);
+                    return ActionValidator.isRetreatPrevented(handlerData, controllers.cardRepository.cardRepository, source);
                 }),
                 EventHandler.validate('Insufficient energy to retreat', (controllers: Controllers, source: number, message: RetreatResponseMessage) => {
                     const handlerData = ControllerUtils.createPlayerView(controllers, source);
