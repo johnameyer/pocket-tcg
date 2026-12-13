@@ -66,9 +66,9 @@ export type MultiChoiceFieldTarget = {
     chooser: 'self' | 'opponent';
     criteria: FieldTargetCriteria;
     /**
-     * Number of targets to choose; a fixed number or an EffectValue evaluated once when the
-     * effect resolves (so the prompt and the validation of the answer agree on the same number)
-     * @example { type: 'coin-flip', headsValue: 1, tailsValue: 0, flipCount: 2 } // Choose one target per heads
+     * Number of targets to choose; a fixed number or an EffectValue evaluated when the effect resolves.
+     * Use deterministic values here: the count is evaluated again when building the prompt, so a random value could disagree.
+     * @example { type: 'count', countType: 'field', criteria: { player: 'self', location: 'field', position: 'bench' } } // Choose one target per own benched creature
      */
     count: number | EffectValue;
     /**
@@ -87,7 +87,7 @@ export type MultiChoiceFieldTarget = {
  * (with replacement) instead of returning all matching creatures.  The same
  * creature can be picked multiple times; HP effect handlers aggregate hits per
  * creature so on-damage triggers fire only once.  `count` may be an EffectValue,
- * evaluated once when the effect resolves.
+ * evaluated when the effect resolves.
  *
  * @example { type: 'all-matching', criteria: { player: 'opponent', location: 'field' }, random: true, count: { type: 'count', countType: 'energy', fieldCriteria: { player: 'self', position: 'active' }, energyCriteria: { energyTypes: ['metal'] } } }
  * // One random opposing creature is picked for each metal energy on the own active creature

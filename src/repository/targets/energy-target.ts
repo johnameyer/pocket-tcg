@@ -23,7 +23,7 @@ export type FieldEnergyTarget<TContextualRefs extends string = string> = {
     /** Criteria for which energy to target */
     criteria?: EnergyCriteria;
     /**
-     * Number of energy to target; a fixed number or an EffectValue evaluated once when the effect resolves
+     * Number of energy to target; a fixed number or an EffectValue evaluated when the effect resolves
      * @example { type: 'count', countType: 'field', criteria: { player: 'self', location: 'field' } } // One energy per own creature in play
      */
     count: number | EffectValue;
@@ -43,7 +43,7 @@ export type DiscardEnergyTarget = {
     type: 'discard';
     /** Criteria for which energy types to target; omit for any type */
     criteria?: EnergyCriteria;
-    /** Number of energy to target; a fixed number or an EffectValue evaluated once when the effect resolves */
+    /** Number of energy to target; a fixed number or an EffectValue evaluated when the effect resolves */
     count: number | EffectValue;
 };
 

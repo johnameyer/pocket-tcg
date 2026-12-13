@@ -51,7 +51,8 @@ export class HpEffectHandler extends AbstractEffectHandler<HpEffect> {
         const targets = effect.target.targets;
         
         if (targets.length === 0) {
-            throw new Error(`${context.effectName} resolved to no valid targets`);
+            // A target count of 0 (e.g. no heads) chooses nothing
+            return;
         }
 
         /*

@@ -33,7 +33,7 @@ export type SingleChoiceCardTarget<TRef extends string = string> = {
 
 /**
  * A card target requiring a choice of multiple (up to `count`) cards matching `criteria`.
- * `count` may be an EffectValue, evaluated once when the effect resolves.
+ * `count` may be an EffectValue, evaluated when the effect resolves.
  */
 export type MultiChoiceCardTarget<TRef extends string = string> = {
     type: 'multi-choice';

@@ -369,22 +369,9 @@ export function getEffectValueFromView(effectValue: EffectValue, handlerData: Ha
 
 /**
  * Evaluates a count that card data gives either as a fixed number or as an EffectValue; counts never go below 0.
- * Evaluate each count once per effect resolution: random values such as coin flips give a new result every time.
  */
 export function resolveCount(count: number | EffectValue, controllers: Controllers, context: EffectContext): number {
     return Math.max(0, typeof count === 'number' ? count : getEffectValue(count, controllers, context));
-}
-
-/**
- * Reads a target count that must already have been evaluated.
- * EffectApplier evaluates the counts on an effect's targets once before resolving them (see `EffectApplier.resolveTargetCounts`),
- * so that a selection prompt and the validation of its answer see the same number.
- */
-export function requireResolvedCount(count: number | EffectValue): number {
-    if (typeof count !== 'number') {
-        throw new Error(`A ${count.type} count must be evaluated before its target is resolved`);
-    }
-    return count;
 }
 
 /** Whether `getEffectValueFromView` can evaluate this value */
