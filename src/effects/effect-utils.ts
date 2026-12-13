@@ -1,4 +1,4 @@
-import { EffectValue } from '../repository/effect-value-types.js';
+import { EffectValue, StadiumCriteria } from '../repository/effect-value-types.js';
 import { Controllers } from '../controllers/controllers.js';
 import { AttachableEnergyType } from '../repository/energy-types.js';
 import { FieldCriteria, FieldTargetCriteria } from '../repository/criteria/field-target-criteria.js';
@@ -7,6 +7,7 @@ import { CardCriteria } from '../repository/criteria/card-criteria.js';
 import { HandlerData } from '../game-handler.js';
 import { CardRepository } from '../repository/card-repository.js';
 import { EnergyController } from '../controllers/energy-controller.js';
+import { StadiumState } from '../controllers/stadium-controller.js';
 import { toFieldCard, getFieldInstanceId } from '../utils/field-card-utils.js';
 import { EffectContext } from './effect-context.js';
 import { FieldTargetResolver } from './target-resolvers/field-target-resolver.js';
@@ -143,8 +144,29 @@ function getCountValue(countValue: EffectValue & { type: 'count' }, controllers:
     } else if (countValue.countType === 'damage') {
         // Count damage on a specific creature
         return countDamage(countValue.fieldCriteria, controllers, context);
+    } else if (countValue.countType === 'stadium') {
+        // Count the stadium in play, if it matches
+        return countStadium(countValue.criteria, controllers.stadium.getActiveStadium(), context.sourcePlayer);
     }
     return 0;
+}
+
+/**
+ * Counts the stadium in play (0 or 1) if it matches the criteria.
+ * Takes the stadium state directly since the stadium is public to both the controllers and handler views.
+ */
+function countStadium(criteria: StadiumCriteria | undefined, activeStadium: StadiumState['activeStadium'], sourcePlayer: number): number {
+    if (!activeStadium) {
+        return 0;
+    }
+    if (criteria?.player === 'self' && activeStadium.owner !== sourcePlayer
+        || criteria?.player === 'opponent' && activeStadium.owner === sourcePlayer) {
+        return 0;
+    }
+    if (criteria?.name !== undefined && activeStadium.name !== criteria.name) {
+        return 0;
+    }
+    return 1;
 }
 
 /**
@@ -307,7 +329,7 @@ export function evaluateConditionWithContext(condition: FieldCriteria, controlle
 
 /**
  * Resolves the values used by passive costs from a handler view, so that handlers and the event handler agree.
- * Only constants, comparisons and field / energy counts can be read from a view.
+ * Only constants, comparisons and field / energy / stadium counts can be read from a view.
  */
 export function getEffectValueFromView(effectValue: EffectValue, handlerData: HandlerData, cardRepository: CardRepository, sourcePlayer: number): number {
     const evaluate = (value: EffectValue) => getEffectValueFromView(value, handlerData, cardRepository, sourcePlayer);
@@ -338,6 +360,9 @@ export function getEffectValueFromView(effectValue: EffectValue, handlerData: Ha
             const counted = energyTypes ? energyTypes.map(type => attached[type]) : Object.values(attached);
             return sum + counted.reduce((total, count) => total + count, 0);
         }, 0);
+    }
+    if (effectValue.type === 'count' && effectValue.countType === 'stadium') {
+        return countStadium(effectValue.criteria, handlerData.stadium.activeStadium, sourcePlayer);
     }
     throw new Error(`Cannot resolve ${effectValue.type} value from a handler view`);
 }
