@@ -1,12 +1,12 @@
 import { FieldTarget, FieldTargetCriteria } from './targets/field-target.js';
 import { EffectValue } from './effect-value-types.js';
 import { AttachableEnergyType } from './energy-types.js';
-import { CardTarget } from './targets/card-target.js';
+import { CardTarget, ResolvedCardTarget } from './targets/card-target.js';
 import { ChoiceTarget } from './targets/choice-target.js';
 import { PlayerTarget } from './targets/player-target.js';
 import { Duration } from './duration-types.js';
 import { EnergyTarget } from './targets/energy-target.js';
-import { CardCriteria, CreatureCardCriteria } from './criteria/card-criteria.js';
+import { CardCriteria, CreatureCardTypeCriteria } from './criteria/card-criteria.js';
 import { Trigger } from './card-types.js';
 
 export type TriggerType = Trigger['type'];
@@ -444,20 +444,26 @@ export type TryThenEffect<TContextualRefs extends string = string> = {
 };
 
 /**
- * Represents an effect that places random matching creatures from deck onto the bench.
+ * Represents an effect that puts creatures from a hand, deck or discard pile onto the bench of the
+ * player whose cards they are, while that bench has room.
  * @property {string} type - Always 'pull-to-bench' to identify this effect type
- * @property {CreatureCardCriteria} criteria - Criteria for which creatures to pull
- * @property {number | EffectValue} count - Maximum number of creatures to place on bench, evaluated when the effect resolves
- * @example { type: 'pull-to-bench', criteria: { stage: 0 }, count: 1 }
+ * @property {CreatureCardTarget} source - The creatures to place (fixed, chosen or random)
+ * @example { type: 'pull-to-bench', source: { type: 'random', player: 'self', location: 'deck', criteria: { cardType: 'creature', stage: 0 }, count: 1 } }
  * // Put 1 random basic creature from your deck onto your bench
- * @example { type: 'pull-to-bench', criteria: { stage: 0 }, count: { type: 'coin-flip', headsValue: 1, tailsValue: 0, flipCount: 2 } }
+ * @example { type: 'pull-to-bench', source: { type: 'random', player: 'self', location: 'deck', criteria: { cardType: 'creature', stage: 0 }, count: { type: 'coin-flip', headsValue: 1, tailsValue: 0, flipCount: 2 } } }
  * // Flip 2 coins; put a random basic creature onto your bench for each heads
+ * @example { type: 'pull-to-bench', source: { type: 'single-choice', chooser: 'self', player: 'opponent', location: 'discard', criteria: { cardType: 'creature', stage: 0 } } }
+ * // Put a basic creature from your opponent's discard pile onto their bench
  */
 export type PullToBenchEffect = {
     type: 'pull-to-bench';
-    criteria: CreatureCardCriteria;
-    count: number | EffectValue;
+    source: CreatureCardTarget;
 };
+
+/**
+ * A card target that can only ever match creatures, by requiring creature criteria.
+ */
+export type CreatureCardTarget = (Exclude<CardTarget, ResolvedCardTarget> & { criteria: CreatureCardTypeCriteria }) | ResolvedCardTarget;
 
 /**
  * Immediate effects that are resolved immediately and don't persist over time.

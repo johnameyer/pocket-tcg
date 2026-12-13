@@ -15,6 +15,9 @@ import { TurnCounterController } from './turn-counter-controller.js';
 import { HandController } from './hand-controller.js';
 import { DeckController } from './deck-controller.js';
 
+/** A field holds the active creature and up to 3 benched ones */
+export const MAX_FIELD_SIZE = 4;
+
 export type FieldCard = {
     instanceId: string; // Unique instance ID for this specific card copy
     damageTaken: number;
@@ -468,6 +471,11 @@ export class FieldController extends GlobalController<FieldState, FieldDependenc
     }
     
     // Add a card to a player's bench
+    /** Whether a player has room on their bench */
+    public hasBenchSpace(playerId: number): boolean {
+        return (this.state.creatures[playerId]?.length ?? 0) < MAX_FIELD_SIZE;
+    }
+
     public addToBench(playerId: number, templateId: string, instanceId?: string): boolean {
         if (playerId < 0 || playerId >= this.state.creatures.length) {
             throw new Error(`Invalid player ID: ${playerId}`);
@@ -478,8 +486,7 @@ export class FieldController extends GlobalController<FieldState, FieldDependenc
             this.state.creatures[playerId] = [];
         }
         
-        // Check if bench is full (max 3 benched + 1 active = 4 total)
-        if (this.state.creatures[playerId].length >= 4) {
+        if (!this.hasBenchSpace(playerId)) {
             return false;
         }
         
