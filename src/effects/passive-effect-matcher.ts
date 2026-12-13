@@ -335,7 +335,7 @@ export class PassiveEffectMatcher {
             }
             
             // Extract the modifier amount
-            totalModifier += typeof effect.amount === 'object' && 'value' in effect.amount ? effect.amount.value : 0;
+            totalModifier += getEffectValueFromView(effect.amount, handlerData, cardRepository, passiveEffect.sourcePlayer);
         }
         
         // Apply modifiers to each requirement
