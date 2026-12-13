@@ -617,11 +617,11 @@ describe('Count Effect Value', () => {
             it('should be 1 for the stadium in play', () => {
                 const handlerData = HandlerDataBuilder.default(HandlerDataBuilder.withStadium('basic-stadium', 1, 'Basic Stadium'));
 
-                expect(getEffectValueFromView(anyStadium, handlerData, testRepository, 0)).to.equal(1);
+                expect(getEffectValueFromView(anyStadium, handlerData, testRepository, { sourcePlayer: 0 })).to.equal(1);
             });
 
             it('should be 0 without a stadium', () => {
-                expect(getEffectValueFromView(anyStadium, HandlerDataBuilder.default(), testRepository, 0)).to.equal(0);
+                expect(getEffectValueFromView(anyStadium, HandlerDataBuilder.default(), testRepository, { sourcePlayer: 0 })).to.equal(0);
             });
 
             it('should scale the presence with arithmetic', () => {
@@ -631,8 +631,8 @@ describe('Count Effect Value', () => {
                     { type: 'multiplication' as const, base: anyStadium, multiplier: { type: 'constant' as const, value: 40 }},
                 ] };
 
-                expect(getEffectValueFromView(bonus, handlerData, testRepository, 0)).to.equal(60);
-                expect(getEffectValueFromView(bonus, HandlerDataBuilder.default(), testRepository, 0)).to.equal(20);
+                expect(getEffectValueFromView(bonus, handlerData, testRepository, { sourcePlayer: 0 })).to.equal(60);
+                expect(getEffectValueFromView(bonus, HandlerDataBuilder.default(), testRepository, { sourcePlayer: 0 })).to.equal(20);
             });
 
             it('should match criteria relative to the source player', () => {
@@ -640,9 +640,9 @@ describe('Count Effect Value', () => {
                 const ownStadium: StadiumInPlayValue = { type: 'stadium-in-play', criteria: { player: 'self' }};
                 const otherName: StadiumInPlayValue = { type: 'stadium-in-play', criteria: { names: [ 'Other Stadium' ] }};
 
-                expect(getEffectValueFromView(ownStadium, handlerData, testRepository, 1)).to.equal(1, 'Should count the stadium for the player who played it');
-                expect(getEffectValueFromView(ownStadium, handlerData, testRepository, 0)).to.equal(0, 'Should not count it for the other player');
-                expect(getEffectValueFromView(otherName, handlerData, testRepository, 1)).to.equal(0, 'Should not count a differently named stadium');
+                expect(getEffectValueFromView(ownStadium, handlerData, testRepository, { sourcePlayer: 1 })).to.equal(1, 'Should count the stadium for the player who played it');
+                expect(getEffectValueFromView(ownStadium, handlerData, testRepository, { sourcePlayer: 0 })).to.equal(0, 'Should not count it for the other player');
+                expect(getEffectValueFromView(otherName, handlerData, testRepository, { sourcePlayer: 1 })).to.equal(0, 'Should not count a differently named stadium');
             });
 
             it('should match names with contains and excludeNames', () => {
@@ -650,8 +650,8 @@ describe('Count Effect Value', () => {
                 const containing: StadiumInPlayValue = { type: 'stadium-in-play', criteria: { names: { contains: 'Basic' }}};
                 const excluded: StadiumInPlayValue = { type: 'stadium-in-play', criteria: { excludeNames: { contains: 'Stadium' }}};
 
-                expect(getEffectValueFromView(containing, handlerData, testRepository, 0)).to.equal(1);
-                expect(getEffectValueFromView(excluded, handlerData, testRepository, 0)).to.equal(0);
+                expect(getEffectValueFromView(containing, handlerData, testRepository, { sourcePlayer: 0 })).to.equal(1);
+                expect(getEffectValueFromView(excluded, handlerData, testRepository, { sourcePlayer: 0 })).to.equal(0);
             });
 
             it('should be resolvable from a view', () => {

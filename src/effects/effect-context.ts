@@ -47,6 +47,13 @@ export type CardPlayedEffectContext = BaseEffectContext & {
     sourceToolInstanceId?: string;
 };
 
+// Registered passive effect context - for evaluating the values of a passive effect (e.g. a damage modifier's amount)
+export type PassiveEffectContext = BaseEffectContext & {
+    type: 'passive';
+    /** Field instance ID of the creature the passive effect is registered for (with the ability or holding the tool), if any */
+    sourceInstanceId?: string;
+};
+
 // Trigger effect contexts — one per trigger event type
 
 export type DamagedTriggerEffectContext = BaseTriggerContext & {
@@ -110,6 +117,7 @@ export type EffectContext =
     | AttackEffectContext
     | AbilityEffectContext
     | CardPlayedEffectContext
+    | PassiveEffectContext
     | TriggerEffectContext;
 
 export function isTriggerContext(context: EffectContext): context is TriggerEffectContext {

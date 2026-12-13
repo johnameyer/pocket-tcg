@@ -136,7 +136,7 @@ export function initializePassiveEffectsForTestState(
                                 effect: effect.modifier,
                                 duration: effect.modifier.duration,
                                 createdTurn: state.turnCounter.turnNumber,
-                                cardInstanceId: currentForm.instanceId, // Track which card instance this is tied to
+                                cardInstanceId: creature.fieldInstanceId, // The field instance the ability is registered for, as in play
                             };
                             
                             state.effects.activePassiveEffects.push(passiveEffect);

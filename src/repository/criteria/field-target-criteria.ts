@@ -33,11 +33,25 @@ export type FieldCriteria = {
  * @example { player: 'opponent', location: 'field', position: 'active' } // Opponent's active creature
  * @example { player: 'self', location: 'field', fieldCriteria: { hasDamage: true } } // Own damaged creatures
  * @example { location: 'field', fieldCriteria: { cardCriteria: { stage: 0 } } } // Any basic creatures on field
+ * @example { isSource: true } // The creature with the ability ("this creature")
+ * @example { isSource: true, position: 'bench' } // The creature with the ability, while it is on the bench
  */
 export type FieldTargetCriteria = {
     /** Player to match: resolved against `PassiveEffect.sourcePlayer` for passive effects */
     player?: 'self' | 'opponent';
     position?: 'active' | 'bench';
+    /**
+     * Only the creature the effect comes from: the creature with the ability (or holding the tool,
+     * or using the attack) — "this creature" in card text.
+     *
+     * For passive effects this is bound to the field instance the effect was registered for, so it
+     * follows the creature between the active spot and the bench and through evolution, and matches
+     * nothing once the creature leaves play. Only ability and tool passives are registered for a
+     * creature; passives from attacks, supporters, items and stadiums match no creature with it.
+     *
+     * Combine with `position` for "as long as this creature is on the bench / in the active spot".
+     */
+    isSource?: true;
     location?: 'field' | 'hand' | 'deck';
     fieldCriteria?: FieldCriteria;
 };

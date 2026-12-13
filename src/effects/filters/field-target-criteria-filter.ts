@@ -129,7 +129,7 @@ export class FieldTargetCriteriaFilter {
      * @param fieldIndex The creature's field position (0 = active, 1+ = bench)
      * @param creaturePlayerId The player ID that owns the creature
      * @param passiveEffect The effect being matched — used to resolve 'self'/'opponent' via
-     *   `sourcePlayer`, and (see below) to bind tool-sourced effects to their one holder
+     *   `sourcePlayer`, and (see below) to bind `isSource` and tool-sourced effects to their creature
      * @param creatureFieldInstanceId The creature's stable field instance id (persists through
      *   evolution) — distinct from `creature.instanceId`, which is only the current evolution
      *   stage's id. Needed to check `passiveEffect.cardInstanceId` correctly for a creature that
@@ -155,20 +155,21 @@ export class FieldTargetCriteriaFilter {
         }
 
         /*
-         * A Tool card is always bound to the one creature it's attached to — never a field-wide
-         * effect — regardless of what its own target criteria otherwise says (e.g. Giant Cape's
-         * "+20 HP" has no explicit instance restriction in its criteria, but by game rule can
-         * never apply to any creature but its holder). `cardInstanceId` is already that holder's
-         * stable field instance id for tool-sourced effects (only `toolInstanceId` is set),
-         * captured at attach time — so this stops a tool's bonus/reduction/cost-modification/etc.
-         * from "sticking to a slot" once its actual holder moves elsewhere and a different
-         * creature occupies that slot. This applies uniformly to every modifier type routed
-         * through here (hp-bonus, damage-boost, damage-reduction, retreat-cost-modification, ...)
-         * — not special-cased per type. Ability/attack-sourced effects (`toolInstanceId`
-         * undefined) are unaffected; their targeting is governed purely by the criteria itself.
+         * Bind the effect to the creature it was registered for. `cardInstanceId` is the stable
+         * field instance id of the creature with the ability or holding the tool, captured when
+         * the effect was registered — so the effect follows that creature between the active spot
+         * and the bench and through evolution, rather than "sticking to a slot" that a different
+         * creature then occupies.
+         *
+         * An ability opts in with `isSource`. A Tool card's own-side criteria always bind to its
+         * holder — never a field-wide effect — regardless of what its criteria otherwise say (e.g.
+         * a "+20 HP" tool has no explicit instance restriction, but by game rule can never apply
+         * to any creature but its holder). This applies uniformly to every modifier type routed
+         * through here (hp-bonus, damage-boost, damage-reduction, retreat-cost-modification, ...).
          */
-        if (criteria.player === 'self' && passiveEffect.toolInstanceId !== undefined
-            && creatureFieldInstanceId !== passiveEffect.cardInstanceId) {
+        const boundToSource = criteria.isSource === true
+            || (criteria.player === 'self' && passiveEffect.toolInstanceId !== undefined);
+        if (boundToSource && (passiveEffect.cardInstanceId === undefined || creatureFieldInstanceId !== passiveEffect.cardInstanceId)) {
             return false;
         }
 

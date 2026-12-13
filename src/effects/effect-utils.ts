@@ -11,6 +11,7 @@ import { EnergyController } from '../controllers/energy-controller.js';
 import { StadiumState } from '../controllers/stadium-controller.js';
 import { toFieldCard, getFieldInstanceId, getCurrentInstanceId } from '../utils/field-card-utils.js';
 import { getRelativePlayer } from '../utils/player-target-utils.js';
+import type { PassiveEffect } from '../controllers/effect-controller.js';
 import { EffectContext, isTriggerContext } from './effect-context.js';
 import { FieldTargetResolver } from './target-resolvers/field-target-resolver.js';
 import { CardTargetResolver } from './target-resolvers/card-target-resolver.js';
@@ -356,17 +357,35 @@ function getContextCreaturePosition(controllers: Controllers, context: EffectCon
 }
 
 /**
+ * Whose point of view a value read from a handler view takes: a passive effect, or the player of a card being played.
+ */
+export type ValueSource = Pick<PassiveEffect, 'sourcePlayer' | 'cardInstanceId'>;
+
+/**
  * Resolves the values used by passive costs from a handler view, so that handlers and the event handler agree.
  * Only constants, arithmetic, comparisons and field / energy counts and Stadium presence can be read from a view (see `isResolvableFromView`).
+ *
+ * @param effectValue The value to resolve
+ * @param handlerData View of the game state
+ * @param cardRepository Card repository for criteria matching
+ * @param passiveEffect What the value belongs to: 'self' / 'opponent' resolve against its owner
+ *   and `isSource` against the creature it is registered for, if any
  */
-export function getEffectValueFromView(effectValue: EffectValue, handlerData: HandlerData, cardRepository: CardRepository, sourcePlayer: number): number {
-    const evaluate = (value: EffectValue) => getEffectValueFromView(value, handlerData, cardRepository, sourcePlayer);
+export function getEffectValueFromView(
+    effectValue: EffectValue,
+    handlerData: HandlerData,
+    cardRepository: CardRepository,
+    passiveEffect: ValueSource,
+): number {
+    const evaluate = (value: EffectValue) => getEffectValueFromView(value, handlerData, cardRepository, passiveEffect);
     const matchingCreatures = (criteria: FieldTargetCriteria) => handlerData.field.creatures.flatMap((creatures, playerId) => {
-        const isOwn = playerId === sourcePlayer;
+        const isOwn = playerId === passiveEffect.sourcePlayer;
         if (criteria.player === 'self' && !isOwn || criteria.player === 'opponent' && isOwn) {
             return [];
         }
-        return creatures.filter((creature, fieldIndex) => FieldTargetResolver.creatureMatchesCriteria(toFieldCard(creature), criteria, handlerData, cardRepository, playerId, fieldIndex));
+        return creatures.filter((creature, fieldIndex) => FieldTargetResolver.creatureMatchesCriteria(
+            toFieldCard(creature), criteria, handlerData, cardRepository, playerId, fieldIndex, passiveEffect.cardInstanceId,
+        ));
     });
 
     if (effectValue.type === 'constant') {
@@ -396,7 +415,7 @@ export function getEffectValueFromView(effectValue: EffectValue, handlerData: Ha
         }, 0);
     }
     if (effectValue.type === 'stadium-in-play') {
-        return stadiumInPlay(effectValue.criteria, handlerData.stadium.activeStadium, sourcePlayer);
+        return stadiumInPlay(effectValue.criteria, handlerData.stadium.activeStadium, passiveEffect.sourcePlayer);
     }
     throw new Error(`Cannot resolve ${effectValue.type} value from a handler view`);
 }
@@ -467,5 +486,5 @@ export function getCountFromView(count: number | EffectValue, handlerData: Handl
     if (typeof count === 'number') {
         return count;
     }
-    return isResolvableFromView(count) ? Math.max(0, getEffectValueFromView(count, handlerData, cardRepository, sourcePlayer)) : 1;
+    return isResolvableFromView(count) ? Math.max(0, getEffectValueFromView(count, handlerData, cardRepository, { sourcePlayer })) : 1;
 }

@@ -29,7 +29,7 @@ export class ConditionalDelegationEffectHandler extends AbstractEffectHandler<Co
         const checkBranch = (effects: ConditionalDelegationEffect['trueEffects']) => effects.length > 0 && effects.some(e => EffectApplier.canApplyEffect(e, handlerData, context, cardRepository));
         if (isResolvableFromView(effect.condition)) {
             // The branch taken is already known, so only it can have an effect
-            const conditionMet = getEffectValueFromView(effect.condition, handlerData, cardRepository, context.sourcePlayer) !== 0;
+            const conditionMet = getEffectValueFromView(effect.condition, handlerData, cardRepository, { sourcePlayer: context.sourcePlayer }) !== 0;
             return checkBranch(conditionMet ? effect.trueEffects : effect.falseEffects);
         }
         // Left to chance (e.g. a coin flip), so either branch may be taken
