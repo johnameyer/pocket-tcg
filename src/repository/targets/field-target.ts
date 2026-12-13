@@ -66,9 +66,9 @@ export type MultiChoiceFieldTarget = {
     chooser: 'self' | 'opponent';
     criteria: FieldTargetCriteria;
     /**
-     * Number of targets to choose; a fixed number or an EffectValue evaluated when the effect resolves.
-     * Use deterministic values here: the count is evaluated again when building the prompt, so a random value could disagree.
-     * @example { type: 'count', countType: 'field', criteria: { player: 'self', location: 'field', position: 'bench' } } // Choose one target per own benched creature
+     * Number of targets to choose; a fixed number or an EffectValue evaluated once when the target is resolved
+     * (the prompt and the validation of its answer use that same number)
+     * @example { type: 'coin-flip', headsValue: 1, tailsValue: 0, flipCount: 3 } // Choose one target per heads
      */
     count: number | EffectValue;
     /**

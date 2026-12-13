@@ -1,4 +1,4 @@
-import { CardTarget, CardLocation, ResolvedCardTarget } from '../../repository/targets/card-target.js';
+import { CardTarget, CardLocation, ResolvedCardTarget, SingleChoiceCardTarget, MultiChoiceCardTarget } from '../../repository/targets/card-target.js';
 import { Controllers } from '../../controllers/controllers.js';
 import { EffectContext } from '../effect-context.js';
 import { GameCard } from '../../controllers/card-types.js';
@@ -8,11 +8,16 @@ import { CardCriteriaFilter } from '../filters/card-criteria-filter.js';
 import { resolveCount } from '../effect-utils.js';
 
 /**
+ * A choice card target as put to the player, with any multi-choice `count` evaluated to the number of cards to choose.
+ */
+export type PromptedCardTarget = SingleChoiceCardTarget | (MultiChoiceCardTarget & { count: number });
+
+/**
  * Result of resolving a `CardTarget` through the generic ResolutionRequirement pipeline.
  */
 export type CardTargetResolutionResult =
     | ResolvedCardTarget
-    | { type: 'requires-selection', availableCards: GameCard[] }
+    | { type: 'requires-selection', availableCards: GameCard[], target: PromptedCardTarget }
     | { type: 'no-valid-targets' };
 
 /**
@@ -68,7 +73,9 @@ export class CardTargetResolver {
         }
 
         if (target.type === 'multi-choice') {
-            const count = resolveCount(target.count, controllers, context);
+            // Evaluate the count once: the prompt reads it from the carried target
+            const counted = { ...target, count: resolveCount(target.count, controllers, context) };
+            const count = counted.count;
             if (count === 0) {
                 // Choosing no cards needs no prompt
                 return { type: 'resolved', cards: [] };
@@ -76,7 +83,7 @@ export class CardTargetResolver {
             if (cards.length <= count) {
                 return { type: 'resolved', cards: cards.map(card => ({ instanceId: card.instanceId })) };
             }
-            return { type: 'requires-selection', availableCards: cards };
+            return { type: 'requires-selection', availableCards: cards, target: counted };
         }
 
         // single-choice
@@ -84,7 +91,7 @@ export class CardTargetResolver {
             return { type: 'resolved', cards: [{ instanceId: cards[0].instanceId }] };
         }
 
-        return { type: 'requires-selection', availableCards: cards };
+        return { type: 'requires-selection', availableCards: cards, target };
     }
 
     /**
