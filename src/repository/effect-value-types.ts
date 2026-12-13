@@ -1,7 +1,7 @@
 import { FieldCriteria, FieldTargetCriteria } from './criteria/field-target-criteria.js';
 import { CardCriteria } from './criteria/card-criteria.js';
 import { EnergyCriteria } from './targets/energy-target.js';
-import { CardLocation } from './targets/card-target.js';
+import { CardZone } from './targets/card-target.js';
 
 /**
  * Represents a constant numeric value.
@@ -115,14 +115,14 @@ export type EnergyCountValue = {
  * Represents counting cards matching criteria in hand, deck, or discard.
  * @example { type: 'count', countType: 'card', player: 'opponent', location: 'hand' } // Count opponent's hand
  * @example { type: 'count', countType: 'card', player: 'self', location: 'discard', criteria: { cardType: 'supporter' } } // Count supporters in discard
+ * @example { type: 'count', countType: 'card', player: 'self', location: 'deck', window: { from: 'top', n: 3 }, criteria: { cardType: 'item' } } // Count items among the top 3 cards of the deck
  */
 export type CardCountValue = {
     type: 'count';
     countType: 'card';
     player: 'self' | 'opponent';
-    location: CardLocation;
     criteria?: CardCriteria;
-};
+} & CardZone;
 
 /**
  * Represents counting damage on a specific creature.

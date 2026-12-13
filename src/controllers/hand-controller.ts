@@ -148,6 +148,11 @@ export class HandController extends AbstractController<GameCard[][], HandDepende
         };
     }
     
+    // Add cards to a player's hand
+    addCards(playerId: number, cards: GameCard[]): void {
+        this.state[playerId].push(...cards);
+    }
+
     // Remove specific cards from hand; the caller decides where they go
     removeCards(playerId: number, cardsToRemove: GameCard[]): void {
         for (const cardToRemove of cardsToRemove) {

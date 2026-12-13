@@ -1,4 +1,5 @@
 import { Controllers } from '../../controllers/controllers.js';
+import { getRelativePlayer } from '../chooser-utils.js';
 import { ShuffleEffect } from '../../repository/effect-types.js';
 import { PlayerTarget } from '../../repository/targets/player-target.js';
 import { EffectContext } from '../effect-context.js';
@@ -59,7 +60,7 @@ export class ShuffleEffectHandler extends AbstractEffectHandler<ShuffleEffect> {
         }
         
         // Determine which player's deck to shuffle
-        const playerId = effect.target === 'self' ? context.sourcePlayer : 1 - context.sourcePlayer;
+        const playerId = getRelativePlayer(effect.target, context.sourcePlayer);
         
         // Check if this effect should shuffle the hand into the deck
         if (effect.shuffleHand) {

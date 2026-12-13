@@ -83,6 +83,8 @@ export type PendingCardSelection = BasePendingSelection & {
     selectionType: 'card';
     /** Location of the cards to select from */
     location: CardLocation;
+    /** The player whose cards these are, which can differ from the chooser (`playerId`) */
+    ownerId: number;
     /** Number of cards to select */
     count: number;
     /** Minimum number of cards (defaults to count) */

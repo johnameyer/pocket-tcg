@@ -182,8 +182,24 @@ export class DeckController extends AbstractController<GameCard[][], DeckDepende
         }
     }
 
+    // Put a card on top of a player's deck
     addCard(playerId: number, card: GameCard): void {
         this.state[playerId].push(card);
+    }
+
+    // Put a card on the bottom of a player's deck
+    addCardToBottom(playerId: number, card: GameCard): void {
+        this.state[playerId].unshift(card);
+    }
+
+    // Remove specific cards from a player's deck; the caller decides where they go
+    removeCards(playerId: number, cardsToRemove: GameCard[]): void {
+        for (const cardToRemove of cardsToRemove) {
+            const index = this.state[playerId].findIndex(card => card.instanceId === cardToRemove.instanceId);
+            if (index !== -1) {
+                this.state[playerId].splice(index, 1);
+            }
+        }
     }
 
     shuffle(playerId: number): void {

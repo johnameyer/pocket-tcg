@@ -65,10 +65,10 @@ describe('Full Game Conservation', () => {
             'skip-evolution': { templateId: 'skip-evolution', name: 'Skip Evolution', effects: [{
                 type: 'evolution-skip',
                 fieldBase: { type: 'single-choice', chooser: 'self', criteria: { player: 'self', location: 'field', fieldCriteria: { cardCriteria: { stage: 0 }}}},
-                handEvolution: { type: 'single-choice', chooser: 'self', location: 'hand', criteria: { stage: 2 }},
+                handEvolution: { type: 'single-choice', chooser: 'self', player: 'self', location: 'hand', criteria: { stage: 2 }},
             }] },
             'swap-item': { templateId: 'swap-item', name: 'Swap Item', effects: [{ type: 'swap-cards', discardAmount: { type: 'constant', value: 1 }, drawAmount: { type: 'constant', value: 1 }}] },
-            'search-item': { templateId: 'search-item', name: 'Search Item', effects: [{ type: 'search', source: { type: 'single-choice', chooser: 'self', location: 'deck', criteria: { stage: 0 }}, amount: { type: 'constant', value: 1 }, destination: 'hand' }] },
+            'search-item': { templateId: 'search-item', name: 'Search Item', effects: [{ type: 'search', source: { type: 'single-choice', chooser: 'self', player: 'self', location: 'deck', criteria: { stage: 0 }}, amount: { type: 'constant', value: 1 }, destination: 'hand' }] },
             'bench-pull': { templateId: 'bench-pull', name: 'Bench Pull', effects: [{ type: 'pull-to-bench', criteria: { stage: 0 }, count: 1 }] },
             'tool-removal': { templateId: 'tool-removal', name: 'Tool Removal', effects: [{ type: 'tool-discard', target: { type: 'single-choice', chooser: 'self', criteria: { player: 'opponent', location: 'field' }}}] },
         },

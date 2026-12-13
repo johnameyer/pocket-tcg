@@ -433,7 +433,7 @@ describe('Effect value counts', () => {
             effects: [{
                 type: 'evolution-skip' as const,
                 fieldBase,
-                handEvolution: { type: 'multi-choice' as const, chooser: 'self' as const, location: 'hand' as const, criteria: { cardType: 'creature' as const }, count },
+                handEvolution: { type: 'multi-choice' as const, chooser: 'self' as const, player: 'self' as const, location: 'hand' as const, criteria: { cardType: 'creature' as const }, count },
             }],
         });
         const repository = new MockCardRepository({

@@ -136,4 +136,20 @@ export class DiscardController extends GlobalController<GameCard[][], DiscardDep
     getDiscardPileSize(playerId: number): number {
         return this.getDiscardPile(playerId).length;
     }
+
+    /**
+     * Remove specific cards from a player's discard pile; the caller decides where they go.
+     *
+     * @param playerId The player whose discard pile to remove from
+     * @param cardsToRemove The cards to remove
+     */
+    removeCards(playerId: number, cardsToRemove: GameCard[]): void {
+        const pile = this.getDiscardPile(playerId);
+        for (const cardToRemove of cardsToRemove) {
+            const index = pile.findIndex(card => card.instanceId === cardToRemove.instanceId);
+            if (index !== -1) {
+                pile.splice(index, 1);
+            }
+        }
+    }
 }

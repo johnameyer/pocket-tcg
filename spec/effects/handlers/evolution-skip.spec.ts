@@ -21,6 +21,7 @@ describe('Evolution Skip Effect', () => {
     const handEvolution: EvolutionSkipEffect['handEvolution'] = {
         type: 'single-choice',
         chooser: 'self',
+        player: 'self',
         location: 'hand',
         criteria: { cardType: 'creature' },
     };

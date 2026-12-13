@@ -231,9 +231,7 @@ export class EffectApplier {
                 const result = CardTargetResolver.resolveTarget(target, controllers, context, requirement.filter, resolved);
 
                 if (result.type === 'requires-selection') {
-                    const playerId = target.type === 'fixed'
-                        ? (target.player === 'self' ? context.sourcePlayer : 1 - context.sourcePlayer)
-                        : (target.chooser === 'self' ? context.sourcePlayer : 1 - context.sourcePlayer);
+                    const playerId = getChoosingPlayer(result.target.chooser, context);
                     const pendingCardSelection: PendingCardSelection = {
                         selectionType: 'card',
                         effect: resolvedEffect,
@@ -241,6 +239,7 @@ export class EffectApplier {
                         continuationEffects: context.selectionContinuationEffects,
                         playerId,
                         location: target.location,
+                        ownerId: CardTargetResolver.getZoneOwners(target, context.sourcePlayer)[0],
                         count: result.target.type === 'multi-choice' ? result.target.count : 1,
                         availableCards: result.availableCards,
                         resolutionIndex: i,
@@ -758,7 +757,8 @@ export class EffectApplier {
             const requirements = handler.getResolutionRequirements(effect);
             const resolvedCardTarget: ResolvedCardTarget = {
                 type: 'resolved',
-                cards: selectedCards.map(card => ({ instanceId: card.instanceId })),
+                location: pendingSelection.location,
+                cards: selectedCards.map(card => ({ instanceId: card.instanceId, playerId: pendingSelection.ownerId })),
             };
             this.resumeFromResolutionIndex(controllers, handler, requirements, effect, resolvedCardTarget, pendingSelection.resolutionIndex, context, originalContext, pendingSelection.continuationEffects);
             return;

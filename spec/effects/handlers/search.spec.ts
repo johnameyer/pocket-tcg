@@ -103,7 +103,7 @@ describe('Search Effect', () => {
                 name: 'Search Supporter',
                 effects: [{
                     type: 'search',
-                    source: { type: 'single-choice', chooser: 'self', location: 'deck', criteria: { cardType: 'creature' }},
+                    source: { type: 'single-choice', chooser: 'self', player: 'self', location: 'deck', criteria: { cardType: 'creature' }},
                     amount: { type: 'constant', value: 1 },
                     destination: 'hand',
                 }],
@@ -113,7 +113,7 @@ describe('Search Effect', () => {
                 name: 'Multi Search Supporter',
                 effects: [{
                     type: 'search',
-                    source: { type: 'multi-choice', chooser: 'self', location: 'deck', criteria: { cardType: 'creature' }, count: 2 },
+                    source: { type: 'multi-choice', chooser: 'self', player: 'self', location: 'deck', criteria: { cardType: 'creature' }, count: 2 },
                     amount: { type: 'constant', value: 2 },
                     destination: 'hand',
                 }],
@@ -123,7 +123,7 @@ describe('Search Effect', () => {
                 name: 'Trainer Search Supporter',
                 effects: [{
                     type: 'search',
-                    source: { type: 'single-choice', chooser: 'self', location: 'deck', criteria: { cardType: 'trainer' }},
+                    source: { type: 'single-choice', chooser: 'self', player: 'self', location: 'deck', criteria: { cardType: 'trainer' }},
                     amount: { type: 'constant', value: 1 },
                     destination: 'hand',
                 }],
@@ -133,7 +133,7 @@ describe('Search Effect', () => {
                 name: 'Variable Search Supporter',
                 effects: [{
                     type: 'search',
-                    source: { type: 'multi-choice', chooser: 'self', location: 'deck', criteria: { cardType: 'creature' }, count: 999 },
+                    source: { type: 'multi-choice', chooser: 'self', player: 'self', location: 'deck', criteria: { cardType: 'creature' }, count: 999 },
                     amount: { type: 'player-context-resolved', source: 'hand-size', playerContext: 'self' },
                     destination: 'hand',
                 }],
@@ -143,7 +143,7 @@ describe('Search Effect', () => {
                 name: 'Until Tails Search Supporter',
                 effects: [{
                     type: 'search',
-                    source: { type: 'multi-choice', chooser: 'self', location: 'deck', criteria: { cardType: 'creature' }, count: 999 },
+                    source: { type: 'multi-choice', chooser: 'self', player: 'self', location: 'deck', criteria: { cardType: 'creature' }, count: 999 },
                     amount: { type: 'flip-until-tails', headsValue: 1 },
                     destination: 'hand',
                 }],
@@ -153,7 +153,7 @@ describe('Search Effect', () => {
                 name: 'Any Search Supporter',
                 effects: [{
                     type: 'search',
-                    source: { type: 'single-choice', chooser: 'self', location: 'deck' },
+                    source: { type: 'single-choice', chooser: 'self', player: 'self', location: 'deck' },
                     amount: { type: 'constant', value: 1 },
                     destination: 'hand',
                 }],

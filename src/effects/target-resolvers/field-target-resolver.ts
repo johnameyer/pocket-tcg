@@ -1,4 +1,5 @@
 import { Controllers } from '../../controllers/controllers.js';
+import { getChoosingPlayer, getRelativePlayer } from '../chooser-utils.js';
 import { FieldTarget, FixedFieldTarget, FieldTargetCriteria, SingleFieldTarget, ResolvedFieldTarget, ContextualFieldTarget, SingleChoiceFieldTarget, MultiChoiceFieldTarget } from '../../repository/targets/field-target.js';
 import { CardRepository } from '../../repository/card-repository.js';
 import { HandlerData } from '../../game-handler.js';
@@ -132,7 +133,7 @@ export class FieldTargetResolver {
             }
             
             // Resolve based on player and position
-            const playerId = target.player === 'self' ? context.sourcePlayer : 1 - context.sourcePlayer;
+            const playerId = getRelativePlayer(target.player, context.sourcePlayer);
             let fieldIndex: number;
             
             if (target.position === 'active') {
@@ -310,7 +311,7 @@ export class FieldTargetResolver {
         
         // Handle single-choice and multi-choice targets
         if (target.type === 'single-choice' || target.type === 'multi-choice') {
-            const chooserId = target.chooser === 'self' ? context.sourcePlayer : 1 - context.sourcePlayer;
+            const chooserId = getChoosingPlayer(target.chooser, context);
             const criteria = target.criteria;
             
             if (criteria.location === 'field') {

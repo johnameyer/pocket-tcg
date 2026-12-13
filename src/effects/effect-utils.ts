@@ -1,8 +1,9 @@
-import { EffectValue } from '../repository/effect-value-types.js';
+import { CountValue, EffectValue } from '../repository/effect-value-types.js';
 import { Controllers } from '../controllers/controllers.js';
 import { AttachableEnergyType } from '../repository/energy-types.js';
 import { FieldCriteria, FieldTargetCriteria } from '../repository/criteria/field-target-criteria.js';
 import { AllMatchingFieldTarget } from '../repository/targets/field-target.js';
+import { CardZone } from '../repository/targets/card-target.js';
 import { CardCriteria } from '../repository/criteria/card-criteria.js';
 import { HandlerData } from '../game-handler.js';
 import { CardRepository } from '../repository/card-repository.js';
@@ -154,7 +155,7 @@ function flipUntilTails(headsValue: number, controllers: Controllers): number {
 /**
  * Resolves a count value by counting matching cards/energy/damage based on criteria.
  */
-function getCountValue(countValue: EffectValue & { type: 'count' }, controllers: Controllers, context: EffectContext): number {
+function getCountValue(countValue: CountValue, controllers: Controllers, context: EffectContext): number {
     if (countValue.countType === 'field') {
         // Count field cards matching criteria using FieldTargetResolver
         return countFieldCards(countValue.criteria, controllers, context);
@@ -163,7 +164,7 @@ function getCountValue(countValue: EffectValue & { type: 'count' }, controllers:
         return countEnergy(countValue.fieldCriteria, countValue.energyCriteria, controllers, context);
     } else if (countValue.countType === 'card') {
         // Count cards in hand/deck/discard matching criteria using CardTargetResolver
-        return countCards(countValue.player, countValue.location, countValue.criteria, controllers, context);
+        return countCards(countValue.player, countValue, countValue.criteria, controllers, context);
     } else if (countValue.countType === 'damage') {
         // Count damage on a specific creature
         return countDamage(countValue.fieldCriteria, controllers, context);
@@ -239,15 +240,15 @@ function countEnergy(
  */
 function countCards(
     player: 'self' | 'opponent',
-    location: 'hand' | 'deck' | 'discard' | 'field',
+    zone: CardZone,
     criteria: CardCriteria | undefined,
     controllers: Controllers,
     context: EffectContext,
 ): number {
     const playerId = player === 'self' ? context.sourcePlayer : (context.sourcePlayer + 1) % controllers.players.count;
 
-    // Use CardTargetResolver to get cards at location
-    const cards = CardTargetResolver.getCardsAtLocation(playerId, location, controllers);
+    // Use CardTargetResolver to get the cards in the zone (narrowed to a deck window, if any)
+    const cards = CardTargetResolver.getCardsInZone(playerId, zone, controllers, context);
     
     // Filter by criteria if provided
     if (criteria) {

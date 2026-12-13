@@ -106,6 +106,31 @@ export type SearchEffect = {
 };
 
 /**
+ * Where moved cards go. `player` is whose zone they land in, relative to the effect's owner;
+ * when omitted, each card goes back to the zone of the player it was taken from.
+ */
+export type CardDestination = (
+    | { location: 'hand' }
+    | { location: 'discard' }
+    | { location: 'deck'; placement: 'top' | 'bottom' | 'shuffle' }
+) & { player?: 'self' | 'opponent' };
+
+/**
+ * Represents an effect that moves cards from one zone to another.
+ * @property {CardTarget} source - The cards to move (fixed, chosen or random; a deck can be narrowed to its top cards)
+ * @property {CardDestination} destination - Where they go
+ * @example { type: 'move-cards', source: { type: 'fixed', player: 'opponent', location: 'deck', window: { from: 'top', n: 1 } }, destination: { location: 'discard' } }
+ * // Discard the top card of the opponent's deck
+ * @example { type: 'move-cards', source: { type: 'random', player: 'opponent', location: 'discard', criteria: { cardType: 'item' }, count: 1 }, destination: { location: 'hand', player: 'self' } }
+ * // Put a random Item from the opponent's discard pile into your hand
+ */
+export type MoveCardsEffect = {
+    type: 'move-cards';
+    source: CardTarget;
+    destination: CardDestination;
+};
+
+/**
  * Represents an effect that reveals the top N cards of a deck, moves all matching into hand,
  * and shuffles the rest back.
  * @example { type: 'peek-and-pull', n: 4, criteria: { cardType: 'item' }, destination: 'hand' }
@@ -450,6 +475,7 @@ export type ImmediateEffect<TContextualRefs extends string = string> =
     | EnergyDiscardEffect<TContextualRefs>
     | SearchEffect
     | PeekAndPullEffect
+    | MoveCardsEffect
     | MoveDamageEffect<TContextualRefs>
     | ShuffleEffect
     | HandDiscardEffect
