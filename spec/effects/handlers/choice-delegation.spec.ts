@@ -66,12 +66,14 @@ describe('Choice Delegation Effect', () => {
                 customRepository: testRepository,
                 stateCustomizer: StateBuilder.combine(
                     StateBuilder.withCreatures(0, 'basic-creature'),
+                    StateBuilder.withDamage('basic-creature-0', 30),
                     StateBuilder.withHand(0, [{ templateId: 'choice-supporter', type: 'supporter' }]),
                     StateBuilder.withDeck(0, Array(5).fill({ templateId: 'basic-creature', type: 'creature' })),
                 ),
             });
 
             expect(state.hand[0].length).to.equal(0, 'Should not draw any cards when Heal 20 is chosen');
+            expect(state.field.creatures[0][0].damageTaken).to.equal(10, 'Should heal 20 damage');
         });
     });
 
@@ -323,5 +325,104 @@ describe('Selection by the opponent', () => {
         });
 
         expect(chosen.hand[0]).to.have.length(2);
+    });
+});
+
+describe('Offering only options that can apply', () => {
+    const repository = new MockCardRepository({
+        items: {
+            'tool-or-stadium-discard': {
+                templateId: 'tool-or-stadium-discard',
+                name: 'Tool Or Stadium Discard',
+                effects: [{
+                    type: 'choice-delegation',
+                    choice: { type: 'single-choice', chooser: 'self', choices: [{ name: 'Discard Tool', value: 'Discard Tool' }, { name: 'Discard Stadium', value: 'Discard Stadium' }] },
+                    options: [
+                        {
+                            name: 'Discard Tool',
+                            effects: [{
+                                type: 'tool-discard',
+                                target: { type: 'single-choice', chooser: 'self', criteria: { location: 'field', fieldCriteria: { hasTool: true }}},
+                            }],
+                        },
+                        {
+                            name: 'Discard Stadium',
+                            effects: [{ type: 'stadium-discard' }],
+                        },
+                    ],
+                }],
+            },
+        },
+    });
+
+    const setup = (...customizers: Parameters<typeof StateBuilder.combine>) => StateBuilder.combine(
+        StateBuilder.withCreatures(0, 'basic-creature'),
+        StateBuilder.withCreatures(1, 'basic-creature'),
+        StateBuilder.withHand(0, [{ templateId: 'tool-or-stadium-discard', type: 'item' }]),
+        ...customizers,
+    );
+
+    it('discards the tool without asking when only a tool is in play', () => {
+        const { state, getExecutedCount } = runTestGame({
+            actions: [ new PlayCardResponseMessage('tool-or-stadium-discard', 'item') ],
+            customRepository: repository,
+            stateCustomizer: setup(StateBuilder.withTool('basic-creature-1', 'test-tool')),
+        });
+
+        expect(getExecutedCount()).to.equal(1);
+        expect(state.turnState.pendingSelection).to.be.undefined;
+        expect(state.tools.attachedTools['basic-creature-1']).to.be.undefined;
+        expect(state.discard[1].some(card => card.type === 'tool')).to.be.true;
+    });
+
+    it('discards the stadium without asking when only a stadium is in play', () => {
+        const { state, getExecutedCount } = runTestGame({
+            actions: [ new PlayCardResponseMessage('tool-or-stadium-discard', 'item') ],
+            customRepository: repository,
+            stateCustomizer: setup(StateBuilder.withStadium('basic-stadium', 1)),
+        });
+
+        expect(getExecutedCount()).to.equal(1);
+        expect(state.turnState.pendingSelection).to.be.undefined;
+        expect(state.stadium.activeStadium).to.be.undefined;
+        expect(state.discard[1].some(card => card.templateId === 'basic-stadium')).to.be.true;
+    });
+
+    it('offers both options when a tool and a stadium are in play', () => {
+        const { state } = runTestGame({
+            actions: [ new PlayCardResponseMessage('tool-or-stadium-discard', 'item') ],
+            customRepository: repository,
+            stateCustomizer: setup(
+                StateBuilder.withTool('basic-creature-1', 'test-tool'),
+                StateBuilder.withStadium('basic-stadium', 1),
+            ),
+        });
+
+        const pendingSelection = state.turnState.pendingSelection;
+        expect(pendingSelection?.selectionType).to.equal('choice');
+        if (pendingSelection?.selectionType === 'choice') {
+            expect(pendingSelection.choices.map(choice => choice.value)).to.deep.equal([ 'Discard Tool', 'Discard Stadium' ]);
+        }
+
+        const { state: chosen } = runTestGame({
+            actions: [ new SelectChoiceResponseMessage([ 'Discard Stadium' ]) ],
+            customRepository: repository,
+            resumeFrom: state,
+        });
+
+        expect(chosen.stadium.activeStadium).to.be.undefined;
+        expect(chosen.discard[1].some(card => card.templateId === 'basic-stadium')).to.be.true;
+        expect(chosen.tools.attachedTools['basic-creature-1']).to.not.be.undefined;
+    });
+
+    it('cannot be played when neither a tool nor a stadium is in play', () => {
+        const { state, getExecutedCount } = runTestGame({
+            actions: [ new PlayCardResponseMessage('tool-or-stadium-discard', 'item') ],
+            customRepository: repository,
+            stateCustomizer: setup(),
+        });
+
+        expect(getExecutedCount()).to.equal(0);
+        expect(state.hand[0].some(card => card.templateId === 'tool-or-stadium-discard')).to.be.true;
     });
 });

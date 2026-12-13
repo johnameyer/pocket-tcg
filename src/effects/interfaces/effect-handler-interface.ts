@@ -4,7 +4,7 @@ import { Effect, ModifierEffect } from '../../repository/effect-types.js';
 import { FieldTarget } from '../../repository/targets/field-target.js';
 import { EnergyTarget } from '../../repository/targets/energy-target.js';
 import { CardTarget } from '../../repository/targets/card-target.js';
-import { ChoiceTarget } from '../../repository/targets/choice-target.js';
+import { ChoiceOption, ChoiceTarget } from '../../repository/targets/choice-target.js';
 import { EffectContext } from '../effect-context.js';
 import { CardRepository } from '../../repository/card-repository.js';
 import { GameCard } from '../../controllers/card-types.js';
@@ -71,7 +71,8 @@ export interface ResolutionRequirement {
      * can only depend on ones that come before it in the list.
      *
      * TODO: this closure-based dependsOn/filter mechanism is a pragmatic one-off built for
-     * evolution-skip's fieldBase -> handEvolution relationship. It is NOT a general-purpose
+     * evolution-skip's fieldBase -> handEvolution relationship (choice-delegation also uses
+     * `filter`, without `dependsOn`, to offer only options that can apply). It is NOT a general-purpose
      * cross-target dependency system: filter functions aren't inspectable/serializable, and
      * this hasn't been proven out for more than one dependency edge or for cases needing
      * bidirectional/cyclic dependencies. If a second effect needs something like this, take
@@ -86,9 +87,9 @@ export interface ResolutionRequirement {
      * named in `dependsOn` have already been resolved. `resolved` maps targetProperty name
      * to that requirement's already-resolved value (a ResolvedFieldTarget/ResolvedCardTarget/
      * ResolvedMultiEnergyTarget). Return false to exclude a candidate.
-     * See the TODO on `dependsOn` above before adding a second use of this.
+     * See the TODO on `dependsOn` above before adding another use of this.
      */
-    filter?: (candidate: FieldCard | GameCard, resolved: Record<string, unknown>, controllers: Controllers) => boolean;
+    filter?: (candidate: FieldCard | GameCard | ChoiceOption, resolved: Record<string, unknown>, controllers: Controllers, context: EffectContext) => boolean;
 }
 
 /**
