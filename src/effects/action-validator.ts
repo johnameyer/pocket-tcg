@@ -83,7 +83,7 @@ export class ActionValidator {
         const isAsleep = statusEffects.some((e: StatusEffect) => e.type === 'sleep');
         const isParalyzed = statusEffects.some((e: StatusEffect) => e.type === 'paralysis');
         
-        if (isAsleep || isParalyzed || PassiveEffectMatcher.getApplicableRetreatPreventions(handlerData, playerId, 0).length > 0) {
+        if (isAsleep || isParalyzed || PassiveEffectMatcher.getApplicableRetreatPreventions(handlerData, cardRepository, playerId, 0).length > 0) {
             return false;
         }
         
