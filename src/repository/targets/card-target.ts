@@ -1,4 +1,5 @@
 import { CardCriteria } from '../criteria/card-criteria.js';
+import { EffectValue } from '../effect-value-types.js';
 
 /**
  * `CardTarget` is the single target family used for all card selection - both the
@@ -32,13 +33,14 @@ export type SingleChoiceCardTarget<TRef extends string = string> = {
 
 /**
  * A card target requiring a choice of multiple (up to `count`) cards matching `criteria`.
+ * `count` may be an EffectValue, evaluated once when the effect resolves.
  */
 export type MultiChoiceCardTarget<TRef extends string = string> = {
     type: 'multi-choice';
     chooser: 'self' | 'opponent';
     location: CardLocation;
     criteria?: CardCriteria;
-    count: number;
+    count: number | EffectValue;
 };
 
 /**

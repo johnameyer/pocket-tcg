@@ -109,11 +109,13 @@ export type SearchEffect = {
  * Represents an effect that reveals the top N cards of a deck, moves all matching into hand,
  * and shuffles the rest back.
  * @example { type: 'peek-and-pull', n: 4, criteria: { cardType: 'item' }, destination: 'hand' }
+ * @example { type: 'peek-and-pull', n: { type: 'count', countType: 'field', criteria: { player: 'self', location: 'field', fieldCriteria: { cardCriteria: { isType: 'fighting' } } } }, criteria: { cardType: 'creature' }, destination: 'hand' }
+ * // Look at one card for each own fighting creature in play
  */
 export type PeekAndPullEffect = {
     type: 'peek-and-pull';
-    /** Number of cards to look at from the top of the deck */
-    n: number;
+    /** Number of cards to look at from the top of the deck; a fixed number or an EffectValue evaluated when the effect resolves */
+    n: number | EffectValue;
     /** Criteria to filter which cards are kept */
     criteria: CardCriteria;
     destination: 'hand';
@@ -420,14 +422,16 @@ export type TryThenEffect<TContextualRefs extends string = string> = {
  * Represents an effect that places random matching creatures from deck onto the bench.
  * @property {string} type - Always 'pull-to-bench' to identify this effect type
  * @property {CreatureCardCriteria} criteria - Criteria for which creatures to pull
- * @property {number} count - Maximum number of creatures to place on bench
+ * @property {number | EffectValue} count - Maximum number of creatures to place on bench, evaluated when the effect resolves
  * @example { type: 'pull-to-bench', criteria: { stage: 0 }, count: 1 }
  * // Put 1 random basic creature from your deck onto your bench
+ * @example { type: 'pull-to-bench', criteria: { stage: 0 }, count: { type: 'coin-flip', headsValue: 1, tailsValue: 0, flipCount: 2 } }
+ * // Flip 2 coins; put a random basic creature onto your bench for each heads
  */
 export type PullToBenchEffect = {
     type: 'pull-to-bench';
     criteria: CreatureCardCriteria;
-    count: number;
+    count: number | EffectValue;
 };
 
 /**

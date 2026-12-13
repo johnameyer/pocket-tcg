@@ -18,6 +18,7 @@ import { CardTargetResolver } from './target-resolvers/card-target-resolver.js';
 import { ChoiceTargetResolver } from './target-resolvers/choice-target-resolver.js';
 import { EffectQueueProcessor } from './effect-queue-processor.js';
 import { getChoosingPlayer } from './chooser-utils.js';
+import { requireResolvedCount } from './effect-utils.js';
 
 export class EffectApplier {
     /**
@@ -71,14 +72,19 @@ export class EffectApplier {
                 ? effects.slice(effectIndex + 1)
                 : undefined;
 
-            // Get resolution requirements from handler
-            const requirements = handler.getResolutionRequirements(effect);
+            // Evaluate the target counts once, so every later step (including a selection prompt and its validation) uses the same numbers
+            const countedEffect = this.resolveTargetCounts(effect, handler.getResolutionRequirements(effect), controllers, context);
+            const requirements = handler.getResolutionRequirements(countedEffect);
+            if (requirements.some(requirement => requirement.required && this.selectsNothing(requirement.target))) {
+                // A count came out as 0, e.g. no heads were flipped: the effect has nothing to act on
+                continue;
+            }
 
             // Handle resolution for all requirements
             const effectContext = continuationEffects && continuationEffects.length > 0
                 ? { ...context, selectionContinuationEffects: continuationEffects }
                 : context;
-            const resolvedEffect = this.resolveEffectRequirements(effect, requirements, controllers, effectContext);
+            const resolvedEffect = this.resolveEffectRequirements(countedEffect, requirements, controllers, effectContext);
             if (!resolvedEffect) {
                 // Pending selection or no valid targets
                 return;
@@ -99,6 +105,39 @@ export class EffectApplier {
         }
     }
     
+    /**
+     * Replaces any dynamic `count` on the effect's targets with the number it evaluates to.
+     * Counts may be random (e.g. one per heads), so this runs once per effect resolution; the counted
+     * effect is the one that is resolved and stored on pending selections, so resuming never re-evaluates.
+     */
+    private static resolveTargetCounts(effect: Effect, requirements: ResolutionRequirement[], controllers: Controllers, context: EffectContext): Effect {
+        return requirements.reduce((counted, { targetProperty, target }) => {
+            if (!target) {
+                return counted;
+            }
+            const countedTarget = isEnergyResolutionTarget(target)
+                ? EnergyTargetResolver.withResolvedCount(target, controllers, context)
+                : isCardResolutionTarget(target)
+                    ? CardTargetResolver.withResolvedCount(target, controllers, context)
+                    : isChoiceResolutionTarget(target)
+                        ? target
+                        : FieldTargetResolver.withResolvedCount(target, controllers, context);
+            return countedTarget === target ? counted : { ...counted, [targetProperty]: countedTarget } as Effect;
+        }, effect);
+    }
+
+    /** Whether a target, once its count has been evaluated, asks for nothing at all */
+    private static selectsNothing(target: ResolutionRequirement['target']): boolean {
+        if (!target) {
+            return false;
+        }
+        return isEnergyResolutionTarget(target)
+            ? EnergyTargetResolver.selectsNothing(target)
+            : isCardResolutionTarget(target)
+                ? CardTargetResolver.selectsNothing(target)
+                : !isChoiceResolutionTarget(target) && FieldTargetResolver.selectsNothing(target);
+    }
+
     /**
      * Resolves all target requirements for an effect.
      * 
@@ -241,7 +280,7 @@ export class EffectApplier {
                         continuationEffects: context.selectionContinuationEffects,
                         playerId,
                         location: target.location,
-                        count: target.type === 'multi-choice' ? target.count : 1,
+                        count: target.type === 'multi-choice' ? requireResolvedCount(target.count) : 1,
                         availableCards: result.availableCards,
                         resolutionIndex: i,
                     };
@@ -526,7 +565,7 @@ export class EffectApplier {
                     originalContext,
                     continuationEffects: originalContext.selectionContinuationEffects,
                     playerId: getChoosingPlayer(target.chooser, originalContext),
-                    count: target.type === 'multi-choice' ? target.count : 1,
+                    count: target.type === 'multi-choice' ? requireResolvedCount(target.count) : 1,
                     availableTargets: nextAvailableTargets,
                     allowRepeats: target.type === 'multi-choice' ? target.allowRepeats : undefined,
                 };
@@ -883,7 +922,7 @@ export class EffectApplier {
         if (pendingFieldRequirement) {
             const resolution = FieldTargetResolver.resolveTarget(pendingFieldRequirement.target, controllers, context);
             const nextAvailableTargets = resolution.type === 'requires-selection' ? resolution.availableTargets : [];
-            const nextCount = pendingFieldRequirement.target.type === 'multi-choice' ? pendingFieldRequirement.target.count : 1;
+            const nextCount = pendingFieldRequirement.target.type === 'multi-choice' ? requireResolvedCount(pendingFieldRequirement.target.count) : 1;
             const nextAllowRepeats = pendingFieldRequirement.target.type === 'multi-choice' ? pendingFieldRequirement.target.allowRepeats : undefined;
             const nextPendingSelection: PendingFieldSelection = {
                 selectionType: 'field',
