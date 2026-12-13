@@ -138,6 +138,16 @@ describe('Search Effect', () => {
                     destination: 'hand',
                 }],
             },
+            'until-tails-search-supporter': {
+                templateId: 'until-tails-search-supporter',
+                name: 'Until Tails Search Supporter',
+                effects: [{
+                    type: 'search',
+                    source: { type: 'multi-choice', chooser: 'self', location: 'deck', criteria: { cardType: 'creature' }, count: 999 },
+                    amount: { type: 'coin-flip', headsValue: 1, tailsValue: 0, flipCount: 'until-tails' },
+                    destination: 'hand',
+                }],
+            },
             'any-search-supporter': {
                 templateId: 'any-search-supporter',
                 name: 'Any Search Supporter',
@@ -167,6 +177,7 @@ describe('Search Effect', () => {
     const trainerSearchSupporter = { templateId: 'trainer-search-supporter', type: 'supporter' as const };
     const variableSearchSupporter = { templateId: 'variable-search-supporter', type: 'supporter' as const };
     const anySearchSupporter = { templateId: 'any-search-supporter', type: 'supporter' as const };
+    const untilTailsSearchSupporter = { templateId: 'until-tails-search-supporter', type: 'supporter' as const };
 
     it('should search deck for 1 basic creature (basic operation)', () => {
         const { state, getExecutedCount } = runTestGame({
@@ -235,6 +246,24 @@ describe('Search Effect', () => {
         expect(getExecutedCount()).to.equal(1, 'Should have executed variable search supporter');
         expect(state.hand[0].length).to.equal(4, 'Player 0 should have 4 cards in hand (2 remaining + 2 found)');
         expect(state.deck[0].length).to.equal(2, 'Player 0 deck should have 2 cards remaining');
+    });
+
+    it('should search one card for each heads when flipping until tails', () => {
+        const { state, getExecutedCount } = runTestGame({
+            actions: [ new PlayCardResponseMessage('until-tails-search-supporter', 'supporter') ],
+            customRepository: testRepository,
+            stateCustomizer: StateBuilder.combine(
+                StateBuilder.withCreatures(0, 'basic-creature'),
+                StateBuilder.withHand(0, [ untilTailsSearchSupporter ]),
+                StateBuilder.withDeck(0, [ basicCreature, basicCreature, basicCreature, evolutionCreature, basicItem ]),
+                StateBuilder.withMockedCoinFlips([ true, true, false ]),
+            ),
+        });
+
+        expect(getExecutedCount()).to.equal(1, 'Should have executed until tails search supporter');
+        expect(state.hand[0].length).to.equal(2, 'Player 0 should have 2 cards in hand (one per heads)');
+        expect(state.deck[0].length).to.equal(3, 'Player 0 deck should have 3 cards remaining');
+        expect(state.hand[0].every(card => card.type === 'creature')).to.be.true;
     });
 
     it('should search without card type filter (any card)', () => {

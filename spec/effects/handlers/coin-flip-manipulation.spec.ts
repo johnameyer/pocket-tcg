@@ -32,6 +32,19 @@ describe('Coin Flip Manipulation Effect', () => {
                     energyRequirements: [{ type: 'lightning', amount: 1 }],
                 }],
             },
+            'until-tails-attacker': {
+                templateId: 'until-tails-attacker',
+                name: 'Until Tails Attacker',
+                maxHp: 80,
+                type: 'lightning',
+                weakness: 'fighting',
+                retreatCost: 1,
+                attacks: [{
+                    name: 'Rolling Strike',
+                    damage: { type: 'coin-flip', headsValue: 10, tailsValue: 0, flipCount: 'until-tails' },
+                    energyRequirements: [{ type: 'lightning', amount: 1 }],
+                }],
+            },
             'high-hp-creature': {
                 templateId: 'high-hp-creature',
                 name: 'High HP Creature',
@@ -114,6 +127,29 @@ describe('Coin Flip Manipulation Effect', () => {
 
         expect(getExecutedCount()).to.equal(1, 'Should have executed attack');
         expect(state.field.creatures[1][0].damageTaken).to.equal(50, 'Should deal 50 damage (heads)');
+    });
+
+    it('should guarantee the first heads when flipping until tails', () => {
+        const { state, getExecutedCount } = runTestGame({
+            actions: [
+                new PlayCardResponseMessage('coin-flip-supporter', 'supporter'),
+                new AttackResponseMessage(0),
+            ],
+            customRepository: testRepository,
+            stateCustomizer: StateBuilder.combine(
+                StateBuilder.withCreatures(0, 'until-tails-attacker'),
+                StateBuilder.withCreatures(1, 'high-hp-creature'),
+                StateBuilder.withHand(0, [ coinFlipSupporter ]),
+                StateBuilder.withEnergy('until-tails-attacker-0', { lightning: 1 }),
+            ),
+        });
+
+        // Only the first flip is guaranteed; later flips are random
+        const damage = state.field.creatures[1][0].damageTaken;
+        expect(getExecutedCount()).to.equal(2, 'Should have executed Will and attack');
+        expect(damage).to.be.at.least(10, 'Should deal at least 10 damage (guaranteed first heads)');
+        expect(damage % 10).to.equal(0, 'Should deal 10 damage per heads');
+        expect(state.coinFlip.nextFlipGuaranteedHeads).to.be.false;
     });
 
     it('should preserve Will effect until used', () => {
