@@ -462,4 +462,68 @@ describe('Retreat Cost Modification Effect', () => {
             expect(getCurrentTemplateId(state.field.creatures[0][0])).to.equal('stadium-free-retreat', 'Should not retreat without energy');
         });
     });
+
+    describe('Dynamic Amounts', () => {
+        // Retreat cost is 2 less while any creature on the Bench has Energy attached
+        const benchEnergyRepository = new MockCardRepository({
+            creatures: {
+                'low-cost-creature': testRepository.getCreature('low-cost-creature'),
+                'bench-powered-creature': {
+                    ...testRepository.getCreature('high-cost-creature'),
+                    templateId: 'bench-powered-creature',
+                    name: 'Bench Powered Creature',
+                    ability: {
+                        name: 'Bench Power',
+                        trigger: { type: 'passive' },
+                        effects: [{
+                            type: 'passive',
+                            modifier: {
+                                type: 'retreat-cost-modification', operation: 'decrease',
+                                amount: {
+                                    type: 'comparison',
+                                    left: { type: 'count', countType: 'energy', fieldCriteria: { player: 'self', position: 'bench' }},
+                                    operator: '>',
+                                    right: { type: 'constant', value: 0 },
+                                    trueValue: { type: 'constant', value: 2 },
+                                    falseValue: { type: 'constant', value: 0 },
+                                },
+                                target: { player: 'self', position: 'active' },
+                                duration: { type: 'while-in-play' },
+                            },
+                        }],
+                    },
+                },
+            },
+        });
+
+        it('should not count creatures outside the position the amount names', () => {
+            const { state } = runTestGame({
+                actions: [ expectRejected(new RetreatResponseMessage(0), 'Insufficient energy to retreat') ],
+                customRepository: benchEnergyRepository,
+                stateCustomizer: StateBuilder.combine(
+                    StateBuilder.withCreatures(0, 'bench-powered-creature', [ 'low-cost-creature' ]),
+                    StateBuilder.withCreatures(1, 'low-cost-creature'),
+                    // Energy only on the Active: the cost of 3 is not reduced
+                    StateBuilder.withEnergy('bench-powered-creature-0', { water: 1 }),
+                ),
+            });
+
+            expect(getCurrentTemplateId(state.field.creatures[0][0])).to.equal('bench-powered-creature', 'Should not have retreated without energy on the Bench');
+        });
+
+        it('should apply the amount when creatures in the named position match', () => {
+            const { state } = runTestGame({
+                actions: [ new RetreatResponseMessage(0) ],
+                customRepository: benchEnergyRepository,
+                stateCustomizer: StateBuilder.combine(
+                    StateBuilder.withCreatures(0, 'bench-powered-creature', [ 'low-cost-creature' ]),
+                    StateBuilder.withCreatures(1, 'low-cost-creature'),
+                    StateBuilder.withEnergy('bench-powered-creature-0', { water: 1 }),
+                    StateBuilder.withEnergy('low-cost-creature-0-0', { fire: 1 }),
+                ),
+            });
+
+            expect(getCurrentTemplateId(state.field.creatures[0][0])).to.equal('low-cost-creature', 'Should have retreated for the reduced cost of 1');
+        });
+    });
 });
