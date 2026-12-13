@@ -41,6 +41,74 @@ describe('Retreat Cost Modification Effect', () => {
                 retreatCost: 0,
                 attacks: [{ name: 'Psychic Attack', damage: 15, energyRequirements: [{ type: 'psychic', amount: 1 }] }],
             },
+            'floating-creature': {
+                templateId: 'floating-creature',
+                name: 'Floating Creature',
+                maxHp: 100,
+                type: 'psychic',
+                weakness: 'darkness',
+                retreatCost: 3,
+                attacks: [{ name: 'Psychic Attack', damage: 15, energyRequirements: [{ type: 'psychic', amount: 1 }] }],
+                ability: {
+                    name: 'Float',
+                    trigger: { type: 'passive' },
+                    effects: [{
+                        type: 'passive',
+                        modifier: {
+                            type: 'retreat-cost-modification', operation: 'set',
+                            amount: { type: 'constant', value: 0 },
+                            target: { isSource: true },
+                            duration: { type: 'while-in-play' },
+                        },
+                    }],
+                },
+            },
+            'charged-floater': {
+                templateId: 'charged-floater',
+                name: 'Charged Floater',
+                maxHp: 100,
+                type: 'psychic',
+                weakness: 'darkness',
+                retreatCost: 3,
+                attacks: [{ name: 'Psychic Attack', damage: 15, energyRequirements: [{ type: 'psychic', amount: 1 }] }],
+                ability: {
+                    name: 'Charged Float',
+                    trigger: { type: 'passive' },
+                    effects: [{
+                        type: 'passive',
+                        modifier: {
+                            type: 'retreat-cost-modification', operation: 'set',
+                            amount: { type: 'constant', value: 0 },
+                            // While it has any energy attached
+                            condition: { type: 'count', countType: 'energy', fieldCriteria: { isSource: true }},
+                            target: { isSource: true },
+                            duration: { type: 'while-in-play' },
+                        },
+                    }],
+                },
+            },
+            'pinned-creature': {
+                templateId: 'pinned-creature',
+                name: 'Pinned Creature',
+                maxHp: 100,
+                type: 'psychic',
+                weakness: 'darkness',
+                retreatCost: 1,
+                attacks: [{ name: 'Psychic Attack', damage: 15, energyRequirements: [{ type: 'psychic', amount: 1 }] }],
+                ability: {
+                    name: 'Pinned',
+                    trigger: { type: 'passive' },
+                    effects: [{
+                        type: 'passive',
+                        modifier: {
+                            type: 'retreat-cost-modification', operation: 'set',
+                            amount: { type: 'constant', value: 2 },
+                            target: { isSource: true },
+                            duration: { type: 'while-in-play' },
+                        },
+                    }],
+                },
+            },
         },
         items: {
             'increase-item': {
@@ -460,6 +528,99 @@ describe('Retreat Cost Modification Effect', () => {
             const { state } = retreat(expectRejected(new RetreatResponseMessage(0), 'Insufficient energy to retreat'));
 
             expect(getCurrentTemplateId(state.field.creatures[0][0])).to.equal('stadium-free-retreat', 'Should not retreat without energy');
+        });
+    });
+
+    describe('Set Operation', () => {
+        it('should retreat for free with no retreat cost', () => {
+            const { state } = runTestGame({
+                actions: [ new RetreatResponseMessage(0) ],
+                customRepository: testRepository,
+                stateCustomizer: StateBuilder.combine(
+                    StateBuilder.withCreatures(0, 'floating-creature', [ 'low-cost-creature' ]),
+                    StateBuilder.withCreatures(1, 'low-cost-creature'),
+                ),
+            });
+
+            expect(getCurrentTemplateId(state.field.creatures[0][0])).to.equal('low-cost-creature', 'Should have retreated without energy');
+        });
+
+        it('should keep no retreat cost under an opponent\'s increase', () => {
+            const { state } = runTestGame({
+                actions: [
+                    new PlayCardResponseMessage('increase-item', 'item'),
+                    new EndTurnResponseMessage(),
+                    new RetreatResponseMessage(0),
+                ],
+                customRepository: testRepository,
+                stateCustomizer: StateBuilder.combine(
+                    StateBuilder.withCreatures(0, 'low-cost-creature'),
+                    StateBuilder.withCreatures(1, 'floating-creature', [ 'high-cost-creature' ]),
+                    StateBuilder.withHand(0, [ increaseItem ]),
+                ),
+            });
+
+            expect(getCurrentTemplateId(state.field.creatures[1][0])).to.equal('high-cost-creature', 'Should have retreated without energy despite the +1');
+        });
+
+        it('should not set the retreat cost of other creatures', () => {
+            const { state } = runTestGame({
+                actions: [ expectRejected(new RetreatResponseMessage(0), 'Insufficient energy to retreat') ],
+                customRepository: testRepository,
+                stateCustomizer: StateBuilder.combine(
+                    StateBuilder.withCreatures(0, 'low-cost-creature', [ 'floating-creature' ]),
+                    StateBuilder.withCreatures(1, 'low-cost-creature'),
+                ),
+            });
+
+            expect(getCurrentTemplateId(state.field.creatures[0][0])).to.equal('low-cost-creature', 'Should not have retreated without energy');
+        });
+
+        it('should set the retreat cost after decreases', () => {
+            const { state, getExecutedCount } = runTestGame({
+                actions: [
+                    new PlayCardResponseMessage('reduce-item', 'item'),
+                    expectRejected(new RetreatResponseMessage(0), 'Insufficient energy to retreat'),
+                ],
+                customRepository: testRepository,
+                stateCustomizer: StateBuilder.combine(
+                    StateBuilder.withCreatures(0, 'pinned-creature', [ 'low-cost-creature' ]),
+                    StateBuilder.withCreatures(1, 'low-cost-creature'),
+                    StateBuilder.withEnergy('pinned-creature-0', { psychic: 1 }),
+                    StateBuilder.withHand(0, [ reduceItem ]),
+                ),
+            });
+
+            expect(getExecutedCount()).to.equal(1, 'Should only have played the item');
+            expect(getCurrentTemplateId(state.field.creatures[0][0])).to.equal('pinned-creature', 'Should not have retreated for less than the set cost of 2');
+        });
+
+        it('should set the retreat cost while its condition is met', () => {
+            const { state } = runTestGame({
+                actions: [ new RetreatResponseMessage(0) ],
+                customRepository: testRepository,
+                stateCustomizer: StateBuilder.combine(
+                    StateBuilder.withCreatures(0, 'charged-floater', [ 'low-cost-creature' ]),
+                    StateBuilder.withCreatures(1, 'low-cost-creature'),
+                    StateBuilder.withEnergy('charged-floater-0', { psychic: 1 }),
+                ),
+            });
+
+            expect(getCurrentTemplateId(state.field.creatures[0][0])).to.equal('low-cost-creature', 'Should have retreated');
+            expect(state.energy.attachedEnergyByInstance['charged-floater-0'].psychic).to.equal(1, 'Should not have paid any energy');
+        });
+
+        it('should not set the retreat cost while its condition is not met', () => {
+            const { state } = runTestGame({
+                actions: [ expectRejected(new RetreatResponseMessage(0), 'Insufficient energy to retreat') ],
+                customRepository: testRepository,
+                stateCustomizer: StateBuilder.combine(
+                    StateBuilder.withCreatures(0, 'charged-floater', [ 'low-cost-creature' ]),
+                    StateBuilder.withCreatures(1, 'low-cost-creature'),
+                ),
+            });
+
+            expect(getCurrentTemplateId(state.field.creatures[0][0])).to.equal('charged-floater', 'Should not have retreated for its cost of 3');
         });
     });
 

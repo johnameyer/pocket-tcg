@@ -1,6 +1,7 @@
 import { Controllers } from '../controllers/controllers.js';
 import { PassiveEffect } from '../controllers/effect-controller.js';
 import { PreventDamageEffect } from '../repository/effect-types.js';
+import { EffectValue } from '../repository/effect-value-types.js';
 import { FieldTargetCriteria } from '../repository/criteria/field-target-criteria.js';
 import { ControllerUtils } from '../utils/controller-utils.js';
 import { matchesPlayerTarget } from '../utils/player-target-utils.js';
@@ -182,7 +183,8 @@ export class PassiveEffectMatcher {
 
     /**
      * Calculate the effective retreat cost for a creature, considering all retreat cost modifiers.
-     * 
+     * Increases and decreases are summed and floored at 0, then the lowest applicable 'set' replaces the result.
+     *
      * @param handlerData View of the game state
      * @param cardRepository Card repository for criteria matching
      * @param playerId The player ID of the creature
@@ -198,7 +200,8 @@ export class PassiveEffectMatcher {
         baseRetreatCost: number,
     ): number {
         let effectiveRetreatCost = baseRetreatCost;
-        
+        const setRetreatCosts: number[] = [];
+
         const creature = handlerData.field.creatures[playerId]?.[fieldIndex];
         if (!creature) {
             return effectiveRetreatCost;
@@ -220,16 +223,20 @@ export class PassiveEffectMatcher {
                 continue;
             }
 
-            const amount = getEffectValueFromView(effect.amount, handlerData, cardRepository, passiveEffect);
-            if (effect.operation === 'decrease') {
-                effectiveRetreatCost -= amount;
+            const evaluate = (value: EffectValue) => getEffectValueFromView(value, handlerData, cardRepository, passiveEffect);
+            if (effect.operation === 'set') {
+                if (effect.condition === undefined || evaluate(effect.condition) !== 0) {
+                    setRetreatCosts.push(evaluate(effect.amount));
+                }
+            } else if (effect.operation === 'decrease') {
+                effectiveRetreatCost -= evaluate(effect.amount);
             } else {
-                effectiveRetreatCost += amount;
+                effectiveRetreatCost += evaluate(effect.amount);
             }
         }
-        
+
         // Retreat cost cannot be negative
-        return Math.max(0, effectiveRetreatCost);
+        return Math.max(0, setRetreatCosts.length > 0 ? Math.min(...setRetreatCosts) : effectiveRetreatCost);
     }
 
     /**
