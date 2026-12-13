@@ -329,7 +329,7 @@ export function evaluateConditionWithContext(condition: FieldCriteria, controlle
 
 /**
  * Resolves the values used by passive costs from a handler view, so that handlers and the event handler agree.
- * Only constants, comparisons and field / energy / stadium counts can be read from a view.
+ * Only constants, arithmetic, comparisons and field / energy / stadium counts can be read from a view.
  */
 export function getEffectValueFromView(effectValue: EffectValue, handlerData: HandlerData, cardRepository: CardRepository, sourcePlayer: number): number {
     const evaluate = (value: EffectValue) => getEffectValueFromView(value, handlerData, cardRepository, sourcePlayer);
@@ -343,6 +343,12 @@ export function getEffectValueFromView(effectValue: EffectValue, handlerData: Ha
 
     if (effectValue.type === 'constant') {
         return effectValue.value;
+    }
+    if (effectValue.type === 'addition') {
+        return effectValue.values.reduce((sum, value) => sum + evaluate(value), 0);
+    }
+    if (effectValue.type === 'multiplication') {
+        return evaluate(effectValue.base) * evaluate(effectValue.multiplier);
     }
     if (effectValue.type === 'comparison') {
         const compare = { '>': (a: number, b: number) => a > b, '<': (a: number, b: number) => a < b, '>=': (a: number, b: number) => a >= b, '<=': (a: number, b: number) => a <= b, '==': (a: number, b: number) => a === b };
