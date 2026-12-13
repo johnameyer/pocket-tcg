@@ -5,7 +5,7 @@ import { GameCard } from '../../controllers/card-types.js';
 import { HandlerData } from '../../game-handler.js';
 import { CardRepository } from '../../repository/card-repository.js';
 import { CardCriteriaFilter } from '../filters/card-criteria-filter.js';
-import { requireResolvedCount, resolveCount } from '../effect-utils.js';
+import { resolveCount } from '../effect-utils.js';
 
 /**
  * Result of resolving a `CardTarget` through the generic ResolutionRequirement pipeline.
@@ -53,11 +53,6 @@ export class CardTargetResolver {
             return target;
         }
 
-        if (target.type === 'multi-choice' && requireResolvedCount(target.count) === 0) {
-            // Choosing no cards needs no prompt
-            return { type: 'resolved', cards: [] };
-        }
-
         let cards = this.getAvailableCards(target, controllers, context);
 
         if (filter) {
@@ -73,7 +68,12 @@ export class CardTargetResolver {
         }
 
         if (target.type === 'multi-choice') {
-            if (cards.length <= requireResolvedCount(target.count)) {
+            const count = resolveCount(target.count, controllers, context);
+            if (count === 0) {
+                // Choosing no cards needs no prompt
+                return { type: 'resolved', cards: [] };
+            }
+            if (cards.length <= count) {
                 return { type: 'resolved', cards: cards.map(card => ({ instanceId: card.instanceId })) };
             }
             return { type: 'requires-selection', availableCards: cards };
@@ -85,21 +85,6 @@ export class CardTargetResolver {
         }
 
         return { type: 'requires-selection', availableCards: cards };
-    }
-
-    /**
-     * Evaluates the `count` of a multi-choice target once, returning the target with a fixed number in its place.
-     */
-    static withResolvedCount(target: CardTarget, controllers: Controllers, context: EffectContext): CardTarget {
-        if (target.type === 'multi-choice') {
-            return { ...target, count: resolveCount(target.count, controllers, context) };
-        }
-        return target;
-    }
-
-    /** Whether a target whose count has been evaluated asks for no cards at all */
-    static selectsNothing(target: CardTarget): boolean {
-        return target.type === 'multi-choice' && requireResolvedCount(target.count) === 0;
     }
 
     /**

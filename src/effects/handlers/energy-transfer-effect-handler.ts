@@ -51,13 +51,17 @@ export class EnergyTransferEffectHandler extends AbstractEffectHandler<EnergyTra
     
     apply(controllers: Controllers, effect: EnergyTransferEffect, context: EffectContext): void {
         const resolvedSource = effect.source as unknown as ResolvedMultiEnergyTarget;
-        if (resolvedSource.type !== 'resolved-multi' || resolvedSource.targets.length === 0) {
+        if (resolvedSource.type !== 'resolved-multi') {
             throw new Error(`Expected resolved-multi source, got ${resolvedSource?.type || 'undefined'}`);
         }
 
         const resolvedTarget = effect.target as ResolvedFieldTarget;
-        if (resolvedTarget.type !== 'resolved' || resolvedTarget.targets.length === 0) {
+        if (resolvedTarget.type !== 'resolved') {
             throw new Error(`Expected resolved target, got ${resolvedTarget?.type || 'undefined'}`);
+        }
+        if (resolvedSource.targets.length === 0 || resolvedTarget.targets.length === 0) {
+            // A count of 0 (e.g. no heads) moves nothing
+            return;
         }
 
         // Flatten the resolved source(s) into individual 1-unit energy cards, preserving origin

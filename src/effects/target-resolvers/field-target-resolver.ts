@@ -9,7 +9,7 @@ import { ControllerUtils } from '../../utils/controller-utils.js';
 import { toFieldCard, getCurrentInstanceId } from '../../utils/field-card-utils.js';
 import { EffectContext, isTriggerContext } from '../effect-context.js';
 import { FieldTargetCriteriaFilter } from '../filters/field-target-criteria-filter.js';
-import { requireResolvedCount, resolveCount } from '../effect-utils.js';
+import { resolveCount } from '../effect-utils.js';
 
 /**
  * Result of target resolution, indicating whether a target was resolved,
@@ -106,7 +106,7 @@ export class FieldTargetResolver {
 
             // When random: true, pick `count` times at random (with replacement)
             if (target.random) {
-                return this.resolveRandomPickTarget(criteria, requireResolvedCount(target.count), matchingTargets, controllers);
+                return this.resolveRandomPickTarget(criteria, resolveCount(target.count, controllers, context), matchingTargets, controllers);
             }
             
             return { type: 'all-matching', targets: matchingTargets };
@@ -200,7 +200,7 @@ export class FieldTargetResolver {
 
         // For multi-choice targets, auto-resolve when there is exactly one possible combination
         if (target.type === 'multi-choice') {
-            const count = requireResolvedCount(target.count);
+            const count = resolveCount(target.count, controllers, context);
             if (count === 0) {
                 // Choosing nothing needs no prompt
                 return { type: 'resolved', targets: [] };
@@ -242,23 +242,6 @@ export class FieldTargetResolver {
             type: 'requires-selection',
             availableTargets,
         };
-    }
-
-    /**
-     * Evaluates the `count` of a multi-choice or random target once, returning the target with a fixed number in its place.
-     * The result is what gets resolved, stored on a pending selection and validated against.
-     */
-    static withResolvedCount(target: FieldTarget, controllers: Controllers, context: EffectContext): FieldTarget {
-        if (target.type === 'multi-choice' || (target.type === 'all-matching' && target.random)) {
-            return { ...target, count: resolveCount(target.count, controllers, context) };
-        }
-        return target;
-    }
-
-    /** Whether a target whose count has been evaluated asks for no creatures at all */
-    static selectsNothing(target: FieldTarget): boolean {
-        return (target.type === 'multi-choice' || (target.type === 'all-matching' && target.random === true))
-            && requireResolvedCount(target.count) === 0;
     }
 
     /**
@@ -802,7 +785,7 @@ export class FieldTargetResolver {
                     originalContext: context,
                     continuationEffects: context.selectionContinuationEffects,
                     playerId: getChoosingPlayer(targetToUse.chooser, context),
-                    count: targetToUse.type === 'multi-choice' ? requireResolvedCount(targetToUse.count) : 1,
+                    count: targetToUse.type === 'multi-choice' ? resolveCount(targetToUse.count, controllers, context) : 1,
                     availableTargets: resolution.availableTargets,
                     allowRepeats: targetToUse.type === 'multi-choice' ? targetToUse.allowRepeats : undefined,
                 });
