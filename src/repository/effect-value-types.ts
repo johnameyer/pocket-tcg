@@ -144,9 +144,30 @@ export type DamageCountValue = {
 };
 
 /**
+ * Criteria for matching the stadium in play.
+ * @property player - Who played the stadium, relative to the source player
+ * @property name - The stadium's name
+ */
+export type StadiumCriteria = {
+    player?: 'self' | 'opponent';
+    name?: string;
+};
+
+/**
+ * Represents counting the stadium in play matching criteria, so 1 if there is one and 0 otherwise.
+ * @example { type: 'count', countType: 'stadium' } // Whether any stadium is in play
+ * @example { type: 'count', countType: 'stadium', criteria: { player: 'self' } } // Whether a stadium you played is in play
+ */
+export type StadiumCountValue = {
+    type: 'count';
+    countType: 'stadium';
+    criteria?: StadiumCriteria;
+};
+
+/**
  * Union type for all count value types.
  */
-export type CountValue = FieldCountValue | EnergyCountValue | CardCountValue | DamageCountValue;
+export type CountValue = FieldCountValue | EnergyCountValue | CardCountValue | DamageCountValue | StadiumCountValue;
 
 /**
  * Union type representing all possible effect values.

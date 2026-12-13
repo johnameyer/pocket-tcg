@@ -17,6 +17,7 @@ import { EffectApplier } from '../effect-applier.js';
  *  - Multi-flip:  { type: 'coin-flip', headsValue: 1, tailsValue: 0, flipCount: N }
  *                 (sum equals heads count; combine with ComparisonValue for a minimum heads threshold)
  *  - Energy check: { type: 'count', countType: 'energy', fieldCriteria: { player: 'self', position: 'active' } }
+ *  - Stadium check: { type: 'count', countType: 'stadium' }
  *  - Any ComparisonValue or ConditionalValue
  */
 export class ConditionalDelegationEffectHandler extends AbstractEffectHandler<ConditionalDelegationEffect> {
