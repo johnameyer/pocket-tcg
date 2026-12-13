@@ -13,6 +13,7 @@ import { evolutionSkipEffectHandler } from './evolution-skip-effect-handler.js';
 import { endTurnEffectHandler } from './end-turn-effect-handler.js';
 import { coinFlipManipulationEffectHandler } from './coin-flip-manipulation-effect-handler.js';
 import { toolDiscardEffectHandler } from './tool-discard-effect-handler.js';
+import { stadiumDiscardEffectHandler } from './stadium-discard-effect-handler.js';
 import { statusRecoveryEffectHandler } from './status-recovery-effect-handler.js';
 import { swapCardsEffectHandler } from './swap-cards-effect-handler.js';
 import { removeFieldCardEffectHandler } from './remove-field-card-effect-handler.js';
@@ -43,6 +44,7 @@ export const effectHandlers: EffectHandlerMap = {
     'end-turn': endTurnEffectHandler,
     'coin-flip-manipulation': coinFlipManipulationEffectHandler,
     'tool-discard': toolDiscardEffectHandler,
+    'stadium-discard': stadiumDiscardEffectHandler,
     'status-recovery': statusRecoveryEffectHandler,
     'swap-cards': swapCardsEffectHandler,
     'remove-field-card': removeFieldCardEffectHandler,

@@ -455,6 +455,7 @@ export type ImmediateEffect<TContextualRefs extends string = string> =
     | EvolutionSkipEffect<TContextualRefs>
     | EndTurnEffect
     | ToolDiscardEffect<TContextualRefs>
+    | StadiumDiscardEffect
     | StatusRecoveryEffect<TContextualRefs>
     | SwapCardsEffect
     | RemoveFieldCardEffect<TContextualRefs>
@@ -534,6 +535,16 @@ export type AttackEnergyCostModifierEffect = {
 export type ToolDiscardEffect<TContextualRefs extends string = string> = {
     type: 'tool-discard';
     target: FieldTarget<TContextualRefs>;
+};
+
+/**
+ * Represents an effect that discards the stadium in play to the discard pile of the player who played it.
+ * @property {string} type - Always 'stadium-discard' to identify this effect type
+ * @example { type: 'stadium-discard' }
+ * // Discard the stadium in play
+ */
+export type StadiumDiscardEffect = {
+    type: 'stadium-discard';
 };
 
 /**
