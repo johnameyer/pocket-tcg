@@ -6,6 +6,7 @@ import { StateBuilder } from '../../helpers/state-builder.js';
 import { runTestGame } from '../../helpers/test-helpers.js';
 import { MockCardRepository } from '../../mock-repository.js';
 import { isPendingCardSelection } from '../../../src/effects/pending-selection-types.js';
+import { TurnStateController } from '../../../src/controllers/turn-state-controller.js';
 
 describe('Move Cards Effect', () => {
     const creature = { templateId: 'basic-creature', type: 'creature' as const };
@@ -309,7 +310,7 @@ describe('Move Cards Effect', () => {
             expect(state.hand[0].length).to.equal(0, 'Own hand should only have lost the played supporter');
         });
 
-        it('offers the opponent\'s supporters to you', () => {
+        it('offers the opponent\'s supporters to you, and only you see them', () => {
             const { state } = runTestGame({
                 actions: [ new PlayCardResponseMessage('hand-disruption-supporter', 'supporter') ],
                 customRepository: testRepository,
@@ -323,7 +324,31 @@ describe('Move Cards Effect', () => {
                 expect(pending.availableCards.map(card => card.templateId).sort()).to.deep.equal([ 'bottom-supporter', 'self-mill-supporter' ], 'Should offer only the opponent\'s supporters');
             }
 
+            const turnState = new TurnStateController(state.turnState, {});
+            const chooserView = turnState.getFor(0).pendingSelection;
+            const opponentView = turnState.getFor(1).pendingSelection;
+            expect(chooserView && isPendingCardSelection(chooserView) && chooserView.availableCards.length).to.equal(2, 'The chooser sees the cards on offer');
+            expect(opponentView && isPendingCardSelection(opponentView) && opponentView.availableCards.length).to.equal(0, 'The other player does not');
         });
+    });
+
+    it('shows the top of the deck only to the chooser', () => {
+        const { state } = runTestGame({
+            actions: [ new PlayCardResponseMessage('choose-from-top-supporter', 'supporter') ],
+            customRepository: testRepository,
+            stateCustomizer: StateBuilder.combine(
+                StateBuilder.withCreatures(0, 'basic-creature'),
+                StateBuilder.withHand(0, [ supporter('choose-from-top-supporter') ]),
+                StateBuilder.withDeck(0, [ item, creature, creature, item, creature ]),
+            ),
+        });
+
+        const opponentView = new TurnStateController(state.turnState, {}).getFor(1).pendingSelection;
+        expect(opponentView && isPendingCardSelection(opponentView)).to.be.true;
+        if (opponentView && isPendingCardSelection(opponentView)) {
+            expect(opponentView.availableCards).to.deep.equal([], 'The opponent should not see the top cards');
+            expect(opponentView.count).to.equal(1, 'The opponent can still see that a card is being chosen');
+        }
     });
 
     describe('counting the top of the deck', () => {
