@@ -2,6 +2,7 @@ import { expect } from 'chai';
 import { runTestGame } from '../helpers/test-helpers.js';
 import { StateBuilder } from '../helpers/state-builder.js';
 import { PlayCardResponseMessage } from '../../src/messages/response/play-card-response-message.js';
+import { AttackResponseMessage } from '../../src/messages/response/attack-response-message.js';
 import { MockCardRepository } from '../mock-repository.js';
 
 describe('Effect Value Calculation', () => {
@@ -870,6 +871,55 @@ describe('Effect Value Calculation', () => {
 
             // Both have 2 creatures → 2 == 2, should heal 20
             expect(state.field.creatures[0][0].damageTaken).to.equal(10, 'Should heal 20 when counts are equal');
+        });
+    });
+
+    describe('Coin Flip Values', () => {
+        const testRepository = new MockCardRepository({
+            creatures: {
+                'triple-flip-attacker': {
+                    templateId: 'triple-flip-attacker',
+                    name: 'Triple Flip Attacker',
+                    maxHp: 80,
+                    type: 'lightning',
+                    weakness: 'fighting',
+                    retreatCost: 1,
+                    attacks: [{
+                        name: 'Triple Strike',
+                        damage: { type: 'coin-flip', headsValue: 20, tailsValue: 0, flipCount: 3 },
+                        energyRequirements: [{ type: 'lightning', amount: 1 }],
+                    }],
+                },
+                'high-hp-defender': {
+                    templateId: 'high-hp-defender',
+                    name: 'High HP Defender',
+                    maxHp: 300,
+                    type: 'colorless',
+                    weakness: 'fighting',
+                    retreatCost: 3,
+                    attacks: [{
+                        name: 'Heavy Blow',
+                        damage: 30,
+                        energyRequirements: [{ type: 'colorless', amount: 2 }],
+                    }],
+                },
+            },
+        });
+
+        it('should flip flipCount times for attack damage', () => {
+            const { state } = runTestGame({
+                actions: [ new AttackResponseMessage(0) ],
+                customRepository: testRepository,
+                stateCustomizer: StateBuilder.combine(
+                    StateBuilder.withCreatures(0, 'triple-flip-attacker'),
+                    StateBuilder.withCreatures(1, 'high-hp-defender'),
+                    StateBuilder.withEnergy('triple-flip-attacker-0', { lightning: 1 }),
+                    StateBuilder.withMockedCoinFlips([ true, false, true ]),
+                ),
+            });
+
+            expect(state.field.creatures[1][0].damageTaken).to.equal(40, 'Should deal 20 for each of the 2 heads');
+            expect(state.coinFlip.mockedResults).to.deep.equal([], 'Should consume all 3 flips');
         });
     });
 });

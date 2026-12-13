@@ -179,9 +179,8 @@ export class AttackDamageResolver {
             const multiplierValue = getEffectValue(attack.damage.multiplier, controllers, context);
             return multiplierValue * subValue;
         } else if (attack.damage.type === 'coin-flip') {
-            // Handle coin flip damage
-            const isHeads = controllers.coinFlip.performCoinFlip();
-            return isHeads ? attack.damage.headsValue : attack.damage.tailsValue;
+            // Handle coin flip damage (including multiple flips and flipping until tails)
+            return getEffectValue(attack.damage, controllers, context);
         } else if (attack.damage.type === 'addition') {
             // Handle addition damage (like Poipole's 2-Step)
             return attack.damage.values.reduce((sum: number, value) => sum + getEffectValue(value, controllers, context), 0);
