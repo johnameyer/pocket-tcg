@@ -63,7 +63,7 @@ Developed mainly though generative AI so even with test coverage there is a chan
 - ✅ Damage boost effects
 - ✅ HP bonus effects
 - ✅ Retreat prevention effects
-- ✅ Retreat cost modifiers (increase/decrease)
+- ✅ Retreat cost modifiers (increase/decrease/set)
 - ✅ Attack prevention effects
 - ✅ Card playing prevention (by card type)
 - ✅ Energy attachment prevention

@@ -330,21 +330,33 @@ export type HpBonusEffect = {
 
 /**
  * Represents an effect that modifies the energy cost of retreating.
+ *
+ * Precedence: every applicable 'increase' and 'decrease' is added to the creature's printed retreat
+ * cost, and the total is floored at 0. If any 'set' applies, it then replaces that total — so a
+ * creature with "no Retreat Cost" (set to 0) still retreats for free under an opponent's +1. If
+ * several 'set' modifiers apply, the lowest amount wins.
+ *
  * @property {string} type - Always 'retreat-cost-modification' to identify this effect type
- * @property {'increase' | 'decrease'} operation - Whether to increase or decrease the retreat cost
- * @property {EffectValue} amount - The amount to modify retreat cost by (must be positive)
+ * @property {'increase' | 'decrease' | 'set'} operation - Whether to increase or decrease the retreat cost, or set it to exactly `amount`
+ * @property {EffectValue} amount - The amount to modify retreat cost by (must be positive), or the cost to set
+ * @property {EffectValue} condition - For 'set' only: a value evaluated like `amount`; the cost is only set while it is
+ *   non-zero (an increase or decrease can instead evaluate its amount to 0). Always set when omitted.
  * @property {FieldTargetCriteria} target - Criteria for which creatures to modify retreat cost for (evaluated passively)
  * @property {Duration} duration - How long the modification persists
  * @example { type: 'retreat-cost-modification', operation: 'decrease', amount: { type: 'constant', value: 1 }, target: { player: 'self', position: 'active' }, duration: 'this-turn' }
  * // Your active creature can retreat for 1 less energy this turn
+ * @example { type: 'retreat-cost-modification', operation: 'set', amount: { type: 'constant', value: 0 }, target: { isSource: true }, duration: { type: 'while-in-play' } }
+ * // This creature has no retreat cost
  */
 export type RetreatCostModificationEffect = {
     type: 'retreat-cost-modification';
-    operation: 'increase' | 'decrease';
     amount: EffectValue;
     target: FieldTargetCriteria;
     duration: Duration;
-};
+} & (
+    | { operation: 'increase' | 'decrease' }
+    | { operation: 'set'; condition?: EffectValue }
+);
 
 /**
  * Represents an effect that evaluates any EffectValue as a condition (non-zero = true) and applies
