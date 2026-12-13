@@ -316,7 +316,7 @@ export function getEffectValueFromView(effectValue: EffectValue, handlerData: Ha
         if (criteria.player === 'self' && !isOwn || criteria.player === 'opponent' && isOwn) {
             return [];
         }
-        return creatures.filter((creature, fieldIndex) => FieldTargetResolver.creatureMatchesCriteria(toFieldCard(creature), criteria, handlerData, cardRepository, fieldIndex));
+        return creatures.filter((creature, fieldIndex) => FieldTargetResolver.creatureMatchesCriteria(toFieldCard(creature), criteria, handlerData, cardRepository, playerId, fieldIndex));
     });
 
     if (effectValue.type === 'constant') {
