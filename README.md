@@ -69,6 +69,7 @@ Developed mainly though generative AI so even with test coverage there is a chan
 - ✅ Energy attachment prevention
 - ✅ Attack energy cost modifiers
 - ✅ Evolution flexibility effects
+- ✅ Effects bound to the creature with the ability or tool, following it between the active spot and the bench
 
 ### Battle Features
 - ✅ Special ex cards (2 points when knocked out)
