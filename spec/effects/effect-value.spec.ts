@@ -3,6 +3,9 @@ import { runTestGame } from '../helpers/test-helpers.js';
 import { StateBuilder } from '../helpers/state-builder.js';
 import { PlayCardResponseMessage } from '../../src/messages/response/play-card-response-message.js';
 import { AttackResponseMessage } from '../../src/messages/response/attack-response-message.js';
+import { UseAbilityResponseMessage } from '../../src/messages/response/use-ability-response-message.js';
+import { CreatureAttack, CreatureData } from '../../src/repository/card-types.js';
+import { FieldCriteria } from '../../src/repository/criteria/field-target-criteria.js';
 import { MockCardRepository } from '../mock-repository.js';
 import { MAX_UNTIL_TAILS_FLIPS } from '../../src/effects/effect-utils.js';
 
@@ -1015,6 +1018,107 @@ describe('Effect Value Calculation', () => {
 
             expect(state.field.creatures[1][0].damageTaken).to.equal(MAX_UNTIL_TAILS_FLIPS, 'Should count heads only up to the cap');
             expect(state.coinFlip.mockedResults.length).to.equal(5, 'Should stop flipping once the cap is reached');
+        });
+    });
+
+    describe('Conditional Values', () => {
+        const strike = (name: string, condition: FieldCriteria, trueValue: number): CreatureAttack => ({
+            name,
+            damage: { type: 'conditional', condition, trueValue: { type: 'constant', value: trueValue }, falseValue: { type: 'constant', value: 10 }},
+            energyRequirements: [],
+        });
+        const conditionalAttacks: CreatureAttack[] = [
+            strike('Charged Strike', { hasEnergy: { lightning: 2 }}, 60),
+            strike('Wounded Strike', { hasDamage: true }, 50),
+            {
+                name: 'Tooled Strike',
+                damage: {
+                    type: 'addition',
+                    values: [
+                        { type: 'constant', value: 20 },
+                        { type: 'conditional', condition: { hasTool: true }, trueValue: { type: 'constant', value: 30 }, falseValue: { type: 'constant', value: 0 }},
+                    ],
+                },
+                energyRequirements: [],
+            },
+        ];
+        const conditionalAbility = (name: string, condition: FieldCriteria): CreatureData['ability'] => ({
+            name,
+            trigger: { type: 'manual', unlimited: false },
+            effects: [{
+                type: 'hp',
+                operation: 'damage',
+                amount: { type: 'conditional', condition, trueValue: { type: 'constant', value: 30 }, falseValue: { type: 'constant', value: 10 }},
+                target: { type: 'fixed', player: 'opponent', position: 'active' },
+            }],
+        });
+        const creature = (templateId: string, name: string, extra: Partial<CreatureData>): CreatureData => ({
+            templateId, name, maxHp: 300, type: 'lightning', weakness: 'fighting', retreatCost: 1, attacks: conditionalAttacks, ...extra,
+        });
+
+        const testRepository = new MockCardRepository({
+            creatures: {
+                'conditional-attacker': creature('conditional-attacker', 'Conditional Attacker', {}),
+                'evolved-conditional-attacker': creature('evolved-conditional-attacker', 'Evolved Conditional Attacker', { previousStageName: 'Conditional Attacker' }),
+                'grudge-ability': creature('grudge-ability', 'Grudge Ability', { ability: conditionalAbility('Grudge', { hasDamage: true }) }),
+                'tooled-ability': creature('tooled-ability', 'Tooled Ability', { ability: conditionalAbility('Tooled', { hasTool: true }) }),
+                'high-hp-defender': creature('high-hp-defender', 'High HP Defender', { type: 'colorless' }),
+            },
+        });
+
+        const attack = (attackIndex: number, ...customizers: Parameters<typeof StateBuilder.combine>) => runTestGame({
+            actions: [ new AttackResponseMessage(attackIndex) ],
+            customRepository: testRepository,
+            stateCustomizer: StateBuilder.combine(
+                StateBuilder.withCreatures(0, 'conditional-attacker'),
+                StateBuilder.withCreatures(1, 'high-hp-defender'),
+                ...customizers,
+            ),
+        }).state.field.creatures[1][0].damageTaken;
+
+        it('should deal conditional attack damage based on attacker energy', () => {
+            expect(attack(0, StateBuilder.withEnergy('conditional-attacker-0', { lightning: 2 }))).to.equal(60, 'Should deal true damage with 2 lightning energy');
+            expect(attack(0, StateBuilder.withEnergy('conditional-attacker-0', { lightning: 1 }))).to.equal(10, 'Should deal false damage with 1 lightning energy');
+        });
+
+        it('should deal conditional attack damage based on attacker damage', () => {
+            expect(attack(1, StateBuilder.withDamage('conditional-attacker-0', 20))).to.equal(50, 'Should deal true damage when damaged');
+            expect(attack(1)).to.equal(10, 'Should deal false damage when undamaged');
+        });
+
+        it('should evaluate nested conditional damage against the attacker tool', () => {
+            expect(attack(2, StateBuilder.withTool('conditional-attacker-0', 'basic-tool'))).to.equal(50, 'Should add 30 with a tool attached');
+            expect(attack(2)).to.equal(20, 'Should add nothing without a tool');
+        });
+
+        it('should evaluate ability conditions against the damaged benched creature with the ability', () => {
+            const useBenchedGrudge = (damage: number) => runTestGame({
+                actions: [ new UseAbilityResponseMessage(1) ],
+                customRepository: testRepository,
+                stateCustomizer: StateBuilder.combine(
+                    StateBuilder.withCreatures(0, 'conditional-attacker', [ 'grudge-ability' ]),
+                    StateBuilder.withCreatures(1, 'high-hp-defender'),
+                    StateBuilder.withDamage('grudge-ability-0-0', damage),
+                ),
+            }).state.field.creatures[1][0].damageTaken;
+
+            expect(useBenchedGrudge(20)).to.equal(30, 'Should deal true damage when the ability creature is damaged');
+            expect(useBenchedGrudge(0)).to.equal(10, 'Should deal false damage when the ability creature is undamaged');
+        });
+
+        it('should evaluate ability conditions beyond energy and damage', () => {
+            const useTooled = (...customizers: Parameters<typeof StateBuilder.combine>) => runTestGame({
+                actions: [ new UseAbilityResponseMessage(0) ],
+                customRepository: testRepository,
+                stateCustomizer: StateBuilder.combine(
+                    StateBuilder.withCreatures(0, 'tooled-ability'),
+                    StateBuilder.withCreatures(1, 'high-hp-defender'),
+                    ...customizers,
+                ),
+            }).state.field.creatures[1][0].damageTaken;
+
+            expect(useTooled(StateBuilder.withTool('tooled-ability-0', 'basic-tool'))).to.equal(30, 'Should deal true damage with a tool attached');
+            expect(useTooled()).to.equal(10, 'Should deal false damage without a tool');
         });
     });
 });

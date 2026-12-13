@@ -7,11 +7,12 @@ import { CardCriteria } from '../repository/criteria/card-criteria.js';
 import { HandlerData } from '../game-handler.js';
 import { CardRepository } from '../repository/card-repository.js';
 import { EnergyController } from '../controllers/energy-controller.js';
-import { toFieldCard, getFieldInstanceId } from '../utils/field-card-utils.js';
-import { EffectContext } from './effect-context.js';
+import { toFieldCard, getFieldInstanceId, getCurrentInstanceId } from '../utils/field-card-utils.js';
+import { EffectContext, isTriggerContext } from './effect-context.js';
 import { FieldTargetResolver } from './target-resolvers/field-target-resolver.js';
 import { CardTargetResolver } from './target-resolvers/card-target-resolver.js';
 import { CardCriteriaFilter } from './filters/card-criteria-filter.js';
+import { FieldTargetCriteriaFilter } from './filters/field-target-criteria-filter.js';
 
 // TODO remove
 /**
@@ -281,51 +282,52 @@ function countDamage(fieldCriteria: FieldTargetCriteria, controllers: Controller
     return 0;
 }
 
-// TODO: Consider unifying this with ConditionEvaluator class to eliminate duplication
+/**
+ * Evaluates field criteria against the creature an effect comes from: the attacker for attacks,
+ * the creature with the ability for abilities and the creature that owns the trigger for triggers.
+ * Played cards (supporters, items, tools and stadiums) have no creature of their own, so a
+ * condition there is a card data error and throws.
+ */
 export function evaluateConditionWithContext(condition: FieldCriteria, controllers: Controllers, context: EffectContext): boolean {
-    const fieldCondition = condition as FieldCriteria;
-    if (fieldCondition.hasEnergy) {
-        let creatureInstanceId = '';
-        
-        if (context.type === 'ability') {
-            creatureInstanceId = context.creatureInstanceId;
-        } else if (context.type === 'attack') {
-            creatureInstanceId = context.attackerInstanceId;
-        }
-        
-        if (!creatureInstanceId) {
-            return false; 
-        }
-        
-        // Get the energy type and required count
-        const energyType = Object.keys(fieldCondition.hasEnergy)[0] as AttachableEnergyType;
-        const requiredCount = fieldCondition.hasEnergy[energyType] || 1; // Default to 1 if undefined
-        // TODO rather than a single energy type support comparing each
-        
-        // Check if the creature has enough energy of the specified type
-        const energyCount = controllers.energy.countEnergyTypeByInstance(
-            creatureInstanceId, 
-            energyType,
-        );
-        
-        return energyCount >= requiredCount;
-    } else if (fieldCondition.hasDamage) {
-        // For attack context, check if the attacker has damage
-        if (context.type === 'attack') {
-            // Get the active creature for the source player (attacker)
-            const activecreature = controllers.field.getCardByPosition(context.sourcePlayer, 0);
-            if (!activecreature) {
-                return false; 
-            }
-            
-            // Check if the creature has any damage
-            return activecreature.damageTaken > 0;
-        } else if (context.type === 'ability') {
-            // TODO: We should pass the creature with the ability in the context from upstream
-            return false;
+    const fieldIndex = getContextCreaturePosition(controllers, context);
+    const card = controllers.field.getRawCardByPosition(context.sourcePlayer, fieldIndex)!;
+    const fieldInstanceId = controllers.field.getFieldInstanceId(context.sourcePlayer, fieldIndex)!;
+    const tool = controllers.tools.getAttachedTool(fieldInstanceId);
+    // The filter looks attachments up by the card's own instance id, which differs from the field instance id once evolved
+    return FieldTargetCriteriaFilter.matchesFieldCriteria(
+        condition,
+        card,
+        controllers.cardRepository.cardRepository,
+        { [card.instanceId]: controllers.energy.getAttachedEnergyByInstance(fieldInstanceId) },
+        tool ? { [card.instanceId]: tool } : {},
+        controllers.statusEffects.getActiveStatusEffects(context.sourcePlayer),
+        fieldIndex,
+    );
+}
+
+/**
+ * Finds the field position of the creature an effect comes from on the source player's field.
+ */
+function getContextCreaturePosition(controllers: Controllers, context: EffectContext): number {
+    let instanceId: string;
+    if (context.type === 'attack') {
+        instanceId = context.attackerInstanceId;
+    } else if (context.type === 'ability') {
+        instanceId = context.creatureInstanceId;
+    } else if (isTriggerContext(context)) {
+        instanceId = context.sourceInstanceId;
+    } else {
+        throw new Error(`${context.effectName} has no creature to evaluate a condition against`);
+    }
+
+    const fieldSize = controllers.field.getCards(context.sourcePlayer).length;
+    for (let fieldIndex = 0; fieldIndex < fieldSize; fieldIndex++) {
+        const card = controllers.field.getInstancedCardByPosition(context.sourcePlayer, fieldIndex)!;
+        if (getCurrentInstanceId(card) === instanceId || getFieldInstanceId(card) === instanceId) {
+            return fieldIndex;
         }
     }
-    return false;
+    throw new Error(`Creature ${instanceId} for ${context.effectName} is not on the field`);
 }
 
 /**
