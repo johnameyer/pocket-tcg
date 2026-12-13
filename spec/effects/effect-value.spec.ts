@@ -3,6 +3,7 @@ import { runTestGame } from '../helpers/test-helpers.js';
 import { StateBuilder } from '../helpers/state-builder.js';
 import { PlayCardResponseMessage } from '../../src/messages/response/play-card-response-message.js';
 import { AttackResponseMessage } from '../../src/messages/response/attack-response-message.js';
+import { EvolveResponseMessage } from '../../src/messages/response/evolve-response-message.js';
 import { UseAbilityResponseMessage } from '../../src/messages/response/use-ability-response-message.js';
 import { CreatureAttack, CreatureData } from '../../src/repository/card-types.js';
 import { FieldCriteria } from '../../src/repository/criteria/field-target-criteria.js';
@@ -1091,6 +1092,23 @@ describe('Effect Value Calculation', () => {
             expect(attack(2)).to.equal(20, 'Should add nothing without a tool');
         });
 
+        it('should evaluate conditional attack damage against an evolved attacker energy', () => {
+            const { state } = runTestGame({
+                actions: [ new EvolveResponseMessage('evolved-conditional-attacker', 0), new AttackResponseMessage(0) ],
+                customRepository: testRepository,
+                stateCustomizer: StateBuilder.combine(
+                    StateBuilder.withCreatures(0, 'conditional-attacker'),
+                    StateBuilder.withCreatures(1, 'high-hp-defender'),
+                    StateBuilder.withHand(0, [{ templateId: 'evolved-conditional-attacker' }]),
+                    StateBuilder.withTurnNumber(5),
+                    StateBuilder.withEnergy('conditional-attacker-0', { lightning: 2 }),
+                ),
+            });
+
+            expect(state.field.creatures[0][0].evolutionStack.length).to.equal(2, 'Should have evolved');
+            expect(state.field.creatures[1][0].damageTaken).to.equal(60, 'Should see energy attached before evolving');
+        });
+
         it('should evaluate ability conditions against the damaged benched creature with the ability', () => {
             const useBenchedGrudge = (damage: number) => runTestGame({
                 actions: [ new UseAbilityResponseMessage(1) ],
@@ -1119,6 +1137,76 @@ describe('Effect Value Calculation', () => {
 
             expect(useTooled(StateBuilder.withTool('tooled-ability-0', 'basic-tool'))).to.equal(30, 'Should deal true damage with a tool attached');
             expect(useTooled()).to.equal(10, 'Should deal false damage without a tool');
+        });
+    });
+
+    describe('Top-level Attack Damage Values', () => {
+        const testRepository = new MockCardRepository({
+            creatures: {
+                'value-attacker': {
+                    templateId: 'value-attacker',
+                    name: 'Value Attacker',
+                    maxHp: 80,
+                    type: 'lightning',
+                    weakness: 'fighting',
+                    retreatCost: 1,
+                    attacks: [
+                        {
+                            name: 'Energy Count',
+                            damage: { type: 'count', countType: 'energy', fieldCriteria: { player: 'self', position: 'active' }},
+                            energyRequirements: [],
+                        },
+                        {
+                            name: 'Outnumbered',
+                            damage: {
+                                type: 'comparison',
+                                left: { type: 'count', countType: 'field', criteria: { player: 'opponent' }},
+                                operator: '>',
+                                right: { type: 'count', countType: 'field', criteria: { player: 'self' }},
+                                trueValue: { type: 'constant', value: 70 },
+                                falseValue: { type: 'constant', value: 0 },
+                            },
+                            energyRequirements: [],
+                        },
+                        {
+                            name: 'Hand Count',
+                            damage: { type: 'player-context-resolved', source: 'hand-size', playerContext: 'self' },
+                            energyRequirements: [],
+                        },
+                    ],
+                },
+                'high-hp-defender': {
+                    templateId: 'high-hp-defender',
+                    name: 'High HP Defender',
+                    maxHp: 300,
+                    type: 'colorless',
+                    weakness: 'fighting',
+                    retreatCost: 3,
+                    attacks: [{ name: 'Heavy Blow', damage: 30, energyRequirements: [] }],
+                },
+            },
+        });
+
+        const attack = (attackIndex: number, ...customizers: Parameters<typeof StateBuilder.combine>) => runTestGame({
+            actions: [ new AttackResponseMessage(attackIndex) ],
+            customRepository: testRepository,
+            stateCustomizer: StateBuilder.combine(
+                StateBuilder.withCreatures(0, 'value-attacker'),
+                ...customizers,
+            ),
+        }).state.field.creatures[1][0].damageTaken;
+
+        it('should deal count damage', () => {
+            expect(attack(0, StateBuilder.withCreatures(1, 'high-hp-defender'), StateBuilder.withEnergy('value-attacker-0', { lightning: 3 }))).to.equal(3, 'Should deal 1 damage per attached energy');
+        });
+
+        it('should deal comparison damage', () => {
+            expect(attack(1, StateBuilder.withCreatures(1, 'high-hp-defender', [ 'high-hp-defender' ]))).to.equal(70, 'Should deal true damage when outnumbered');
+            expect(attack(1, StateBuilder.withCreatures(1, 'high-hp-defender'))).to.equal(0, 'Should deal false damage when not outnumbered');
+        });
+
+        it('should deal player context resolved damage', () => {
+            expect(attack(2, StateBuilder.withCreatures(1, 'high-hp-defender'), StateBuilder.withHand(0, [{ templateId: 'basic-tool', type: 'tool' }, { templateId: 'basic-tool', type: 'tool' }]))).to.equal(2, 'Should deal 1 damage per card in hand');
         });
     });
 });

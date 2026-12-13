@@ -170,53 +170,9 @@ export class AttackDamageResolver {
             return attack.damage || 0;
         }
         
-        /*
-         * TODO can we swap this all for getEffectValue(attack.damage)?
-         * Handle different damage calculation types
-         */
-        if (attack.damage.type === 'multiplication') {
-            const subValue = getEffectValue(attack.damage.base, controllers, context);
-            const multiplierValue = getEffectValue(attack.damage.multiplier, controllers, context);
-            return multiplierValue * subValue;
-        } else if (attack.damage.type === 'coin-flip' || attack.damage.type === 'flip-until-tails') {
-            // Handle coin flip damage (including multiple flips and flipping until tails)
-            return getEffectValue(attack.damage, controllers, context);
-        } else if (attack.damage.type === 'addition') {
-            // Handle addition damage (like Poipole's 2-Step)
-            return attack.damage.values.reduce((sum: number, value) => sum + getEffectValue(value, controllers, context), 0);
-        } else if (attack.damage.type === 'conditional') {
-            /*
-             * Handle conditional damage
-             * Get the attacking creature (from source player, active position)
-             */
-            const attackingCreature = controllers.field.getRawCardByPosition(
-                context.sourcePlayer,
-                0,
-            );
-            if (!attackingCreature) {
-                return 0;
-            }
-            
-            const attachedEnergy = controllers.energy.getAttachedEnergyByInstance(attackingCreature.instanceId);
-            const attachedEnergyMap = { [attackingCreature.instanceId]: attachedEnergy };
-            
-            const conditionMet = FieldTargetCriteriaFilter.matchesFieldCriteria(
-                attack.damage.condition,
-                attackingCreature,
-                controllers.cardRepository.cardRepository,
-                attachedEnergyMap,
-            );
-            return conditionMet 
-                ? getEffectValue(attack.damage.trueValue, controllers, context) 
-                : getEffectValue(attack.damage.falseValue, controllers, context);
-        } else if (attack.damage.type === 'constant') {
-            // Handle constant damage
-            return attack.damage.value;
-        }
-        
-        return 0;
+        return getEffectValue(attack.damage, controllers, context);
     }
-    
+
     /**
      * Check if a damage boost should apply to the current target.
      */
