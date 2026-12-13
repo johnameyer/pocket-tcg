@@ -178,7 +178,7 @@ export class AttackDamageResolver {
             const subValue = getEffectValue(attack.damage.base, controllers, context);
             const multiplierValue = getEffectValue(attack.damage.multiplier, controllers, context);
             return multiplierValue * subValue;
-        } else if (attack.damage.type === 'coin-flip') {
+        } else if (attack.damage.type === 'coin-flip' || attack.damage.type === 'flip-until-tails') {
             // Handle coin flip damage (including multiple flips and flipping until tails)
             return getEffectValue(attack.damage, controllers, context);
         } else if (attack.damage.type === 'addition') {

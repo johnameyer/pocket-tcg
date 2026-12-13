@@ -41,7 +41,7 @@ describe('Coin Flip Manipulation Effect', () => {
                 retreatCost: 1,
                 attacks: [{
                     name: 'Rolling Strike',
-                    damage: { type: 'coin-flip', headsValue: 10, tailsValue: 0, flipCount: 'until-tails' },
+                    damage: { type: 'flip-until-tails', headsValue: 10 },
                     energyRequirements: [{ type: 'lightning', amount: 1 }],
                 }],
             },

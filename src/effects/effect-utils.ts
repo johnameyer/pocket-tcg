@@ -88,9 +88,6 @@ export function getEffectValue(effectValue: EffectValue, controllers: Controller
         return baseValue * multiplierValue;
     } else if (effectValue.type === 'coin-flip') {
         const rawFlipCount = effectValue.flipCount ?? 1;
-        if (rawFlipCount === 'until-tails') {
-            return flipUntilTails(effectValue.headsValue, effectValue.tailsValue, controllers);
-        }
         const flipCount = typeof rawFlipCount === 'number' ? rawFlipCount : getEffectValue(rawFlipCount, controllers, context);
         let total = 0;
         for (let i = 0; i < flipCount; i++) {
@@ -98,6 +95,8 @@ export function getEffectValue(effectValue: EffectValue, controllers: Controller
             total += isHeads ? effectValue.headsValue : effectValue.tailsValue;
         }
         return total;
+    } else if (effectValue.type === 'flip-until-tails') {
+        return flipUntilTails(effectValue.headsValue, controllers);
     } else if (effectValue.type === 'addition') {
         return effectValue.values.reduce((sum: number, value: EffectValue) => sum + getEffectValue(value, controllers, context), 0);
     } else if (effectValue.type === 'conditional') {
@@ -131,20 +130,20 @@ export function getEffectValue(effectValue: EffectValue, controllers: Controller
 }
 
 /**
- * Upper bound on flips for 'until-tails' coin flips so that a rigged coin (e.g. mocked or
+ * Upper bound on flips for 'flip-until-tails' values so that a rigged coin (e.g. mocked or
  * manipulated to always land heads) cannot loop forever. A fair coin reaches this with
  * probability 2^-100, so in practice the cap only matters for rigged coins.
  */
 export const MAX_UNTIL_TAILS_FLIPS = 100;
 
 /**
- * Flips until the first tails (or MAX_UNTIL_TAILS_FLIPS heads), summing headsValue for each heads and tailsValue for the tails.
+ * Flips until the first tails (or MAX_UNTIL_TAILS_FLIPS heads), summing headsValue for each heads.
  */
-function flipUntilTails(headsValue: number, tailsValue: number, controllers: Controllers): number {
+function flipUntilTails(headsValue: number, controllers: Controllers): number {
     let total = 0;
     for (let i = 0; i < MAX_UNTIL_TAILS_FLIPS; i++) {
         if (!controllers.coinFlip.performCoinFlip()) {
-            return total + tailsValue;
+            return total;
         }
         total += headsValue;
     }

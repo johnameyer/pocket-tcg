@@ -144,7 +144,7 @@ describe('Search Effect', () => {
                 effects: [{
                     type: 'search',
                     source: { type: 'multi-choice', chooser: 'self', location: 'deck', criteria: { cardType: 'creature' }, count: 999 },
-                    amount: { type: 'coin-flip', headsValue: 1, tailsValue: 0, flipCount: 'until-tails' },
+                    amount: { type: 'flip-until-tails', headsValue: 1 },
                     destination: 'hand',
                 }],
             },

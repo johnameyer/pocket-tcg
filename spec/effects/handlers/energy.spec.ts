@@ -312,7 +312,7 @@ describe('Energy Effect', () => {
                     effects: [{
                         type: 'energy-attach',
                         energyType: 'water',
-                        amount: { type: 'coin-flip', headsValue: 1, tailsValue: 0, flipCount: 'until-tails' },
+                        amount: { type: 'flip-until-tails', headsValue: 1 },
                         target: { type: 'fixed', player: 'self', position: 'active' },
                     }],
                 },

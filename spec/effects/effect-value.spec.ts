@@ -901,7 +901,7 @@ describe('Effect Value Calculation', () => {
                     attacks: [
                         {
                             name: 'Rolling Strike',
-                            damage: { type: 'coin-flip', headsValue: 40, tailsValue: 0, flipCount: 'until-tails' },
+                            damage: { type: 'flip-until-tails', headsValue: 40 },
                             energyRequirements: [{ type: 'lightning', amount: 1 }],
                         },
                         {
@@ -910,14 +910,14 @@ describe('Effect Value Calculation', () => {
                                 type: 'addition',
                                 values: [
                                     { type: 'constant', value: 30 },
-                                    { type: 'coin-flip', headsValue: 30, tailsValue: 0, flipCount: 'until-tails' },
+                                    { type: 'flip-until-tails', headsValue: 30 },
                                 ],
                             },
                             energyRequirements: [{ type: 'lightning', amount: 1 }],
                         },
                         {
                             name: 'Endless Strike',
-                            damage: { type: 'coin-flip', headsValue: 1, tailsValue: 0, flipCount: 'until-tails' },
+                            damage: { type: 'flip-until-tails', headsValue: 1 },
                             energyRequirements: [{ type: 'lightning', amount: 1 }],
                         },
                     ],
