@@ -870,9 +870,13 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                     const benchCards = controllers.field.getCards(source).slice(1);
                     return message.benchIndex < 0 || message.benchIndex >= benchCards.length;
                 }),
-                EventHandler.validate('Cannot retreat', (controllers: Controllers, source: number, message: RetreatResponseMessage) => {
+                EventHandler.validate('Retreat is prevented', (controllers: Controllers, source: number, message: RetreatResponseMessage) => {
                     const handlerData = ControllerUtils.createPlayerView(controllers, source);
-                    return !ActionValidator.canRetreat(handlerData, controllers.cardRepository.cardRepository, source);
+                    return ActionValidator.isRetreatPrevented(handlerData, source);
+                }),
+                EventHandler.validate('Insufficient energy to retreat', (controllers: Controllers, source: number, message: RetreatResponseMessage) => {
+                    const handlerData = ControllerUtils.createPlayerView(controllers, source);
+                    return ActionValidator.getRetreatEnergyShortfall(handlerData, controllers.cardRepository.cardRepository, source) > 0;
                 }),
             ],
             fallback: (controllers: Controllers, source: number, message: RetreatResponseMessage) => {
