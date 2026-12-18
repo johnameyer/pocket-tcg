@@ -80,7 +80,7 @@ describe('Passive effects targeting the creature with the ability', () => {
     });
 
     const maxHp = (state: ControllerState<Controllers>, playerId: number, fieldIndex: number) => getEffectiveMaxHp(
-        repository, state.effects.activePassiveEffects, state.field.creatures[playerId][fieldIndex], playerId, fieldIndex,
+        repository, state.effects.activePassiveEffects, state.energy.attachedEnergyByInstance, state.field.creatures[playerId][fieldIndex], playerId, fieldIndex,
     );
 
     // Player 0's 'high-hp-creature' attacks for 60

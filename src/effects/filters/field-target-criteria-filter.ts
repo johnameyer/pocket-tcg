@@ -94,6 +94,7 @@ export class FieldTargetCriteriaFilter {
             if (!this.evaluateFieldCriteria(
                 criteria.fieldCriteria,
                 card,
+                getFieldInstanceId(card),
                 cardRepository,
                 handlerData.energy?.attachedEnergyByInstance,
                 handlerData.tools?.attachedTools,
@@ -108,18 +109,6 @@ export class FieldTargetCriteriaFilter {
     }
 
     /**
-     * Evaluates a FieldCriteria against a creature, checking both card-level
-     * properties (stage, type, attributes) and field-specific state (hasDamage, hasEnergy).
-     * Public method for external use in handlers.
-     * 
-     * @param criteria The field criteria to evaluate
-     * @param card The creature to check
-     * @param cardRepository Card repository for metadata lookup
-     * @param attachedEnergy Optional map of energy by instance ID
-     * @param attachedTools Optional map of tools by instance ID
-     * @returns True if the creature matches the criteria, false otherwise
-     */
-    /**
      * Checks whether a single creature matches a FieldTargetCriteria in the context of a passive
      * effect — resolving 'self'/'opponent' relative to the effect's source player.
      *
@@ -132,7 +121,8 @@ export class FieldTargetCriteriaFilter {
      * @param creatureFieldInstanceId The creature's stable field instance id (persists through
      *   evolution) — distinct from `creature.instanceId`, which is only the current evolution
      *   stage's id. Needed to check `passiveEffect.cardInstanceId` correctly for a creature that
-     *   evolved after a tool was attached to it.
+     *   evolved after a tool was attached to it, and to look up its attached energy.
+     * @param attachedEnergy Energy attached to creatures, keyed by field instance id (for `hasEnergy`)
      * @param cardRepository Card repository for card-attribute lookups
      */
     static matchesContextual(
@@ -141,7 +131,8 @@ export class FieldTargetCriteriaFilter {
         fieldIndex: number,
         creaturePlayerId: number,
         passiveEffect: Pick<PassiveEffect, 'sourcePlayer' | 'toolInstanceId' | 'cardInstanceId'>,
-        creatureFieldInstanceId: string | undefined,
+        creatureFieldInstanceId: string,
+        attachedEnergy: { [fieldInstanceId: string]: Record<AttachableEnergyType, number> },
         cardRepository: CardRepository,
     ): boolean {
         const effectSourcePlayer = passiveEffect.sourcePlayer;
@@ -182,7 +173,9 @@ export class FieldTargetCriteriaFilter {
         if (criteria.fieldCriteria && !this.evaluateFieldCriteria(
             criteria.fieldCriteria,
             creature,
+            creatureFieldInstanceId,
             cardRepository,
+            attachedEnergy,
         )) {
             return false;
         }
@@ -190,16 +183,30 @@ export class FieldTargetCriteriaFilter {
         return true;
     }
 
+    /**
+     * Evaluates a FieldCriteria against a creature, checking both card-level
+     * properties (stage, type, attributes) and field-specific state (hasDamage, hasEnergy).
+     * Public method for external use in handlers.
+     *
+     * @param criteria The field criteria to evaluate
+     * @param card The creature to check
+     * @param fieldInstanceId The creature's stable field instance id, which energy and tools are attached by
+     * @param cardRepository Card repository for metadata lookup
+     * @param attachedEnergy Optional map of energy by field instance ID
+     * @param attachedTools Optional map of tools by field instance ID
+     * @returns True if the creature matches the criteria, false otherwise
+     */
     static matchesFieldCriteria(
         criteria: FieldCriteria,
         card: FieldCard,
+        fieldInstanceId: string,
         cardRepository: CardRepository,
         attachedEnergy?: { [instanceId: string]: Record<AttachableEnergyType, number> },
         attachedTools?: { [instanceId: string]: { templateId: string; instanceId: string }},
         activeStatusEffects?: { type: string }[],
         fieldIndex?: number,
     ): boolean {
-        return this.evaluateFieldCriteria(criteria, card, cardRepository, attachedEnergy, attachedTools, activeStatusEffects, fieldIndex);
+        return this.evaluateFieldCriteria(criteria, card, fieldInstanceId, cardRepository, attachedEnergy, attachedTools, activeStatusEffects, fieldIndex);
     }
 
     /**
@@ -208,14 +215,16 @@ export class FieldTargetCriteriaFilter {
      * 
      * @param criteria The field criteria to evaluate
      * @param card The creature to check
+     * @param fieldInstanceId The creature's stable field instance id, which energy and tools are attached by
      * @param cardRepository Card repository for metadata lookup
-     * @param attachedEnergy Optional map of energy by instance ID
-     * @param attachedTools Optional map of tools by instance ID
+     * @param attachedEnergy Optional map of energy by field instance ID
+     * @param attachedTools Optional map of tools by field instance ID
      * @returns True if the creature matches the criteria, false otherwise
      */
     private static evaluateFieldCriteria(
         criteria: FieldCriteria,
         card: FieldCard,
+        fieldInstanceId: string,
         cardRepository: CardRepository,
         attachedEnergy?: { [instanceId: string]: Record<AttachableEnergyType, number> },
         attachedTools?: { [instanceId: string]: { templateId: string; instanceId: string }},
@@ -240,7 +249,6 @@ export class FieldTargetCriteriaFilter {
                 return false;
             }
 
-            const fieldInstanceId = getFieldInstanceId(card);
             const creatureEnergy = attachedEnergy[fieldInstanceId];
             if (!creatureEnergy) {
                 return false;
@@ -261,7 +269,6 @@ export class FieldTargetCriteriaFilter {
                 return false;
             }
 
-            const fieldInstanceId = getFieldInstanceId(card);
             const hasTool = attachedTools[fieldInstanceId] !== undefined;
             if (!hasTool) {
                 return false;

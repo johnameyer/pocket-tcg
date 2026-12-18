@@ -80,12 +80,8 @@ export class PassiveEffectMatcher {
         if (!creature) {
             return false;
         }
-        // Field criteria are matched separately so that attached energy is taken into account
-        const { fieldCriteria, ...placement } = criteria;
         return FieldTargetCriteriaFilter.matchesContextual(
-            placement, toFieldCard(creature), fieldIndex, playerId, passiveEffect, getFieldInstanceId(creature), cardRepository,
-        ) && FieldTargetCriteriaFilter.matchesFieldCriteria(
-            fieldCriteria || {}, toFieldCard(creature), cardRepository, handlerData.energy.attachedEnergyByInstance,
+            criteria, toFieldCard(creature), fieldIndex, playerId, passiveEffect, getFieldInstanceId(creature), handlerData.energy.attachedEnergyByInstance, cardRepository,
         );
     }
 
@@ -123,21 +119,14 @@ export class PassiveEffectMatcher {
         
         if (!FieldTargetCriteriaFilter.matchesContextual(
             prevention.target, defenderCard, defenderFieldIndex, defenderPlayerId, effect,
-            controllers.field.getFieldInstanceId(defenderPlayerId, defenderFieldIndex), controllers.cardRepository.cardRepository,
+            controllers.field.getFieldInstanceId(defenderPlayerId, defenderFieldIndex)!, controllers.energy.getAttachedEnergyMap(), controllers.cardRepository.cardRepository,
         )) {
             return false;
         }
         
-        // Field criteria are matched separately so that attached energy is taken into account
-        const { fieldCriteria, ...source } = prevention.damageSource;
         return FieldTargetCriteriaFilter.matchesContextual(
-            source, attackerCard, attackerFieldIndex, attackerPlayerId, effect,
-            controllers.field.getFieldInstanceId(attackerPlayerId, attackerFieldIndex), controllers.cardRepository.cardRepository,
-        ) && FieldTargetCriteriaFilter.matchesFieldCriteria(
-            fieldCriteria || {},
-            attackerCard,
-            controllers.cardRepository.cardRepository,
-            ControllerUtils.createPlayerView(controllers, attackerPlayerId).energy?.attachedEnergyByInstance,
+            prevention.damageSource, attackerCard, attackerFieldIndex, attackerPlayerId, effect,
+            controllers.field.getFieldInstanceId(attackerPlayerId, attackerFieldIndex)!, controllers.energy.getAttachedEnergyMap(), controllers.cardRepository.cardRepository,
         );
     }
 
@@ -217,6 +206,7 @@ export class PassiveEffectMatcher {
                 playerId,
                 passiveEffect,
                 getFieldInstanceId(creature),
+                handlerData.energy.attachedEnergyByInstance,
                 cardRepository,
             )) {
                 continue;
@@ -265,6 +255,7 @@ export class PassiveEffectMatcher {
                 playerId,
                 passiveEffect,
                 getFieldInstanceId(creature),
+                handlerData.energy.attachedEnergyByInstance,
                 cardRepository,
             ));
     }
@@ -297,6 +288,7 @@ export class PassiveEffectMatcher {
                 playerId,
                 passiveEffect,
                 getFieldInstanceId(creature),
+                handlerData.energy.attachedEnergyByInstance,
                 cardRepository,
             ));
     }

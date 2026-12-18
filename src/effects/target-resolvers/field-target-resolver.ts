@@ -615,6 +615,7 @@ export class FieldTargetResolver {
             if (!FieldTargetCriteriaFilter.matchesFieldCriteria(
                 criteria.fieldCriteria,
                 creature,
+                handlerData.field.creatures[playerId][fieldIndex].fieldInstanceId,
                 cardRepository,
                 handlerData.energy?.attachedEnergyByInstance,
                 handlerData.tools?.attachedTools,

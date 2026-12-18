@@ -198,14 +198,12 @@ export class AttackDamageResolver {
                 return 0;
             }
             
-            const attachedEnergy = controllers.energy.getAttachedEnergyByInstance(attackingCreature.instanceId);
-            const attachedEnergyMap = { [attackingCreature.instanceId]: attachedEnergy };
-            
             const conditionMet = FieldTargetCriteriaFilter.matchesFieldCriteria(
                 attack.damage.condition,
                 attackingCreature,
+                controllers.field.getFieldInstanceId(context.sourcePlayer, 0)!,
                 controllers.cardRepository.cardRepository,
-                attachedEnergyMap,
+                controllers.energy.getAttachedEnergyMap(),
             );
             return conditionMet 
                 ? getEffectValue(attack.damage.trueValue, controllers, context) 
@@ -235,10 +233,10 @@ export class AttackDamageResolver {
         }
         return FieldTargetCriteriaFilter.matchesContextual(
             boost.damageSource, sourceCreature, 0, attackingPlayerId, passiveEffect,
-            controllers.field.getFieldInstanceId(attackingPlayerId, 0), controllers.cardRepository.cardRepository,
+            controllers.field.getFieldInstanceId(attackingPlayerId, 0)!, controllers.energy.getAttachedEnergyMap(), controllers.cardRepository.cardRepository,
         ) && FieldTargetCriteriaFilter.matchesContextual(
             boost.target, targetCreature, 0, defendingPlayerId, passiveEffect,
-            controllers.field.getFieldInstanceId(defendingPlayerId, 0), controllers.cardRepository.cardRepository,
+            controllers.field.getFieldInstanceId(defendingPlayerId, 0)!, controllers.energy.getAttachedEnergyMap(), controllers.cardRepository.cardRepository,
         );
     }
 
@@ -259,13 +257,13 @@ export class AttackDamageResolver {
         }
         if (!FieldTargetCriteriaFilter.matchesContextual(
             reduction.target, targetCreature, 0, defendingPlayerId, passiveEffect,
-            controllers.field.getFieldInstanceId(defendingPlayerId, 0), controllers.cardRepository.cardRepository,
+            controllers.field.getFieldInstanceId(defendingPlayerId, 0)!, controllers.energy.getAttachedEnergyMap(), controllers.cardRepository.cardRepository,
         )) {
             return false;
         }
         return FieldTargetCriteriaFilter.matchesContextual(
             reduction.damageSource, sourceCreature, 0, attackingPlayerId, passiveEffect,
-            controllers.field.getFieldInstanceId(attackingPlayerId, 0), controllers.cardRepository.cardRepository,
+            controllers.field.getFieldInstanceId(attackingPlayerId, 0)!, controllers.energy.getAttachedEnergyMap(), controllers.cardRepository.cardRepository,
         );
     }
     

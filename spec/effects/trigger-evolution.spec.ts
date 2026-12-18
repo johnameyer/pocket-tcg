@@ -62,7 +62,7 @@ describe('Triggers of an evolved creature', () => {
     });
 
     const maxHp = (state: ControllerState<Controllers>, playerId: number, fieldIndex: number) => getEffectiveMaxHp(
-        repository, state.effects.activePassiveEffects, state.field.creatures[playerId][fieldIndex], playerId, fieldIndex,
+        repository, state.effects.activePassiveEffects, state.energy.attachedEnergyByInstance, state.field.creatures[playerId][fieldIndex], playerId, fieldIndex,
     );
 
     const evolveSprout = (evolution: string) => StateBuilder.combine(
