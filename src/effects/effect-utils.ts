@@ -319,13 +319,13 @@ export function evaluateConditionWithContext(condition: FieldCriteria, controlle
     const card = controllers.field.getRawCardByPosition(context.sourcePlayer, fieldIndex)!;
     const fieldInstanceId = controllers.field.getFieldInstanceId(context.sourcePlayer, fieldIndex)!;
     const tool = controllers.tools.getAttachedTool(fieldInstanceId);
-    // The filter looks attachments up by the card's own instance id, which differs from the field instance id once evolved
     return FieldTargetCriteriaFilter.matchesFieldCriteria(
         condition,
         card,
+        fieldInstanceId,
         controllers.cardRepository.cardRepository,
-        { [card.instanceId]: controllers.energy.getAttachedEnergyByInstance(fieldInstanceId) },
-        tool ? { [card.instanceId]: tool } : {},
+        controllers.energy.getAttachedEnergyMap(),
+        tool ? { [fieldInstanceId]: tool } : {},
         controllers.statusEffects.getActiveStatusEffects(context.sourcePlayer),
         fieldIndex,
     );

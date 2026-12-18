@@ -25,6 +25,7 @@ export function getFieldMaxHp(cardRepository: CardRepository, handlerData: Handl
     return getEffectiveMaxHp(
         cardRepository,
         PassiveEffectMatcher.getPassiveEffects(handlerData, cardRepository),
+        handlerData.energy.attachedEnergyByInstance,
         handlerData.field.creatures[playerId][fieldIndex],
         playerId,
         fieldIndex,

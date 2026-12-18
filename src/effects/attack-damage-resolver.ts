@@ -203,10 +203,10 @@ export class AttackDamageResolver {
     ): boolean {
         return FieldTargetCriteriaFilter.matchesContextual(
             boost.damageSource, sourceCreature, sourceFieldIndex, attackingPlayerId, passiveEffect,
-            controllers.field.getFieldInstanceId(attackingPlayerId, sourceFieldIndex), controllers.cardRepository.cardRepository,
+            controllers.field.getFieldInstanceId(attackingPlayerId, sourceFieldIndex)!, controllers.energy.getAttachedEnergyMap(), controllers.cardRepository.cardRepository,
         ) && FieldTargetCriteriaFilter.matchesContextual(
             boost.target, targetCreature, targetFieldIndex, defendingPlayerId, passiveEffect,
-            controllers.field.getFieldInstanceId(defendingPlayerId, targetFieldIndex), controllers.cardRepository.cardRepository,
+            controllers.field.getFieldInstanceId(defendingPlayerId, targetFieldIndex)!, controllers.energy.getAttachedEnergyMap(), controllers.cardRepository.cardRepository,
         );
     }
 
@@ -226,13 +226,13 @@ export class AttackDamageResolver {
         }
         if (!FieldTargetCriteriaFilter.matchesContextual(
             reduction.target, targetCreature, targetFieldIndex, defendingPlayerId, passiveEffect,
-            controllers.field.getFieldInstanceId(defendingPlayerId, targetFieldIndex), controllers.cardRepository.cardRepository,
+            controllers.field.getFieldInstanceId(defendingPlayerId, targetFieldIndex)!, controllers.energy.getAttachedEnergyMap(), controllers.cardRepository.cardRepository,
         )) {
             return false;
         }
         return FieldTargetCriteriaFilter.matchesContextual(
             reduction.damageSource, sourceCreature, sourceFieldIndex, attackingPlayerId, passiveEffect,
-            controllers.field.getFieldInstanceId(attackingPlayerId, sourceFieldIndex), controllers.cardRepository.cardRepository,
+            controllers.field.getFieldInstanceId(attackingPlayerId, sourceFieldIndex)!, controllers.energy.getAttachedEnergyMap(), controllers.cardRepository.cardRepository,
         );
     }
 }

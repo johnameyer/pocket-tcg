@@ -329,6 +329,11 @@ export class EnergyController extends GlobalController<EnergyState, EnergyDepend
         return true;
     }
 
+    // Get the energy attached to every card, keyed by field instance ID
+    public getAttachedEnergyMap(): { [instanceId: string]: EnergyDictionary } {
+        return this.state.attachedEnergyByInstance;
+    }
+
     // Get attached energy dictionary for a card by instance ID
     public getAttachedEnergyByInstance(instanceId: string): EnergyDictionary {
         return this.state.attachedEnergyByInstance[instanceId] || EnergyController.emptyEnergyDict();

@@ -377,6 +377,7 @@ export class FieldController extends GlobalController<FieldState, FieldDependenc
         return getEffectiveMaxHp(
             this.controllers.cardRepository.cardRepository,
             getPassiveEffectsInEffect(this.controllers.effects.getPassiveEffectsByType('hp-bonus'), this.state.creatures, this.controllers.cardRepository.cardRepository),
+            this.controllers.energy.getAttachedEnergyMap(),
             this.state.creatures[playerId][fieldIndex],
             playerId,
             fieldIndex,

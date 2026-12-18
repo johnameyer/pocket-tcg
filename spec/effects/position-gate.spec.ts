@@ -94,7 +94,7 @@ describe('Abilities gated by the position of their creature', () => {
     const maxHpOf = (state: ControllerState<Controllers>, playerId: number, templateId: string) => {
         const { fieldIndex, card } = find(state, playerId, templateId);
         const inEffect = getPassiveEffectsInEffect(state.effects.activePassiveEffects, state.field.creatures, repository);
-        return getEffectiveMaxHp(repository, inEffect, card, playerId, fieldIndex);
+        return getEffectiveMaxHp(repository, inEffect, state.energy.attachedEnergyByInstance, card, playerId, fieldIndex);
     };
 
     describe('manual abilities', () => {
