@@ -4,6 +4,7 @@ import { AttackResponseMessage } from '../../../../src/messages/response/attack-
 import { EvolveResponseMessage } from '../../../../src/messages/response/evolve-response-message.js';
 import { RetreatResponseMessage } from '../../../../src/messages/response/retreat-response-message.js';
 import { SelectActiveCardResponseMessage } from '../../../../src/messages/response/select-active-card-response-message.js';
+import { UseAbilityResponseMessage } from '../../../../src/messages/response/use-ability-response-message.js';
 import { CreatureData } from '../../../../src/repository/card-types.js';
 import { ModifierEffect } from '../../../../src/repository/effect-types.js';
 import { Controllers } from '../../../../src/controllers/controllers.js';
@@ -71,6 +72,10 @@ describe('Passive effects targeting the creature with the ability', () => {
             striker: creature('striker', 'Striker', boost),
             pristine: creature('pristine', 'Pristine', pristine),
             lookout: creature('lookout', 'Lookout', lookout),
+            rallier: creature('rallier', 'Rallier', undefined, {
+                maxHp: 100,
+                ability: { name: 'Rally', trigger: { type: 'manual', unlimited: false }, effects: [{ type: 'passive', modifier: cape }] },
+            }),
         },
     });
 
@@ -235,6 +240,24 @@ describe('Passive effects targeting the creature with the ability', () => {
             expect(getCurrentTemplateId(state.field.creatures[1][0])).to.equal('plain');
             expect(maxHp(state, 1, 0)).to.equal(200);
             expect(state.effects.activePassiveEffects.map(effect => effect.effectName)).to.not.include('Caped\'s Own Ability');
+        });
+    });
+
+    describe('manual ability', () => {
+        it('should apply only to the creature that used the ability', () => {
+            const { state } = runTestGame({
+                actions: [ new UseAbilityResponseMessage(1) ],
+                customRepository: repository,
+                stateCustomizer: StateBuilder.combine(
+                    StateBuilder.withCreatures(0, 'plain', [ 'rallier', 'rallier' ]),
+                    StateBuilder.withCreatures(1, 'plain'),
+                ),
+            });
+
+            expect(state.effects.activePassiveEffects.map(effect => effect.effectName)).to.include('Rallier\'s Rally', 'Should have used the ability');
+            expect(maxHp(state, 0, 1)).to.equal(140, 'The creature that used the ability should get the bonus');
+            expect(maxHp(state, 0, 0)).to.equal(200, 'The active should not get the bonus');
+            expect(maxHp(state, 0, 2)).to.equal(100, 'The other creature with the ability should not get the bonus');
         });
     });
 
