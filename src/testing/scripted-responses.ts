@@ -4,6 +4,8 @@ import { ResponseMessage } from '../messages/response-message.js';
 /** A scripted response that the game is expected to reject (e.g. to test validation) */
 export type ExpectedRejection = {
     expectRejected: ResponseMessage;
+    /** The exact validation error the game must reject the response with, or undefined to accept any rejection reason */
+    reason: string | undefined;
 };
 
 /** One entry of a scripted game: a response that must be accepted, or one that must be rejected */
@@ -12,8 +14,11 @@ export type ScriptedResponse = ResponseMessage | ExpectedRejection;
 /**
  * Marks a scripted response as one the game should reject.
  * Scripts fail if a marked response is accepted, just as they fail if an unmarked one is rejected.
+ * @param reason the validation error the response must be rejected with, compared by exact string equality
+ * against the message from GameDriver.getValidationError (e.g. 'Insufficient energy for attack', or
+ * 'Not allowed to respond' when the player cannot respond at all). Scripts fail if the response is rejected for any other reason.
  */
-export const expectRejected = (response: ResponseMessage): ExpectedRejection => ({ expectRejected: response });
+export const expectRejected = (response: ResponseMessage, reason?: string): ExpectedRejection => ({ expectRejected: response, reason });
 
 const isExpectedRejection = (scripted: ScriptedResponse): scripted is ExpectedRejection => 'expectRejected' in scripted;
 
@@ -82,6 +87,9 @@ export class ScriptedResponses {
         }
         if (error === undefined && shouldReject) {
             throw new Error(`${describe} was expected to be rejected but was accepted`);
+        }
+        if (error !== undefined && shouldReject && scripted.reason !== undefined && error !== scripted.reason) {
+            throw new Error(`${describe} was expected to be rejected with '${scripted.reason}' but was rejected with '${error}'`);
         }
 
         const merged = driver.handleEvent(position, message, data, shouldReject);
