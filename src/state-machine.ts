@@ -346,7 +346,7 @@ const endTurnEffects = {
         // Trigger end-of-turn effects for active card (tools + abilities) and the stadium
         const activeCard = controllers.field.getCardByPosition(currentPlayer, 0);
         if (activeCard) {
-            TriggerProcessor.processEndOfTurn(controllers, currentPlayer, activeCard.instanceId, activeCard.templateId);
+            TriggerProcessor.processEndOfTurn(controllers, currentPlayer, controllers.field.getFieldInstanceId(currentPlayer, 0)!, activeCard.templateId);
             EffectQueueProcessor.processQueue(controllers);
         }
         
@@ -491,7 +491,7 @@ const gameTurn = loop<Controllers>({
                     TriggerProcessor.processStartOfTurn(
                         controllers,
                         currentPlayer,
-                        myActive.instanceId,
+                        controllers.field.getFieldInstanceId(currentPlayer, 0)!,
                         myActive.templateId,
                     );
                     
@@ -504,7 +504,7 @@ const gameTurn = loop<Controllers>({
                     TriggerProcessor.processStartOfTurn(
                         controllers,
                         opponentId,
-                        opponentActive.instanceId,
+                        controllers.field.getFieldInstanceId(opponentId, 0)!,
                         opponentActive.templateId,
                     );
                     
@@ -533,7 +533,7 @@ const gameTurn = loop<Controllers>({
                         TriggerProcessor.processOnCheckup(
                             controllers,
                             playerId,
-                            activeCard.instanceId,
+                            controllers.field.getFieldInstanceId(playerId, 0)!,
                             activeCard.templateId,
                         );
                     }
@@ -585,7 +585,7 @@ const gameTurn = loop<Controllers>({
                 for (let playerId = 0; playerId < controllers.players.count; playerId++) {
                     for (const [ fieldIndex, card ] of controllers.field.getCards(playerId).entries()) {
                         if (card.damageTaken >= controllers.field.getMaxHp(playerId, fieldIndex)) {
-                            TriggerProcessor.processBeforeKnockout(controllers, playerId, card.instanceId, card.templateId);
+                            TriggerProcessor.processBeforeKnockout(controllers, playerId, controllers.field.getFieldInstanceId(playerId, fieldIndex)!, card.templateId);
                         }
                     }
                 }

@@ -255,7 +255,7 @@ export class HpEffectHandler extends AbstractEffectHandler<HpEffect> {
             TriggerProcessor.processWhenDamaged(
                 controllers,
                 playerId,
-                creature.instanceId,
+                controllers.field.getFieldInstanceId(playerId, fieldIndex)!,
                 creature.templateId,
                 damageDealt,
                 attackerInstanceId,
