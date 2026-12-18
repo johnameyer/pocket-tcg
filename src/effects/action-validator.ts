@@ -95,15 +95,22 @@ export class ActionValidator {
             return false; 
         }
         
-        const statusEffects = (handlerData.statusEffects?.activeStatusEffects[playerId] as unknown as StatusEffect[]) || [];
-        const isAsleep = statusEffects.some((e: StatusEffect) => e.type === 'sleep');
-        const isParalyzed = statusEffects.some((e: StatusEffect) => e.type === 'paralysis');
-        
-        if (isAsleep || isParalyzed || PassiveEffectMatcher.getApplicableRetreatPreventions(handlerData, playerId, 0).length > 0) {
+        if (this.isRetreatPrevented(handlerData, playerId)) {
             return false;
         }
         
         return this.getRetreatEnergyShortfall(handlerData, cardRepository, playerId) === 0;
+    }
+
+    /**
+     * Checks if the active creature is kept from retreating by a status condition or a retreat prevention effect.
+     */
+    static isRetreatPrevented(handlerData: HandlerData, playerId: number): boolean {
+        const statusEffects = (handlerData.statusEffects?.activeStatusEffects[playerId] as unknown as StatusEffect[]) || [];
+        const isAsleep = statusEffects.some((e: StatusEffect) => e.type === 'sleep');
+        const isParalyzed = statusEffects.some((e: StatusEffect) => e.type === 'paralysis');
+        
+        return isAsleep || isParalyzed || PassiveEffectMatcher.getApplicableRetreatPreventions(handlerData, playerId, 0).length > 0;
     }
 
     /**
