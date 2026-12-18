@@ -37,7 +37,8 @@ export type AbilityEffectContext = BaseEffectContext & {
     type: 'ability';
     creatureInstanceId: string;
     fieldPosition: number; // 0 = active, 1+ = bench
-    sourceInstanceId?: string;
+    /** Stable field instance id of the creature with the ability, which passive effects it registers are bound to */
+    sourceInstanceId: string;
 };
 
 // Card played effect context - for any card played from hand (supporter, item, tool, stadium)

@@ -364,7 +364,7 @@ export class ActionValidator {
             const effectName = `${creatureData.name}'s ${ability.name}`;
             const instanceId = getCurrentInstanceId(creature);
             // Use an ability context so that 'source' position resolves correctly to this field position.
-            const context: AbilityEffectContext = { type: 'ability', sourcePlayer: playerId, effectName, creatureInstanceId: instanceId, fieldPosition: position };
+            const context: AbilityEffectContext = { type: 'ability', sourcePlayer: playerId, effectName, creatureInstanceId: instanceId, fieldPosition: position, sourceInstanceId: creature.fieldInstanceId };
             return ability.effects.some(effect => EffectValidator.canApplyEffect(effect, handlerData, context, cardRepository));
         }
 

@@ -570,8 +570,8 @@ export class FieldTargetResolver {
     
     /**
      * Field instance id of the creature an effect comes from, which `isSource` criteria match.
-     * Attacks come from the active creature and abilities from their field position; triggered,
-     * tool and passive effects carry the instance they were registered for.
+     * Attacks come from the active creature; ability, triggered, tool and passive effects carry the
+     * instance they come from or were registered for.
      *
      * @param context Effect context
      * @param handlerData HandlerData view
@@ -580,9 +580,6 @@ export class FieldTargetResolver {
     static getSourceFieldInstanceId(context: EffectContext, handlerData: HandlerData): string | undefined {
         if (context.type === 'attack') {
             return handlerData.field.creatures[context.sourcePlayer][0]?.fieldInstanceId;
-        }
-        if (context.type === 'ability') {
-            return handlerData.field.creatures[context.sourcePlayer][context.fieldPosition]?.fieldInstanceId;
         }
         return context.sourceInstanceId;
     }

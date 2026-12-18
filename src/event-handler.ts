@@ -748,7 +748,7 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                     controllers.turnState.markAbilityUsed(fieldCard.instanceId, ability.name);
                     
                     const effectName = `${cardData.name}'s ${ability.name}`;
-                    const context: AbilityEffectContext = { type: 'ability', sourcePlayer: sourceHandler, effectName, creatureInstanceId: fieldCard.instanceId, fieldPosition: message.fieldCardPosition };
+                    const context: AbilityEffectContext = { type: 'ability', sourcePlayer: sourceHandler, effectName, creatureInstanceId: fieldCard.instanceId, fieldPosition: message.fieldCardPosition, sourceInstanceId: controllers.field.getFieldInstanceId(sourceHandler, message.fieldCardPosition)! };
                     
                     EffectApplier.applyEffects(ability.effects, controllers, context);
                     

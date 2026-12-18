@@ -24,7 +24,7 @@ describe('Move Damage Effect', () => {
                 HandlerDataBuilder.withCreatures(0, 'basic-creature'),
                 HandlerDataBuilder.withCreatures(1, 'basic-creature'),
             );
-            const context: AbilityEffectContext = { type: 'ability', sourcePlayer: 0, effectName: 'Test', creatureInstanceId: 'inst-0', fieldPosition: 1 };
+            const context: AbilityEffectContext = { type: 'ability', sourcePlayer: 0, effectName: 'Test', creatureInstanceId: 'inst-0', fieldPosition: 1, sourceInstanceId: 'inst-0' };
             const mockRepository = new MockCardRepository();
             expect(handler.canApply(handlerData, effect, context, mockRepository)).to.be.true;
         });
