@@ -543,15 +543,8 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                     return message.position < 1 || message.position > benchedCards.length;
                     
                 }),
-                EventHandler.validate('Cannot evolve creature played this turn', (controllers: Controllers, source: number, message: EvolveResponseMessage) => {
-                    const creature = controllers.field.state.creatures[source][message.position];
-                    if (!creature) {
-                        return undefined;
-                    }
-                    const currentTurn = controllers.turnCounter.getTurnNumber();
-                    return (!controllers.turnCounter.isFirstTurnOf(source, controllers.turn.get()) && creature.turnLastPlayed !== undefined && creature.turnLastPlayed >= currentTurn)
-                        ? new Error('Cannot evolve creature played this turn')
-                        : undefined;
+                EventHandler.validate('Cannot evolve on first turn', (controllers: Controllers, source: number, message: EvolveResponseMessage) => {
+                    return controllers.turnCounter.isFirstTurnOf(source, controllers.turn.get());
                 }),
                 EventHandler.validate('Creature already evolved this turn', (controllers: Controllers, source: number, message: EvolveResponseMessage) => {
                     let targetCard;
@@ -568,6 +561,10 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                         return hasEvolved ? new Error('Creature already evolved this turn') : undefined;
                     }
                     return undefined;
+                }),
+                EventHandler.validate('Cannot evolve creature played this turn', (controllers: Controllers, source: number, message: EvolveResponseMessage) => {
+                    const creature = controllers.field.state.creatures[source][message.position];
+                    return creature !== undefined && ActionValidator.wasPlayedThisTurn(creature, controllers.turnCounter.getTurnNumber());
                 }),
                 EventHandler.validate('Invalid evolution chain', (controllers: Controllers, source: number, message: EvolveResponseMessage) => {
                     let targetCard;
