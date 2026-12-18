@@ -85,7 +85,7 @@ describe('Evolution Mechanics', () => {
     it('should prevent evolving a creature played this turn', () => {
         // Simulate a creature that was played on the current turn (turnLastPlayed === current turn)
         const { state } = runTestGame({
-            actions: [ expectRejected(new EvolveResponseMessage('evolution-creature', 1)) ],
+            actions: [ expectRejected(new EvolveResponseMessage('evolution-creature', 1), 'Cannot evolve creature played this turn') ],
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'high-hp-creature', [ 'basic-creature' ]),
                 StateBuilder.withHand(0, [{ templateId: 'evolution-creature', type: 'creature' }]),
@@ -119,10 +119,9 @@ describe('Evolution Mechanics', () => {
         expect(state.hand[0].length).to.equal(0, 'Evolution card should have been played');
     });
 
-    // TODO The engine has no first-turn evolution restriction yet; this only passed when it scripted the wrong player's turn
-    it.skip('should prevent evolution on first turn', () => {
+    it('should prevent evolution on first turn', () => {
         const { state } = runTestGame({
-            actions: [ expectRejected(new EvolveResponseMessage('evolution-creature', 0)) ],
+            actions: [ expectRejected(new EvolveResponseMessage('evolution-creature', 0), 'Cannot evolve on first turn') ],
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'basic-creature'),
                 StateBuilder.withHand(0, [{ templateId: 'evolution-creature', type: 'creature' }]),
@@ -140,7 +139,7 @@ describe('Evolution Mechanics', () => {
             actions: [
                 new EvolveResponseMessage('evolution-creature', 0),
                 new RetreatResponseMessage(0),
-                expectRejected(new EvolveResponseMessage('evolution-creature', 0 + 1)),
+                expectRejected(new EvolveResponseMessage('evolution-creature', 0 + 1), 'Creature already evolved this turn'),
             ],
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'basic-creature', [ 'high-hp-creature' ]),

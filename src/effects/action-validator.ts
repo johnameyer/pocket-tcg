@@ -3,6 +3,7 @@ import { CardRepository } from '../repository/card-repository.js';
 import { EnergyController, AttachableEnergyType } from '../controllers/energy-controller.js';
 import { StatusEffect } from '../controllers/status-effect-controller.js';
 import { getCurrentTemplateId, getFieldInstanceId, getCurrentInstanceId } from '../utils/field-card-utils.js';
+import { InstancedFieldCard } from '../repository/card-types.js';
 import { EffectValidator } from './effect-validator.js';
 import { AbilityEffectContext } from './effect-context.js';
 import { PassiveEffectMatcher } from './passive-effect-matcher.js';
@@ -12,6 +13,21 @@ import { PassiveEffectMatcher } from './passive-effect-matcher.js';
  * This centralizes validation logic that was previously duplicated in the intermediary handler.
  */
 export class ActionValidator {
+    /**
+     * Checks if the turn is one of the first turns of the game (turn 0 for the first player, turn 1 for the second),
+     * during which no creature can evolve.
+     */
+    static isFirstTurnForEvolution(turnNumber: number): boolean {
+        return turnNumber <= 1;
+    }
+
+    /**
+     * Checks if a creature was put into play or evolved this turn, so it cannot evolve until a later turn.
+     */
+    static wasPlayedThisTurn(creature: InstancedFieldCard, turnNumber: number): boolean {
+        return creature.turnLastPlayed >= turnNumber;
+    }
+
     /**
      * Checks if a creature can evolve.
      */
@@ -23,7 +39,7 @@ export class ActionValidator {
         
         const currentTurn = handlerData.turnCounter.turnNumber;
         
-        if (currentTurn <= 1 || (creature.turnLastPlayed !== undefined && creature.turnLastPlayed >= currentTurn)) {
+        if (ActionValidator.isFirstTurnForEvolution(currentTurn) || ActionValidator.wasPlayedThisTurn(creature, currentTurn)) {
             return false; 
         }
         
