@@ -1,5 +1,5 @@
 import { expect } from 'chai';
-import { runTestGame } from '../helpers/test-helpers.js';
+import { expectRejected, runTestGame } from '../helpers/test-helpers.js';
 import { StateBuilder } from '../helpers/state-builder.js';
 import { MockCardRepository } from '../mock-repository.js';
 import { AttackResponseMessage, PlayCardResponseMessage, SelectCardResponseMessage, SelectTargetResponseMessage } from '../../src/messages/response/index.js';
@@ -90,7 +90,7 @@ describe('Effect value counts', () => {
             });
 
             const { state: rejected } = runTestGame({
-                actions: [ new SelectTargetResponseMessage([{ playerId: 1, fieldIndex: 0 }, { playerId: 1, fieldIndex: 1 }, { playerId: 1, fieldIndex: 2 }]) ],
+                actions: [ expectRejected(new SelectTargetResponseMessage([{ playerId: 1, fieldIndex: 0 }, { playerId: 1, fieldIndex: 1 }, { playerId: 1, fieldIndex: 2 }]), 'Invalid target selection') ],
                 customRepository: repository,
                 resumeFrom: state,
             });
@@ -137,7 +137,7 @@ describe('Effect value counts', () => {
             });
 
             const { state: rejected } = runTestGame({
-                actions: [ new SelectTargetResponseMessage([{ playerId: 1, fieldIndex: 0 }, { playerId: 1, fieldIndex: 1 }, { playerId: 1, fieldIndex: 2 }]) ],
+                actions: [ expectRejected(new SelectTargetResponseMessage([{ playerId: 1, fieldIndex: 0 }, { playerId: 1, fieldIndex: 1 }, { playerId: 1, fieldIndex: 2 }]), 'Invalid target selection') ],
                 customRepository: repository,
                 resumeFrom: state,
             });
@@ -590,7 +590,7 @@ describe('Effect value counts', () => {
 
         it('cannot be played when the count is known to be 0', () => {
             const { state, getExecutedCount } = runTestGame({
-                actions: [ new PlayCardResponseMessage('bench-peek', 'supporter') ],
+                actions: [ expectRejected(new PlayCardResponseMessage('bench-peek', 'supporter'), 'Supporter effects cannot be applied') ],
                 customRepository: repository,
                 stateCustomizer: fieldWith('bench-peek', []),
             });

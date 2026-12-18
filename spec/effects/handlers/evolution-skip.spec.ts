@@ -176,7 +176,7 @@ describe('Evolution Skip Effect', () => {
     it('cannot be played when there is no valid Basic + Stage 2 combination anywhere', () => {
         const { state, getExecutedCount } = runTestGame({
             actions: [
-                expectRejected(new PlayCardResponseMessage('evolution-skip-item', 'item')), // No matching Stage 2 in hand
+                expectRejected(new PlayCardResponseMessage('evolution-skip-item', 'item'), 'Item effects cannot be applied'), // No matching Stage 2 in hand
             ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
@@ -193,7 +193,7 @@ describe('Evolution Skip Effect', () => {
     it('cannot be played when the only creature on field already evolved past Basic', () => {
         const { state, getExecutedCount } = runTestGame({
             actions: [
-                expectRejected(new PlayCardResponseMessage('evolution-skip-item', 'item')), // Already Stage 1 - not a Basic creature
+                expectRejected(new PlayCardResponseMessage('evolution-skip-item', 'item'), 'Item effects cannot be applied'), // Already Stage 1 - not a Basic creature
             ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(

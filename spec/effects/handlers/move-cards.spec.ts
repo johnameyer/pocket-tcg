@@ -3,7 +3,7 @@ import { PlayCardResponseMessage } from '../../../src/messages/response/play-car
 import { AttackResponseMessage } from '../../../src/messages/response/attack-response-message.js';
 import { SelectCardResponseMessage } from '../../../src/messages/response/select-card-response-message.js';
 import { StateBuilder } from '../../helpers/state-builder.js';
-import { runTestGame } from '../../helpers/test-helpers.js';
+import { expectRejected, runTestGame } from '../../helpers/test-helpers.js';
 import { MockCardRepository } from '../../mock-repository.js';
 import { isPendingCardSelection } from '../../../src/effects/pending-selection-types.js';
 import { TurnStateController } from '../../../src/controllers/turn-state-controller.js';
@@ -316,7 +316,7 @@ describe('Move Cards Effect', () => {
 
     it('can\'t be played when only excluded cards are in the opponent\'s discard pile', () => {
         const { state } = runTestGame({
-            actions: [ new PlayCardResponseMessage('item-thief', 'item') ],
+            actions: [ expectRejected(new PlayCardResponseMessage('item-thief', 'item'), 'Item effects cannot be applied') ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'basic-creature'),
@@ -454,10 +454,10 @@ describe('Move Cards Effect', () => {
     });
 
     describe('choosing a range of cards', () => {
-        const run = (selected: string[] | undefined) => runTestGame({
+        const run = (selected: string[] | undefined, rejectedReason: string | undefined = undefined) => runTestGame({
             actions: [
                 new PlayCardResponseMessage('range-discard-supporter', 'supporter'),
-                ...(selected ? [ new SelectCardResponseMessage(selected) ] : []),
+                ...(selected ? [ rejectedReason ? expectRejected(new SelectCardResponseMessage(selected), rejectedReason) : new SelectCardResponseMessage(selected) ] : []),
             ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
@@ -485,13 +485,13 @@ describe('Move Cards Effect', () => {
         });
 
         it('rejects fewer than the minimum', () => {
-            const { state } = run([]);
+            const { state } = run([], 'Invalid card selection');
 
             expect(state.hand[0].length).to.equal(3, 'No card should be discarded');
         });
 
         it('rejects more than the maximum', () => {
-            const { state } = run([ 'basic-item', 'basic-item', 'basic-creature' ]);
+            const { state } = run([ 'basic-item', 'basic-item', 'basic-creature' ], 'Invalid card selection');
 
             expect(state.hand[0].length).to.equal(3, 'No card should be discarded');
         });
@@ -513,9 +513,9 @@ describe('Move Cards Effect', () => {
     });
 
     describe('needing a number of cards from your hand', () => {
-        const run = (hand: Array<{ templateId: string; type: 'creature' | 'item' }>, selected: string[] | undefined) => runTestGame({
+        const run = (hand: Array<{ templateId: string; type: 'creature' | 'item' }>, selected: string[] | undefined, playRejectedReason: string | undefined = undefined) => runTestGame({
             actions: [
-                new PlayCardResponseMessage('shuffle-two-supporter', 'supporter'),
+                playRejectedReason ? expectRejected(new PlayCardResponseMessage('shuffle-two-supporter', 'supporter'), playRejectedReason) : new PlayCardResponseMessage('shuffle-two-supporter', 'supporter'),
                 ...(selected ? [ new SelectCardResponseMessage(selected) ] : []),
             ],
             customRepository: testRepository,
@@ -528,7 +528,7 @@ describe('Move Cards Effect', () => {
 
         it('can\'t be played without that many other cards in hand', () => {
             // The supporter is refused, so there is no choice to answer
-            const { state, getExecutedCount } = run([ item ], undefined);
+            const { state, getExecutedCount } = run([ item ], undefined, 'Supporter effects cannot be applied');
 
             expect(getExecutedCount()).to.equal(0, 'The supporter should not be played');
             expect(state.hand[0].map(card => card.templateId)).to.deep.equal([ 'shuffle-two-supporter', 'basic-item' ], 'The supporter itself does not count');

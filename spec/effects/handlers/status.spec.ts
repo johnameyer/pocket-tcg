@@ -327,7 +327,7 @@ describe('Status recovery during the checkup between turns', () => {
 
     it('keeps a card paralyzed through its owner\'s turn', () => {
         const { state } = runTestGame({
-            actions: [ new EndTurnResponseMessage(), expectRejected(new AttackResponseMessage(0)) ],
+            actions: [ new EndTurnResponseMessage(), expectRejected(new AttackResponseMessage(0), 'Asleep or paralyzed cannot attack') ],
             stateCustomizer: StateBuilder.combine(
                 opposingActives,
                 StateBuilder.withStatusEffect(1, 'paralysis'),

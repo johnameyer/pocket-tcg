@@ -80,7 +80,7 @@ describe('Prevent Energy Attachment Effect', () => {
             actions: [
                 new PlayCardResponseMessage('prevent-item', 'item'),
                 new EndTurnResponseMessage(),
-                expectRejected(new AttachEnergyResponseMessage(0)), // Opponent tries to attach energy
+                expectRejected(new AttachEnergyResponseMessage(0), 'Energy attachment is prevented'), // Opponent tries to attach energy
             ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
@@ -126,7 +126,7 @@ describe('Prevent Energy Attachment Effect', () => {
         const { state, getExecutedCount } = runTestGame({
             actions: [
                 new PlayCardResponseMessage('self-prevent-item', 'item'),
-                expectRejected(new AttachEnergyResponseMessage(0)), // Self tries to attach energy
+                expectRejected(new AttachEnergyResponseMessage(0), 'Energy attachment is prevented'), // Self tries to attach energy
             ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
@@ -153,7 +153,7 @@ describe('Prevent Energy Attachment Effect', () => {
                 new EndTurnResponseMessage(),
                 
                 // P1 tries to attach (prevented by both-prevent-item)
-                expectRejected(new AttachEnergyResponseMessage(0)),
+                expectRejected(new AttachEnergyResponseMessage(0), 'Energy attachment is prevented'),
             ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
@@ -236,7 +236,7 @@ describe('Prevent Energy Attachment Effect', () => {
                 new PlayCardResponseMessage('prevent-item', 'item'),
                 new PlayCardResponseMessage('prevent-item', 'item'),
                 new EndTurnResponseMessage(),
-                expectRejected(new AttachEnergyResponseMessage(0)), // Opponent tries to attach energy
+                expectRejected(new AttachEnergyResponseMessage(0), 'Energy attachment is prevented'), // Opponent tries to attach energy
             ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
@@ -260,7 +260,7 @@ describe('Prevent Energy Attachment Effect', () => {
             actions: [
                 new PlayCardResponseMessage('prevent-item', 'item'),
                 new EndTurnResponseMessage(),
-                expectRejected(new AttachEnergyResponseMessage(0)), // Opponent tries to attach to active
+                expectRejected(new AttachEnergyResponseMessage(0), 'Energy attachment is prevented'), // Opponent tries to attach to active
             ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
@@ -284,7 +284,7 @@ describe('Prevent Energy Attachment Effect', () => {
             actions: [
                 new PlayCardResponseMessage('prevent-item', 'item'),
                 new EndTurnResponseMessage(),
-                expectRejected(new AttachEnergyResponseMessage(1)), // Opponent tries to attach to bench
+                expectRejected(new AttachEnergyResponseMessage(1), 'Energy attachment is prevented'), // Opponent tries to attach to bench
             ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
@@ -354,7 +354,7 @@ describe('Prevent Energy Attachment Effect', () => {
             actions: [
                 new PlayCardResponseMessage('prevent-item', 'item'),
                 new EndTurnResponseMessage(),
-                expectRejected(new AttachEnergyResponseMessage(0)), // Opponent tries to attach lightning energy
+                expectRejected(new AttachEnergyResponseMessage(0), 'Energy attachment is prevented'), // Opponent tries to attach lightning energy
             ],
             customRepository: testRepoMultiType,
             stateCustomizer: StateBuilder.combine(

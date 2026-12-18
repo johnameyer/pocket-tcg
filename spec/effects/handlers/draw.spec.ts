@@ -128,7 +128,7 @@ describe('Draw Effect', () => {
         });
 
         const { state } = runTestGame({
-            actions: [ expectRejected(new PlayCardResponseMessage('draw-supporter', 'supporter')) ],
+            actions: [ expectRejected(new PlayCardResponseMessage('draw-supporter', 'supporter'), 'Supporter effects cannot be applied') ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withHand(0, [{ templateId: 'draw-supporter', type: 'supporter' }]),

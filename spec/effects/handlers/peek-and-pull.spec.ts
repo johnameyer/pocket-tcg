@@ -280,7 +280,7 @@ describe('Peeking with move-cards', () => {
 
     it('should not play when deck is empty', () => {
         const { state, getExecutedCount } = runTestGame({
-            actions: [ expectRejected(new PlayCardResponseMessage('item-peek-supporter', 'supporter')) ],
+            actions: [ expectRejected(new PlayCardResponseMessage('item-peek-supporter', 'supporter'), 'Supporter effects cannot be applied') ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'basic-creature'),

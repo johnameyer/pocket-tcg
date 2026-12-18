@@ -21,7 +21,7 @@ describe('Energy System', () => {
 
         it('should prevent attack with insufficient energy', () => {
             const { getExecutedCount } = runTestGame({
-                actions: [ expectRejected(new AttackResponseMessage(0)) ],
+                actions: [ expectRejected(new AttackResponseMessage(0), 'Insufficient energy for attack') ],
                 stateCustomizer: StateBuilder.combine(
                     StateBuilder.withCreatures(0, 'high-hp-creature'),
                     StateBuilder.withEnergy('high-hp-creature-0', { fighting: 1 }), // Needs 2 fighting
@@ -33,7 +33,7 @@ describe('Energy System', () => {
 
         it('should validate energy types match creature attack requirements', () => {
             const { state } = runTestGame({
-                actions: [ expectRejected(new AttackResponseMessage(0)) ],
+                actions: [ expectRejected(new AttackResponseMessage(0), 'Insufficient energy for attack') ],
                 stateCustomizer: StateBuilder.combine(
                     StateBuilder.withCreatures(0, 'basic-creature'), // Fire creature
                     StateBuilder.withCreatures(1, 'high-hp-creature'),
@@ -49,11 +49,12 @@ describe('Energy System', () => {
     describe('Energy Attachment Validation', () => {
         it('should prevent energy attachment on first turn', () => {
             const { state } = runTestGame({
-                actions: [ expectRejected(new AttachEnergyResponseMessage(0)) ],
+                actions: [ expectRejected(new AttachEnergyResponseMessage(0), 'First turn restriction') ],
                 stateCustomizer: StateBuilder.combine(
                     StateBuilder.withCreatures(0, 'basic-creature'),
                     StateBuilder.withTurnNumber(0),
-                    StateBuilder.withNoEnergy(0),
+                    // Energy is available, so only the first turn restriction can stop the attachment
+                    StateBuilder.withCurrentEnergy(0, 'fire'),
                 ),
             });
 
@@ -89,7 +90,7 @@ describe('Energy System', () => {
             const { state } = runTestGame({
                 actions: [
                     new AttachEnergyResponseMessage(0),
-                    expectRejected(new AttachEnergyResponseMessage(0)),
+                    expectRejected(new AttachEnergyResponseMessage(0), 'No energy available to attach'),
                 ],
                 stateCustomizer: StateBuilder.combine(
                     StateBuilder.withCreatures(0, 'basic-creature'),

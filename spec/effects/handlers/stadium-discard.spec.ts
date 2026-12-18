@@ -130,7 +130,7 @@ describe('Stadium Discard Effect', () => {
 
     it('should not allow playing an item that only discards a stadium when no stadium is in play', () => {
         const { state, getExecutedCount } = runTestGame({
-            actions: [ expectRejected(new PlayCardResponseMessage('stadium-discard-item', 'item')) ],
+            actions: [ expectRejected(new PlayCardResponseMessage('stadium-discard-item', 'item'), 'Item effects cannot be applied') ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'basic-creature'),

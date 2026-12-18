@@ -18,7 +18,7 @@ describe('Stadium Cards', () => {
             const { state, getExecutedCount } = runTestGame({
                 actions: [
                     new PlayCardResponseMessage('basic-stadium', 'stadium'),
-                    expectRejected(new PlayCardResponseMessage('hp-boost-stadium', 'stadium')),
+                    expectRejected(new PlayCardResponseMessage('hp-boost-stadium', 'stadium'), 'Stadium already played this turn'),
                 ],
                 stateCustomizer: StateBuilder.combine(
                     StateBuilder.withHand(0, [ basicStadium, hpBoostStadium ]),
@@ -136,7 +136,7 @@ describe('Stadium Cards', () => {
                 actions: [
                     new PlayCardResponseMessage('basic-stadium', 'stadium'),
                     new EndTurnResponseMessage(),
-                    expectRejected(new PlayCardResponseMessage('basic-stadium', 'stadium')),
+                    expectRejected(new PlayCardResponseMessage('basic-stadium', 'stadium'), 'Stadium with same name already active'),
                 ],
                 stateCustomizer: StateBuilder.combine(
                     StateBuilder.withHand(0, [ basicStadium ]),
@@ -258,7 +258,7 @@ describe('Stadium Cards', () => {
             
             const { state } = runTestGame({
                 actions: [
-                    expectRejected(new RetreatResponseMessage(0)), // Try to retreat
+                    expectRejected(new RetreatResponseMessage(0), 'Insufficient energy to retreat'), // Try to retreat
                 ],
                 stateCustomizer: StateBuilder.combine(
                     StateBuilder.withHand(0, []),
@@ -279,7 +279,7 @@ describe('Stadium Cards', () => {
             const { state } = runTestGame({
                 actions: [
                     new PlayCardResponseMessage('hp-boost-stadium', 'stadium'),
-                    expectRejected(new RetreatResponseMessage(0)), // Now try to retreat - should fail (needs 3 energy)
+                    expectRejected(new RetreatResponseMessage(0), 'Insufficient energy to retreat'), // Now try to retreat - should fail (needs 3 energy)
                 ],
                 stateCustomizer: StateBuilder.combine(
                     StateBuilder.withHand(0, [ hpBoostStadium ]),

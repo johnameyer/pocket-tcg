@@ -191,7 +191,7 @@ describe('Switch Effect', () => {
 
     it('should fail when no bench creature available', () => {
         const { state } = runTestGame({
-            actions: [ expectRejected(new PlayCardResponseMessage('switch-supporter', 'supporter')) ],
+            actions: [ expectRejected(new PlayCardResponseMessage('switch-supporter', 'supporter'), 'Supporter effects cannot be applied') ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'basic-creature'),

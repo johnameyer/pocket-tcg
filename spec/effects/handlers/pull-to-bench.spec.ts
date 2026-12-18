@@ -1,6 +1,6 @@
 import { expect } from 'chai';
 import { StateBuilder } from '../../helpers/state-builder.js';
-import { runTestGame } from '../../helpers/test-helpers.js';
+import { expectRejected, runTestGame } from '../../helpers/test-helpers.js';
 import { MockCardRepository } from '../../mock-repository.js';
 import { AttackResponseMessage } from '../../../src/messages/response/attack-response-message.js';
 import { PlayCardResponseMessage } from '../../../src/messages/response/play-card-response-message.js';
@@ -337,10 +337,10 @@ describe('Bench From Deck Effect', () => {
     describe('choosing any number of creatures from the opponent\'s hand', () => {
         const boss = { templateId: 'bench-boss', type: 'supporter' as const };
         const opponentHand = [ c('basic-creature'), c('stage1-creature'), c('bench-puller'), { templateId: 'basic-item', type: 'item' as const }];
-        const run = (selected: string[] | undefined, opponentBench: string[] = []) => runTestGame({
+        const run = (selected: string[] | undefined, opponentBench: string[] = [], rejection: { response: 'play' | 'select'; reason: string } | undefined = undefined) => runTestGame({
             actions: [
-                new PlayCardResponseMessage('bench-boss', 'supporter'),
-                ...(selected ? [ new SelectCardResponseMessage(selected) ] : []),
+                rejection?.response === 'play' ? expectRejected(new PlayCardResponseMessage('bench-boss', 'supporter'), rejection.reason) : new PlayCardResponseMessage('bench-boss', 'supporter'),
+                ...(selected ? [ rejection?.response === 'select' ? expectRejected(new SelectCardResponseMessage(selected), rejection.reason) : new SelectCardResponseMessage(selected) ] : []),
             ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
@@ -395,14 +395,14 @@ describe('Bench From Deck Effect', () => {
         });
 
         it('rejects choosing more than there is room for', () => {
-            const { state } = run([ 'basic-creature', 'bench-puller' ], [ 'basic-creature', 'basic-creature' ]);
+            const { state } = run([ 'basic-creature', 'bench-puller' ], [ 'basic-creature', 'basic-creature' ], { response: 'select', reason: 'Invalid card selection' });
 
             expect(benched(state)).to.deep.equal([ 'basic-creature', 'basic-creature' ], 'The bench should be unchanged');
             expect(state.hand[1].length).to.equal(4, 'The opponent\'s hand should be unchanged');
         });
 
         it('can\'t be played when the opponent\'s bench is full', () => {
-            const { state } = run(undefined, [ 'basic-creature', 'basic-creature', 'basic-creature' ]);
+            const { state } = run(undefined, [ 'basic-creature', 'basic-creature', 'basic-creature' ], { response: 'play', reason: 'Supporter effects cannot be applied' });
 
             expect(state.hand[0].map(card => card.templateId)).to.deep.equal([ 'bench-boss' ], 'The supporter should stay in hand');
         });

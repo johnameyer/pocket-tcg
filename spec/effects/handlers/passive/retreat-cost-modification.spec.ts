@@ -150,7 +150,7 @@ describe('Retreat Cost Modification Effect', () => {
             actions: [
                 new PlayCardResponseMessage('increase-item', 'item'),
                 new EndTurnResponseMessage(),
-                expectRejected(new RetreatResponseMessage(0)), // Opponent tries to retreat (needs 2 energy now instead of 1)
+                expectRejected(new RetreatResponseMessage(0), 'Insufficient energy to retreat'), // Opponent tries to retreat (needs 2 energy now instead of 1)
             ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
@@ -191,7 +191,7 @@ describe('Retreat Cost Modification Effect', () => {
             actions: [
                 new PlayCardResponseMessage('increase-by-two', 'item'),
                 new EndTurnResponseMessage(),
-                expectRejected(new RetreatResponseMessage(0)), // Opponent tries to retreat (needs 3 energy now instead of 1)
+                expectRejected(new RetreatResponseMessage(0), 'Insufficient energy to retreat'), // Opponent tries to retreat (needs 3 energy now instead of 1)
             ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
@@ -211,7 +211,7 @@ describe('Retreat Cost Modification Effect', () => {
             actions: [
                 new PlayCardResponseMessage('increase-item', 'item'),
                 new EndTurnResponseMessage(),
-                expectRejected(new RetreatResponseMessage(0)), // Opponent tries to retreat (needs 1 energy now instead of 0)
+                expectRejected(new RetreatResponseMessage(0), 'Insufficient energy to retreat'), // Opponent tries to retreat (needs 1 energy now instead of 0)
             ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
@@ -231,7 +231,7 @@ describe('Retreat Cost Modification Effect', () => {
             actions: [
                 new PlayCardResponseMessage('increase-active', 'item'),
                 new EndTurnResponseMessage(),
-                expectRejected(new RetreatResponseMessage(0)), // Opponent tries to retreat active
+                expectRejected(new RetreatResponseMessage(0), 'Insufficient energy to retreat'), // Opponent tries to retreat active
             ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
@@ -270,7 +270,7 @@ describe('Retreat Cost Modification Effect', () => {
         const { state, getExecutedCount } = runTestGame({
             actions: [
                 new PlayCardResponseMessage('increase-self', 'item'),
-                expectRejected(new RetreatResponseMessage(0)), // Try to retreat own active (cost increased same turn)
+                expectRejected(new RetreatResponseMessage(0), 'Insufficient energy to retreat'), // Try to retreat own active (cost increased same turn)
             ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
@@ -289,7 +289,7 @@ describe('Retreat Cost Modification Effect', () => {
         const { state, getExecutedCount } = runTestGame({
             actions: [
                 new PlayCardResponseMessage('increase-self', 'item'),
-                expectRejected(new RetreatResponseMessage(0)), // Same turn retreat after increase-self
+                expectRejected(new RetreatResponseMessage(0), 'Insufficient energy to retreat'), // Same turn retreat after increase-self
             ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
@@ -339,7 +339,7 @@ describe('Retreat Cost Modification Effect', () => {
                 new PlayCardResponseMessage('increase-item', 'item'),
                 new PlayCardResponseMessage('increase-item', 'item'),
                 new EndTurnResponseMessage(),
-                expectRejected(new RetreatResponseMessage(0)), // Opponent tries to retreat (needs 3 energy now)
+                expectRejected(new RetreatResponseMessage(0), 'Insufficient energy to retreat'), // Opponent tries to retreat (needs 3 energy now)
             ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
@@ -359,7 +359,7 @@ describe('Retreat Cost Modification Effect', () => {
             actions: [
                 new PlayCardResponseMessage('increase-item', 'item'),
                 new EndTurnResponseMessage(),
-                expectRejected(new RetreatResponseMessage(0)), // Opponent tries to retreat (needs 4 energy now)
+                expectRejected(new RetreatResponseMessage(0), 'Insufficient energy to retreat'), // Opponent tries to retreat (needs 4 energy now)
             ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(

@@ -80,7 +80,7 @@ describe('Use Stadium Ability', () => {
         const { state } = runTestGame({
             actions: [
                 new UseStadiumResponseMessage(),
-                expectRejected(new UseStadiumResponseMessage()),
+                expectRejected(new UseStadiumResponseMessage(), 'Cannot use stadium - already used this turn'),
                 new EndTurnResponseMessage(),
             ],
             customRepository: testRepository,

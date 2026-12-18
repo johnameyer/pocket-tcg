@@ -424,7 +424,7 @@ describe('Offering only options that can apply', () => {
 
     it('cannot be played when neither a tool nor a stadium is in play', () => {
         const { state, getExecutedCount } = runTestGame({
-            actions: [ expectRejected(new PlayCardResponseMessage('tool-or-stadium-discard', 'item')) ],
+            actions: [ expectRejected(new PlayCardResponseMessage('tool-or-stadium-discard', 'item'), 'Item effects cannot be applied') ],
             customRepository: repository,
             stateCustomizer: setup(),
         });

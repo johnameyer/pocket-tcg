@@ -91,7 +91,7 @@ describe('Prevent Attack Effect', () => {
             actions: [
                 new PlayCardResponseMessage('prevention-item', 'item'),
                 new EndTurnResponseMessage(),
-                expectRejected(new AttackResponseMessage(0)), // Opponent tries to attack
+                expectRejected(new AttackResponseMessage(0), 'Attack is prevented'), // Opponent tries to attack
             ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
@@ -109,7 +109,7 @@ describe('Prevent Attack Effect', () => {
         const { state } = runTestGame({
             actions: [
                 new PlayCardResponseMessage('self-prevention-item', 'item'),
-                expectRejected(new AttackResponseMessage(0)), // Try to attack with own active
+                expectRejected(new AttackResponseMessage(0), 'Attack is prevented'), // Try to attack with own active
             ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
@@ -129,7 +129,7 @@ describe('Prevent Attack Effect', () => {
                 new PlayCardResponseMessage('choice-prevention-item', 'item'),
                 // Target selection would be needed here for single-choice
                 new EndTurnResponseMessage(),
-                expectRejected(new AttackResponseMessage(0)),
+                expectRejected(new AttackResponseMessage(0), 'Attack is prevented'),
             ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
@@ -156,7 +156,7 @@ describe('Prevent Attack Effect', () => {
             actions: [
                 new PlayCardResponseMessage('all-prevention-item', 'item'),
                 new EndTurnResponseMessage(),
-                expectRejected(new AttackResponseMessage(0)), // Opponent active tries to attack
+                expectRejected(new AttackResponseMessage(0), 'Attack is prevented'), // Opponent active tries to attack
             ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
@@ -221,7 +221,7 @@ describe('Prevent Attack Effect', () => {
                 new PlayCardResponseMessage('prevention-item', 'item'),
                 new PlayCardResponseMessage('prevention-item', 'item'),
                 new EndTurnResponseMessage(),
-                expectRejected(new AttackResponseMessage(0)), // Opponent tries to attack
+                expectRejected(new AttackResponseMessage(0), 'Attack is prevented'), // Opponent tries to attack
             ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
@@ -240,7 +240,7 @@ describe('Prevent Attack Effect', () => {
             actions: [
                 new PlayCardResponseMessage('all-prevention-item', 'item'), // Prevent all opponent creatures
                 new EndTurnResponseMessage(),
-                expectRejected(new AttackResponseMessage(0)), // Opponent active tries to attack (prevented)
+                expectRejected(new AttackResponseMessage(0), 'Attack is prevented'), // Opponent active tries to attack (prevented)
             ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
@@ -335,7 +335,7 @@ describe('Prevent Attack Effect', () => {
             actions: [
                 new PlayCardResponseMessage('prevention-item', 'item'),
                 new EndTurnResponseMessage(),
-                expectRejected(new AttackResponseMessage(0)), // High damage attack prevented
+                expectRejected(new AttackResponseMessage(0), 'Attack is prevented'), // High damage attack prevented
             ],
             customRepository: testRepoHighDamage,
             stateCustomizer: StateBuilder.combine(

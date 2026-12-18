@@ -149,7 +149,7 @@ describe('Move Damage Effect', () => {
             const { state, getExecutedCount } = runTestGame({
                 actions: [
                     new UseAbilityResponseMessage(1),
-                    expectRejected(new UseAbilityResponseMessage(1)),
+                    expectRejected(new UseAbilityResponseMessage(1), 'Cannot use ability'),
                 ],
                 customRepository: testRepository,
                 stateCustomizer: StateBuilder.combine(

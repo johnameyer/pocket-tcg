@@ -2,7 +2,8 @@ import { expect } from 'chai';
 import { PlayCardResponseMessage } from '../../../src/messages/response/play-card-response-message.js';
 import { SelectCardResponseMessage } from '../../../src/messages/response/select-card-response-message.js';
 import { StateBuilder } from '../../helpers/state-builder.js';
-import { runTestGame } from '../../helpers/test-helpers.js';
+import { expectRejected, runTestGame } from '../../helpers/test-helpers.js';
+import { ScriptedResponse } from '../../../src/testing/scripted-responses.js';
 import { MockCardRepository } from '../../mock-repository.js';
 import { isPendingCardSelection } from '../../../src/effects/pending-selection-types.js';
 import { MoveCardsEffect } from '../../../src/repository/effect-types.js';
@@ -87,14 +88,16 @@ describe('Discarding from hand with move-cards', () => {
         },
     });
 
-    const play = (templateId: string, type: 'supporter' | 'item', selected: string[] | undefined, ...customizers: Parameters<typeof StateBuilder.combine>) => runTestGame({
+    const script = (playResponse: ScriptedResponse, selected: string[] | undefined, customizers: Parameters<typeof StateBuilder.combine>) => runTestGame({
         actions: [
-            new PlayCardResponseMessage(templateId, type),
+            playResponse,
             ...(selected ? [ new SelectCardResponseMessage(selected) ] : []),
         ],
         customRepository: testRepository,
         stateCustomizer: StateBuilder.combine(StateBuilder.withCreatures(0, 'basic-creature'), ...customizers),
     });
+    const play = (templateId: string, type: 'supporter' | 'item', selected: string[] | undefined, ...customizers: Parameters<typeof StateBuilder.combine>) => script(new PlayCardResponseMessage(templateId, type), selected, customizers);
+    const playRefused = (templateId: string, type: 'supporter' | 'item', ...customizers: Parameters<typeof StateBuilder.combine>) => script(expectRejected(new PlayCardResponseMessage(templateId, type), 'Supporter effects cannot be applied'), undefined, customizers);
 
     it('discards the cards you choose from your hand', () => {
         const { state, getExecutedCount } = play('discard-supporter', 'supporter', [ 'basic-creature', 'high-hp-creature' ],
@@ -159,7 +162,7 @@ describe('Discarding from hand with move-cards', () => {
     });
 
     it('can\'t be played when the opponent has fewer cards than must be discarded', () => {
-        const { state, getExecutedCount } = play('opponent-discard-supporter', 'supporter', undefined,
+        const { state, getExecutedCount } = playRefused('opponent-discard-supporter', 'supporter',
             StateBuilder.withHand(0, [ supporter('opponent-discard-supporter') ]),
             StateBuilder.withHand(1, [ basicCreature, highHpCreature ]),
         );
@@ -169,7 +172,7 @@ describe('Discarding from hand with move-cards', () => {
     });
 
     it('can\'t be played with no other cards in hand', () => {
-        const { state, getExecutedCount } = play('discard-supporter', 'supporter', undefined,
+        const { state, getExecutedCount } = playRefused('discard-supporter', 'supporter',
             StateBuilder.withHand(0, [ supporter('discard-supporter') ]),
         );
 

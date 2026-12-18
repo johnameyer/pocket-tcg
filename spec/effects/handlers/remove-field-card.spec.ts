@@ -410,7 +410,7 @@ describe('Promoting after the Active is removed with two Benched creatures', () 
 
     it('ignores a promotion while the Active is still in play', () => {
         const { state } = runTestGame({
-            actions: [ expectRejected(new SelectActiveCardResponseMessage(0)) ],
+            actions: [ expectRejected(new SelectActiveCardResponseMessage(0), 'Not allowed to respond') ],
             customRepository: repository,
             stateCustomizer: ownActiveRemoved('recall'),
         });
