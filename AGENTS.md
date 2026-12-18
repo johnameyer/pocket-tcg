@@ -123,6 +123,7 @@ When writing functional tests:
 * Use `resumeFrom` for multi-step scenarios (i.e. needing to assert between steps or needing to respond for other player)
 * Ensure that response messages are provided to progress the game state when the state machine is waiting
 * `runTestGame` throws if a scripted response is rejected or never consumed (e.g. a selection response for a prompt that auto-resolved). Only wrap a response in `expectRejected(...)` when the test is about that rejection - never to silence an off-script response
+* Pass the expected validation error as `expectRejected(response, 'Reason')` (exact match against the event-handler.ts validator message, or 'Not allowed to respond') so a response rejected for a different reason fails the test
 * When tests need specific card behaviors (specific hp, retreat cost, effects, energy requirements) not found in the base mock repository, append cards following `weakness.spec.ts`. Give the cards meaningful names describing their purpose 'fire-attacker', 'fire-weakness'.
 
 When solving an issue:
