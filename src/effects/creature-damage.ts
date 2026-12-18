@@ -108,7 +108,7 @@ export class CreatureDamage {
             : (context.type === 'damaged-trigger' || context.type === 'before-knockout-trigger')
                 ? context.attackerPlayerId
                 : undefined;
-        TriggerProcessor.processWhenDamaged(controllers, playerId, creature.instanceId, creature.templateId, dealt, attackerInstanceId, attackerPlayerId);
+        TriggerProcessor.processWhenDamaged(controllers, playerId, controllers.field.getFieldInstanceId(playerId, fieldIndex)!, creature.templateId, dealt, attackerInstanceId, attackerPlayerId);
         return dealt;
     }
 }

@@ -7,7 +7,7 @@ import { HandlerData } from '../../game-handler.js';
 import { FieldCard } from '../../controllers/field-controller.js';
 import { InstancedFieldCard } from '../../repository/card-types.js';
 import { ControllerUtils } from '../../utils/controller-utils.js';
-import { toFieldCard, getCurrentInstanceId } from '../../utils/field-card-utils.js';
+import { toFieldCard } from '../../utils/field-card-utils.js';
 import { EffectContext, isTriggerContext } from '../effect-context.js';
 import { FieldTargetCriteriaFilter } from '../filters/field-target-criteria-filter.js';
 import { resolveCount } from '../effect-utils.js';
@@ -149,8 +149,8 @@ export class FieldTargetResolver {
                     fieldIndex = 0;
                 } else if (isTriggerContext(context)) {
                     // For triggers, find the field position of the creature that has the trigger
-                    const allCreatures = controllers.field.getCards(playerId) || [];
-                    fieldIndex = allCreatures.findIndex(creature => creature?.instanceId === context.sourceInstanceId);
+                    const allCreatures = controllers.field.getCards(playerId);
+                    fieldIndex = allCreatures.findIndex((_, index) => controllers.field.getFieldInstanceId(playerId, index) === context.sourceInstanceId);
                     if (fieldIndex === -1) {
                         throw new Error(`Trigger source creature not found: ${context.sourceInstanceId}`);
                     }
@@ -554,7 +554,7 @@ export class FieldTargetResolver {
             } else if (isTriggerContext(context)) {
                 // For triggers, find the field position of the creature that has the trigger
                 const allCreatures = handlerData.field.creatures[playerId] || [];
-                fieldIndex = allCreatures.findIndex(creature => creature && getCurrentInstanceId(creature) === context.sourceInstanceId);
+                fieldIndex = allCreatures.findIndex(creature => creature?.fieldInstanceId === context.sourceInstanceId);
                 if (fieldIndex === -1) {
                     throw new Error(`Trigger source creature not found: ${context.sourceInstanceId}`);
                 }
@@ -748,8 +748,8 @@ export class FieldTargetResolver {
                     throw new Error('Contextual target \'trigger-target\' is only valid in \'energy-attachment\' trigger context');
                 }
                 const { triggerTargetInstanceId, triggerTargetPlayerId } = context;
-                const targetCards = controllers.field.getCards(triggerTargetPlayerId) ?? [];
-                const fieldIndex = targetCards.findIndex(c => c?.instanceId === triggerTargetInstanceId);
+                const targetCards = controllers.field.getCards(triggerTargetPlayerId);
+                const fieldIndex = targetCards.findIndex((_, index) => controllers.field.getFieldInstanceId(triggerTargetPlayerId, index) === triggerTargetInstanceId);
                 if (fieldIndex === -1) {
                     return { type: 'no-valid-targets' }; 
                 }

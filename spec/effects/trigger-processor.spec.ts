@@ -67,6 +67,8 @@ function buildMinimalControllers(overrides: {
         },
         field: {
             getCards: () => overrides.fieldCards ?? [],
+            // The stubbed creatures have not evolved, so their field instance id is their instance id
+            getFieldInstanceId: (_: number, fieldIndex: number) => overrides.fieldCards?.[fieldIndex]?.instanceId,
         },
         players: { count: 2 },
     } as unknown as Controllers;

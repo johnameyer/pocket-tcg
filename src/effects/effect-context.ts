@@ -14,7 +14,10 @@ type BaseEffectContext = {
 
 // Shared base for all auto-triggered effect contexts
 type BaseTriggerContext = BaseEffectContext & {
-    /** Creature field instanceId (for creature/tool triggers) or stadium instanceId (for game triggers) */
+    /**
+     * Stable field instance id of the creature (for creature/tool triggers) — which persists through
+     * evolution, unlike the current stage's instanceId — or the stadium's instanceId (for game triggers)
+     */
     sourceInstanceId: string;
     /** Set when the trigger fires from a tool rather than an ability */
     sourceToolInstanceId?: string;
@@ -78,6 +81,7 @@ export type OnAttackTriggerEffectContext = BaseTriggerContext & {
 export type EnergyAttachmentTriggerEffectContext = BaseTriggerContext & {
     type: 'energy-attachment-trigger';
     energyType: string;
+    /** Stable field instance id of the creature that received the energy */
     triggerTargetInstanceId: string;
     triggerTargetPlayerId: number;
 };

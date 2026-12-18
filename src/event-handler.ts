@@ -166,7 +166,7 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
             TriggerProcessor.processOnAttack(
                 controllers,
                 sourceHandler,
-                playerCard.instanceId,
+                controllers.field.getFieldInstanceId(sourceHandler, 0)!,
                 playerCard.templateId,
                 targetCard.instanceId,
                 targetId,
@@ -295,12 +295,13 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                 
                 // Trigger on-play effects for the played creature
                 const justPlayedCards = controllers.field.getCards(sourceHandler);
-                const justPlayedCard = justPlayedCards.find(c => c?.instanceId === cardInstanceId);
+                const justPlayedIndex = justPlayedCards.findIndex(c => c.instanceId === cardInstanceId);
+                const justPlayedCard = justPlayedCards[justPlayedIndex];
                 if (justPlayedCard) {
                     TriggerProcessor.processOnPlay(
                         controllers,
                         sourceHandler,
-                        justPlayedCard.instanceId,
+                        controllers.field.getFieldInstanceId(sourceHandler, justPlayedIndex)!,
                         justPlayedCard.templateId,
                         false, // Not an evolution
                     );
@@ -589,7 +590,7 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                     TriggerProcessor.processOnPlay(
                         controllers,
                         sourceHandler,
-                        evolvedCard.instanceId,
+                        controllers.field.getFieldInstanceId(sourceHandler, 0)!,
                         evolvedCard.templateId,
                         true, // Is an evolution
                     );
@@ -623,7 +624,7 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                     TriggerProcessor.processOnPlay(
                         controllers,
                         sourceHandler,
-                        evolvedCard.instanceId,
+                        controllers.field.getFieldInstanceId(sourceHandler, message.position)!,
                         evolvedCard.templateId,
                         true, // Is an evolution
                     );
@@ -855,7 +856,7 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
             TriggerProcessor.processOnRetreat(
                 controllers,
                 sourceHandler,
-                activeCard.instanceId,
+                controllers.field.getFieldInstanceId(sourceHandler, 0)!,
                 activeCard.templateId,
             );
             
