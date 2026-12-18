@@ -147,7 +147,7 @@ describe('HP Bonus Effect', () => {
 
     it('should prevent tool attachment when creature already has one', () => {
         const { state, getExecutedCount } = runTestGame({
-            actions: [ expectRejected(new PlayCardResponseMessage('hp-tool', 'tool', 0, 0)) ],
+            actions: [ expectRejected(new PlayCardResponseMessage('hp-tool', 'tool', 0, 0), 'Cannot attach tool when creature already has one') ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'basic-creature'),

@@ -139,7 +139,7 @@ describe('Evolution Flexibility Effect', () => {
         const { state, getExecutedCount } = runTestGame({
             actions: [
                 new PlayCardResponseMessage('flexibility-item', 'item'),
-                expectRejected(new EvolveResponseMessage('flexible-evolution-water', 0)),
+                expectRejected(new EvolveResponseMessage('flexible-evolution-water', 0), 'Invalid evolution chain'),
             ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(

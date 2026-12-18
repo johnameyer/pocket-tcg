@@ -274,7 +274,7 @@ describe('Search Effect', () => {
 
     it('should not allow playing supporter when deck is empty', () => {
         const { state, getExecutedCount } = runTestGame({
-            actions: [ expectRejected(new PlayCardResponseMessage('search-supporter', 'supporter')) ],
+            actions: [ expectRejected(new PlayCardResponseMessage('search-supporter', 'supporter'), 'Supporter effects cannot be applied') ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'basic-creature'),

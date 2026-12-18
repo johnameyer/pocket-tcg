@@ -69,7 +69,7 @@ describe('Creature Tools', () => {
     describe('Tool attachment validation', () => {
         it('should prevent attaching tool when creature already has one', () => {
             const { state } = runTestGame({
-                actions: [ expectRejected(new PlayCardResponseMessage('power-enhancer', 'tool', 0, 0)) ],
+                actions: [ expectRejected(new PlayCardResponseMessage('power-enhancer', 'tool', 0, 0), 'Cannot attach tool when creature already has one') ],
                 stateCustomizer: StateBuilder.combine(
                     StateBuilder.withCreatures(0, 'flame-sprite'),
                     StateBuilder.withHand(0, [{ templateId: 'power-enhancer', type: 'tool' as const }]),
@@ -162,7 +162,7 @@ describe('Creature Tools', () => {
         it('should prevent attaching tool when creature already has one', () => {
             const { state } = runTestGame({
                 actions: [
-                    expectRejected(new PlayCardResponseMessage('power-enhancer', 'tool', 0, 0)),
+                    expectRejected(new PlayCardResponseMessage('power-enhancer', 'tool', 0, 0), 'Cannot attach tool when creature already has one'),
                 ],
                 stateCustomizer: StateBuilder.combine(
                     StateBuilder.withCreatures(0, 'basic-creature'),

@@ -120,7 +120,7 @@ describe('Tool Discard Effect', () => {
         });
 
         const { state } = runTestGame({
-            actions: [ expectRejected(new PlayCardResponseMessage('tool-discard-item', 'item')) ],
+            actions: [ expectRejected(new PlayCardResponseMessage('tool-discard-item', 'item'), 'Item effects cannot be applied') ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'basic-creature'),

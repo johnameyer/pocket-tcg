@@ -114,7 +114,7 @@ describe('End Turn Effect', () => {
     it('should forfeit the turn when the end-turn item cannot be played', () => {
         const { state, getExecutedCount } = runTestGame({
             actions: [
-                expectRejected(new PlayCardResponseMessage('end-turn-item', 'item')), // Card not in hand - forfeits the turn
+                expectRejected(new PlayCardResponseMessage('end-turn-item', 'item'), 'Card not in hand'), // Card not in hand - forfeits the turn
                 new AttackResponseMessage(0), // Player 1's attack
             ],
             customRepository: testRepository,

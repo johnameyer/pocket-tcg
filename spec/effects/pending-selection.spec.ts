@@ -265,7 +265,7 @@ describe('Pending Target Selection', () => {
             const { state } = runTestGame({
                 actions: [
                     new PlayCardResponseMessage('invalid-target', 'supporter'),
-                    expectRejected(new SelectTargetResponseMessage([{ playerId: 0, fieldIndex: 5 }])), // Invalid index
+                    expectRejected(new SelectTargetResponseMessage([{ playerId: 0, fieldIndex: 5 }]), 'Invalid target selection'), // Invalid index
                 ],
                 customRepository: testRepository,
                 stateCustomizer: StateBuilder.combine(
@@ -299,7 +299,7 @@ describe('Pending Target Selection', () => {
             });
 
             const { state } = runTestGame({
-                actions: [ expectRejected(new PlayCardResponseMessage('no-targets', 'supporter')) ],
+                actions: [ expectRejected(new PlayCardResponseMessage('no-targets', 'supporter'), 'Supporter effects cannot be applied') ],
                 customRepository: testRepository,
                 stateCustomizer: StateBuilder.combine(
                     StateBuilder.withCreatures(0, 'basic-creature'),
@@ -488,7 +488,7 @@ describe('Turn actions while a selection is pending', () => {
     for (const [ name, action ] of actions) {
         it(`does not ${name} before the choice is made`, () => {
             const { state } = runTestGame({
-                actions: [ new PlayCardResponseMessage('draw-choice', 'item'), expectRejected(action()) ],
+                actions: [ new PlayCardResponseMessage('draw-choice', 'item'), expectRejected(action(), 'Not allowed to respond') ],
                 customRepository: repository,
                 stateCustomizer: setup,
             });
@@ -503,7 +503,7 @@ describe('Turn actions while a selection is pending', () => {
 
     it('still resolves the choice after an early action is ignored', () => {
         const { state } = runTestGame({
-            actions: [ new PlayCardResponseMessage('draw-choice', 'item'), expectRejected(new AttackResponseMessage(0)), new SelectChoiceResponseMessage([ 'Draw' ]) ],
+            actions: [ new PlayCardResponseMessage('draw-choice', 'item'), expectRejected(new AttackResponseMessage(0), 'Not allowed to respond'), new SelectChoiceResponseMessage([ 'Draw' ]) ],
             customRepository: repository,
             stateCustomizer: setup,
         });

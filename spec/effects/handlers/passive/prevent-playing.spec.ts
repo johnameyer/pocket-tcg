@@ -154,7 +154,7 @@ describe('Prevent Playing Effect', () => {
             actions: [
                 new PlayCardResponseMessage('prevent-item', 'item'),
                 new EndTurnResponseMessage(),
-                expectRejected(new PlayCardResponseMessage('normal-item', 'item')), // Opponent tries to play item
+                expectRejected(new PlayCardResponseMessage('normal-item', 'item'), 'Playing this card type is prevented'), // Opponent tries to play item
             ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
@@ -176,7 +176,7 @@ describe('Prevent Playing Effect', () => {
                 actions: [
                     new PlayCardResponseMessage('prevent-items-supporters', 'item'),
                     new EndTurnResponseMessage(),
-                    expectRejected(attempt), // Opponent tries to play the card (blocked)
+                    expectRejected(attempt, 'Playing this card type is prevented'), // Opponent tries to play the card (blocked)
                 ],
                 customRepository: testRepository,
                 stateCustomizer: StateBuilder.combine(
@@ -199,7 +199,7 @@ describe('Prevent Playing Effect', () => {
             actions: [
                 new PlayCardResponseMessage('prevent-creatures', 'item'),
                 new EndTurnResponseMessage(),
-                expectRejected(new PlayCardResponseMessage('basic-creature', 'creature')), // Opponent tries to play creature
+                expectRejected(new PlayCardResponseMessage('basic-creature', 'creature'), 'Playing this card type is prevented'), // Opponent tries to play creature
             ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
@@ -219,7 +219,7 @@ describe('Prevent Playing Effect', () => {
             actions: [
                 new PlayCardResponseMessage('prevent-tools', 'item'),
                 new EndTurnResponseMessage(),
-                expectRejected(new PlayCardResponseMessage('tool', 'tool', undefined, 0)), // Opponent tries to play tool
+                expectRejected(new PlayCardResponseMessage('tool', 'tool', undefined, 0), 'Playing this card type is prevented'), // Opponent tries to play tool
             ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
@@ -246,7 +246,7 @@ describe('Prevent Playing Effect', () => {
                 actions: [
                     new PlayCardResponseMessage('prevent-all', 'item'),
                     new EndTurnResponseMessage(),
-                    expectRejected(attempt), // Opponent tries to play the card (blocked)
+                    expectRejected(attempt, 'Playing this card type is prevented'), // Opponent tries to play the card (blocked)
                 ],
                 customRepository: testRepository,
                 stateCustomizer: StateBuilder.combine(
@@ -269,7 +269,7 @@ describe('Prevent Playing Effect', () => {
         const { state, getExecutedCount } = runTestGame({
             actions: [
                 new PlayCardResponseMessage('self-prevent-item', 'item'),
-                expectRejected(new PlayCardResponseMessage('supporter', 'supporter')), // Try to play supporter (blocked)
+                expectRejected(new PlayCardResponseMessage('supporter', 'supporter'), 'Playing this card type is prevented'), // Try to play supporter (blocked)
             ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
@@ -333,7 +333,7 @@ describe('Prevent Playing Effect', () => {
                 new PlayCardResponseMessage('prevent-item', 'item'),
                 new PlayCardResponseMessage('prevent-item', 'item'),
                 new EndTurnResponseMessage(),
-                expectRejected(new PlayCardResponseMessage('normal-item', 'item')), // Opponent tries to play item (blocked by multiple effects)
+                expectRejected(new PlayCardResponseMessage('normal-item', 'item'), 'Playing this card type is prevented'), // Opponent tries to play item (blocked by multiple effects)
             ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(

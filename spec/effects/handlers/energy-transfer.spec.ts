@@ -394,7 +394,7 @@ describe('Energy Transfer Effect', () => {
 
     it('should fail when source has no required energy type', () => {
         const { state, getExecutedCount } = runTestGame({
-            actions: [ expectRejected(new PlayCardResponseMessage('transfer-supporter', 'supporter')) ],
+            actions: [ expectRejected(new PlayCardResponseMessage('transfer-supporter', 'supporter'), 'Supporter effects cannot be applied') ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'basic-creature', [ 'high-hp-creature' ]),

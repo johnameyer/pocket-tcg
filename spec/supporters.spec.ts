@@ -11,7 +11,7 @@ describe('Supporters', () => {
         const { state, getExecutedCount } = runTestGame({
             actions: [
                 new PlayCardResponseMessage('basic-supporter', 'supporter'),
-                expectRejected(new PlayCardResponseMessage('basic-supporter', 'supporter')),
+                expectRejected(new PlayCardResponseMessage('basic-supporter', 'supporter'), 'Supporter already played this turn'),
             ],
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withHand(0, [ basicSupporter, basicSupporter ]),

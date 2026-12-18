@@ -132,7 +132,7 @@ describe('Attack Energy Cost Modifier Effect', () => {
             actions: [
                 new PlayCardResponseMessage('increase-item', 'item'),
                 new EndTurnResponseMessage(),
-                expectRejected(new AttackResponseMessage(0)), // Opponent attack with increased cost (needs 3 energy instead of 2)
+                expectRejected(new AttackResponseMessage(0), 'Insufficient energy for attack'), // Opponent attack with increased cost (needs 3 energy instead of 2)
             ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
@@ -277,7 +277,7 @@ describe('Attack Energy Cost Modifier Effect', () => {
                 new PlayCardResponseMessage('reduce-item-eot', 'item'),
                 new EndTurnResponseMessage(),
                 new EndTurnResponseMessage(), // At Turn 1, effect expired
-                expectRejected(new AttackResponseMessage(0)), // Attack with expired effect (needs 2 energy, has 1)
+                expectRejected(new AttackResponseMessage(0), 'Insufficient energy for attack'), // Attack with expired effect (needs 2 energy, has 1)
             ],
             customRepository: testRepoWithSimpleDuration,
             stateCustomizer: StateBuilder.combine(

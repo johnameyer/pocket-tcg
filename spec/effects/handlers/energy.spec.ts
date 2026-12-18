@@ -657,7 +657,7 @@ describe('Energy Effect', () => {
                             { playerId: 0, fieldIndex: 5 },
                             { playerId: 0, fieldIndex: 5 },
                             { playerId: 0, fieldIndex: 5 },
-                        ])),
+                        ]), 'Invalid target selection'),
                     ],
                     customRepository: distributionTestRepository,
                     stateCustomizer: StateBuilder.combine(
@@ -764,7 +764,7 @@ describe('Energy Effect', () => {
             const { state, getExecutedCount } = runTestGame({
                 actions: [
                     new PlayCardResponseMessage('attach-two-bench-supporter', 'supporter'),
-                    expectRejected(new SelectTargetResponseMessage([{ playerId: 0, fieldIndex: 1 }, { playerId: 0, fieldIndex: 1 }])),
+                    expectRejected(new SelectTargetResponseMessage([{ playerId: 0, fieldIndex: 1 }, { playerId: 0, fieldIndex: 1 }]), 'Invalid target selection'),
                 ],
                 customRepository: distributionTestRepository,
                 stateCustomizer: StateBuilder.combine(
