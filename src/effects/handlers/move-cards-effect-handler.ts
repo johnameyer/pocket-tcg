@@ -3,9 +3,8 @@ import { getRelativePlayer } from '../chooser-utils.js';
 import { MoveCardsEffect } from '../../repository/effect-types.js';
 import { EffectContext } from '../effect-context.js';
 import { AbstractEffectHandler, ResolutionRequirement } from '../interfaces/effect-handler-interface.js';
-import { removeCardFromZone } from '../card-zones.js';
+import { moveCards } from '../card-zones.js';
 import { MoveCardsMessage } from '../../messages/status/move-cards-message.js';
-import { ShuffleMessage } from '../../messages/status/shuffle-message.js';
 
 /**
  * Handler for effects that move cards between a player's hand, deck and discard pile.
@@ -24,38 +23,17 @@ export class MoveCardsEffectHandler extends AbstractEffectHandler<MoveCardsEffec
         }
 
         const { destination } = effect;
-        const shuffledDecks = new Set<number>();
-        for (const { instanceId, playerId } of source.cards) {
-            const card = removeCardFromZone(controllers, source.location, playerId, instanceId);
-            const owner = destination.player === undefined
-                ? playerId
-                : getRelativePlayer(destination.player, context.sourcePlayer);
-            switch (destination.location) {
-                case 'hand':
-                    controllers.hand.addCards(owner, [ card ]);
-                    break;
-                case 'discard':
-                    controllers.discard.discardCard(owner, card);
-                    break;
-                case 'deck':
-                    if (destination.placement === 'bottom') {
-                        controllers.deck.addCardToBottom(owner, card);
-                    } else {
-                        controllers.deck.addCard(owner, card);
-                        if (destination.placement === 'shuffle') {
-                            shuffledDecks.add(owner);
-                        }
-                    }
-                    break;
-            }
-        }
+        const moves = source.cards.map(({ instanceId, playerId }) => ({
+            location: source.location,
+            playerId,
+            instanceId,
+            // Without a player, each card goes back to the zone of the player it was taken from
+            toPlayer: destination.player === undefined ? playerId : getRelativePlayer(destination.player, context.sourcePlayer),
+        }));
+        const moved = moveCards(controllers, moves, destination, context.effectName);
 
-        controllers.effects.setLastMovedCount(source.cards.length);
-        controllers.players.messageAll(new MoveCardsMessage(context.effectName, source.cards.length, source.location, destination.location));
-        for (const playerId of shuffledDecks) {
-            controllers.deck.shuffle(playerId);
-            controllers.players.messageAll(new ShuffleMessage(context.effectName, 'deck'));
-        }
+        controllers.effects.setLastMovedCount(moved.length);
+        controllers.players.messageAll(new MoveCardsMessage(context.effectName, moved.length, source.location, destination.location));
     }
 }
 

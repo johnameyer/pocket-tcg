@@ -142,6 +142,15 @@ describe('Move Cards Effect', () => {
                     },
                 ],
             },
+            'deck-grab-supporter': {
+                templateId: 'deck-grab-supporter',
+                name: 'Deck Grab Supporter',
+                effects: [{
+                    type: 'move-cards',
+                    source: { type: 'random', player: 'self', location: 'deck', count: 3 },
+                    destination: { location: 'hand' },
+                }],
+            },
             'hand-swap-supporter': {
                 templateId: 'hand-swap-supporter',
                 name: 'Hand Swap Supporter',
@@ -552,6 +561,23 @@ describe('Move Cards Effect', () => {
             expect(templates(state.hand[0])).to.deep.equal([], 'The creature put into hand should be shuffled straight back');
             expect(templates(state.deck[0])).to.deep.equal([ 'basic-creature' ]);
         });
+    });
+
+    it('puts no more cards into a hand than it can hold', () => {
+        const { state } = runTestGame({
+            actions: [ new PlayCardResponseMessage('deck-grab-supporter', 'supporter') ],
+            customRepository: testRepository,
+            stateCustomizer: StateBuilder.combine(
+                StateBuilder.withCreatures(0, 'basic-creature'),
+                // 8 cards stay in hand once the supporter is played, so only 2 of the 3 fit in a hand of 10
+                StateBuilder.withHand(0, [ supporter('deck-grab-supporter'), ...Array(8).fill(item) ]),
+                StateBuilder.withDeck(0, [ creature, creature, creature ]),
+            ),
+        });
+
+        expect(state.hand[0].length).to.equal(10, 'The hand should be full');
+        expect(state.deck[0].length).to.equal(1, 'The card that did not fit stays in the deck');
+        expect(state.effects.lastMovedCount).to.equal(2, 'Only the cards that moved count');
     });
 
     describe('counting the top of the deck', () => {

@@ -6,7 +6,7 @@ import { EffectContext } from '../effect-context.js';
 import { AbstractEffectHandler, ResolutionRequirement } from '../interfaces/effect-handler-interface.js';
 import { getEffectValue } from '../effect-utils.js';
 import { HandlerData } from '../../game-handler.js';
-import { ShuffleMessage } from '../../messages/status/shuffle-message.js';
+import { moveCards, shuffleDeck } from '../card-zones.js';
 import { DrawMessage } from '../../messages/status/draw-message.js';
 
 /**
@@ -92,18 +92,9 @@ export class ShuffleEffectHandler extends AbstractEffectHandler<ShuffleEffect> {
         }
         
         // Shuffle the hand into the deck
-        const hand = [ ...controllers.hand.getHand(playerId) ];
-        controllers.hand.removeCards(playerId, hand);
-        
-        for (const card of hand) {
-            controllers.deck.addCard(playerId, card);
-        }
-        
-        // Shuffle the deck
-        controllers.deck.shuffle(playerId);
-        
-        // Send a message about the shuffle
-        controllers.players.messageAll(new ShuffleMessage(context.effectName, effect.target === 'self' ? 'hand' : 'opponent-hand'));
+        const handMoves = controllers.hand.getHand(playerId).map(card => ({ location: 'hand' as const, playerId, instanceId: card.instanceId, toPlayer: playerId }));
+        moveCards(controllers, handMoves, { location: 'deck', placement: 'top' }, context.effectName);
+        shuffleDeck(controllers, playerId, context.effectName, effect.target === 'self' ? 'hand' : 'opponent-hand');
         
         // Draw cards if specified
         if (effect.drawAfter && drawAmount > 0) {
@@ -125,11 +116,7 @@ export class ShuffleEffectHandler extends AbstractEffectHandler<ShuffleEffect> {
         context: EffectContext,
         playerId: number,
     ): void {
-        // Shuffle the deck
-        controllers.deck.shuffle(playerId);
-        
-        // Send a message about the shuffle
-        controllers.players.messageAll(new ShuffleMessage(context.effectName, 'deck'));
+        shuffleDeck(controllers, playerId, context.effectName, 'deck');
         
         // Draw cards if specified
         if (effect.drawAfter) {

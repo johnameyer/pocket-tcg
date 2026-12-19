@@ -12,6 +12,7 @@ import { CreatureCardCriteria } from '../../repository/criteria/card-criteria.js
 import { GameCard } from '../../controllers/card-types.js';
 import { PullEvolutionMessage } from '../../messages/status/pull-evolution-message.js';
 import { EvolutionMessage } from '../../messages/status/evolution-message.js';
+import { removeCardFromZone } from '../card-zones.js';
 
 /**
  * Handler for pull evolution effects that pull an evolution from deck and immediately evolve the target.
@@ -68,7 +69,7 @@ export class PullEvolutionEffectHandler extends AbstractEffectHandler<PullEvolut
             }
 
             // Remove evolution card from deck and evolve target
-            const [ evolutionCard ] = deck.splice(evolutionIndex, 1);
+            const evolutionCard = removeCardFromZone(controllers, 'deck', context.sourcePlayer, deck[evolutionIndex].instanceId);
             const turnNumber = controllers.turnCounter.getTurnNumber();
 
             // The previous form's ability stops applying
