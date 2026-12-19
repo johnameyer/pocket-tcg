@@ -113,6 +113,18 @@ describe('Move Cards Effect', () => {
                     destination: { location: 'discard' },
                 }],
             },
+            'shuffle-two-supporter': {
+                templateId: 'shuffle-two-supporter',
+                name: 'Shuffle Two Supporter',
+                effects: [
+                    {
+                        type: 'move-cards',
+                        source: { type: 'multi-choice', chooser: 'self', player: 'self', location: 'hand', count: 2 },
+                        destination: { location: 'deck', placement: 'shuffle' },
+                    },
+                    { type: 'draw', amount: { type: 'constant', value: 1 }},
+                ],
+            },
             'hand-swap-supporter': {
                 templateId: 'hand-swap-supporter',
                 name: 'Hand Swap Supporter',
@@ -124,6 +136,18 @@ describe('Move Cards Effect', () => {
             },
         },
         items: {
+            'top-item-grabber': {
+                templateId: 'top-item-grabber',
+                name: 'Top Item Grabber',
+                effects: [
+                    {
+                        type: 'move-cards',
+                        source: { type: 'fixed', player: 'self', location: 'deck', window: { from: 'top', n: 1 }, criteria: { cardType: 'item' }},
+                        destination: { location: 'hand' },
+                    },
+                    { type: 'draw', amount: { type: 'constant', value: 1 }},
+                ],
+            },
             'item-thief': {
                 templateId: 'item-thief',
                 name: 'Item Thief',
@@ -401,6 +425,49 @@ describe('Move Cards Effect', () => {
             const { state } = run([ 'basic-item', 'basic-item', 'basic-creature' ]);
 
             expect(state.hand[0].length).to.equal(3, 'No card should be discarded');
+        });
+    });
+
+    it('still applies the effects after one that finds nothing to move', () => {
+        const { state } = runTestGame({
+            actions: [ new PlayCardResponseMessage('top-item-grabber', 'item') ],
+            customRepository: testRepository,
+            stateCustomizer: StateBuilder.combine(
+                StateBuilder.withCreatures(0, 'basic-creature'),
+                StateBuilder.withHand(0, [{ templateId: 'top-item-grabber', type: 'item' }]),
+                // The top card is a creature, so nothing matches; the draw still happens
+                StateBuilder.withDeck(0, [ item, creature ]),
+            ),
+        });
+
+        expect(state.hand[0].map(card => card.instanceId)).to.deep.equal([ 'basic-creature-deck-1' ], 'The draw should still happen');
+    });
+
+    describe('needing a number of cards from your hand', () => {
+        const run = (hand: Array<{ templateId: string; type: 'creature' | 'item' }>) => runTestGame({
+            actions: [
+                new PlayCardResponseMessage('shuffle-two-supporter', 'supporter'),
+                new SelectCardResponseMessage([ 'basic-item', 'basic-creature' ]),
+            ],
+            customRepository: testRepository,
+            stateCustomizer: StateBuilder.combine(
+                StateBuilder.withCreatures(0, 'basic-creature'),
+                StateBuilder.withHand(0, [ supporter('shuffle-two-supporter'), ...hand ]),
+                StateBuilder.withDeck(0, [ creature ]),
+            ),
+        });
+
+        it('can\'t be played without that many other cards in hand', () => {
+            const { state } = run([ item ]);
+
+            expect(state.hand[0].map(card => card.templateId)).to.deep.equal([ 'shuffle-two-supporter', 'basic-item' ], 'The supporter itself does not count');
+        });
+
+        it('can be played with that many other cards in hand', () => {
+            const { state } = run([ item, creature, item ]);
+
+            expect(state.hand[0].length).to.equal(2, 'Two cards shuffled away and one drawn');
+            expect(state.deck[0].length).to.equal(2, 'Two cards shuffled in and one drawn');
         });
     });
 

@@ -199,16 +199,30 @@ export class CardTargetResolver {
             return false;
         }
 
-        return this.getZoneOwners(target, context.sourcePlayer).some(playerId => {
+        const available = this.getZoneOwners(target, context.sourcePlayer).reduce((total, playerId) => {
             const cards = this.getCardsAtLocationFromHandlerData(playerId, target.location, context.sourcePlayer, handlerData);
             if (cards === undefined) {
                 // No visibility into this player's cards at this location (e.g. opponent's hand/deck) -
                 // fall back to a size check only, ignoring criteria.
-                return this.getLocationSize(playerId, target.location, handlerData) > 0;
+                return total + this.getLocationSize(playerId, target.location, handlerData);
             }
             const filtered = target.criteria ? CardCriteriaFilter.filter(cards, target.criteria, cardRepository) : cards;
-            return filtered.length > 0;
-        });
+            return total + filtered.length;
+        }, 0);
+        return available >= this.getRequiredCountFromView(target, handlerData, cardRepository, context.sourcePlayer);
+    }
+
+    /**
+     * How many matching cards a target needs to do anything, as far as a player's view can tell: a choice needs
+     * at least as many as it must pick, and every target needs at least one. A count the view can't evaluate
+     * (e.g. a coin flip) is taken as 1.
+     */
+    private static getRequiredCountFromView(target: UnresolvedCardTarget, handlerData: HandlerData, cardRepository: CardRepository, sourcePlayer: number): number {
+        if (target.type !== 'multi-choice') {
+            return 1;
+        }
+        const minimum = 'count' in target ? target.count : target.min;
+        return Math.max(1, getCountFromView(minimum, handlerData, cardRepository, sourcePlayer));
     }
 
     /**

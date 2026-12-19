@@ -206,7 +206,7 @@ describe('Hand Discard Effect', () => {
         expect(state.hand[1].length).to.equal(0, 'Player 1 should have no cards (all 2 discarded, capped)');
     });
 
-    it('should handle empty hand gracefully', () => {
+    it('can\'t be played with no other cards in hand', () => {
         const { state, getExecutedCount } = runTestGame({
             actions: [ new PlayCardResponseMessage('discard-supporter', 'supporter') ],
             customRepository: testRepository,
@@ -216,7 +216,7 @@ describe('Hand Discard Effect', () => {
             ),
         });
 
-        expect(getExecutedCount()).to.equal(1, 'Should have executed discard supporter');
-        expect(state.hand[0].length).to.equal(0, 'Player 0 should have no cards (played supporter, no cards to discard)');
+        expect(getExecutedCount()).to.equal(0, 'The supporter itself is not a card to discard');
+        expect(state.hand[0].length).to.equal(1, 'The supporter should stay in hand');
     });
 });

@@ -80,8 +80,12 @@ export class EffectApplier {
                 : context;
             const resolvedEffect = this.resolveEffectRequirements(effect, requirements, controllers, effectContext);
             if (!resolvedEffect) {
-                // Pending selection or no valid targets
-                return;
+                if (controllers.turnState.getPendingSelection()) {
+                    // The rest of the effects resume once the player has chosen
+                    return;
+                }
+                // Nothing to apply this effect to; the effects after it still happen
+                continue;
             }
 
             // Apply effect directly - handlers are responsible for their own multi-target logic
