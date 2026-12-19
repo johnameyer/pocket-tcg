@@ -13,6 +13,7 @@ import { AttackDamageResolver } from './effects/attack-damage-resolver.js';
 import { ActionValidator } from './effects/action-validator.js';
 import { ControllerUtils } from './utils/controller-utils.js';
 import { EffectQueueProcessor } from './effects/effect-queue-processor.js';
+import { EnergyTargetResolver } from './effects/target-resolvers/energy-target-resolver.js';
 import { registerPassiveAbility } from './effects/passive-ability.js';
 import { getCurrentTemplateId } from './utils/field-card-utils.js';
 import { isPendingEnergySelection, isPendingCardSelection, isPendingChoiceSelection, isPendingFieldSelection } from './effects/pending-selection-types.js';
@@ -1031,10 +1032,7 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                     
                     // Validate every selected target is in the available energy list
                     for (const sel of message.selectedTargets) {
-                        const found = pendingSelection.availableEnergy.find(
-                            opt => opt.playerId === sel.playerId && opt.fieldIndex === sel.fieldIndex && opt.energyType === sel.energyType,
-                        );
-                        if (!found) {
+                        if (!EnergyTargetResolver.findSelectedOption(pendingSelection.availableEnergy, sel)) {
                             return true; // Selected option is not in the available options
                         }
                     }
