@@ -93,5 +93,22 @@ describe('CardCriteriaFilter', () => {
 
             expect(result.length).to.equal(0);
         });
+
+        it('should match only colorless creatures by colorless type', () => {
+            const cardRepository = new MockCardRepository();
+            const cards: GameCard[] = [
+                { instanceId: '1', type: 'creature', templateId: 'tank-creature' },
+                { instanceId: '2', type: 'creature', templateId: 'basic-creature' },
+                { instanceId: '3', type: 'creature', templateId: 'high-hp-creature' },
+            ];
+
+            const result = CardCriteriaFilter.filter(
+                cards,
+                { cardType: 'creature', isType: 'colorless' },
+                cardRepository,
+            );
+
+            expect(result.map(card => card.templateId)).to.deep.equal([ 'tank-creature' ]);
+        });
     });
 });
