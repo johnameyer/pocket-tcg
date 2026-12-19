@@ -42,7 +42,7 @@ export class HandlerDataBuilder {
         const data = {
             deck: { sizes: [ 0, 0 ] },
             hand: { hand: [], sizes: [ 0, 0 ] },
-            field: { creatures: [[], []] },
+            field: { creatures: [[], []], activeDepartures: [{ type: 'none' }, { type: 'none' }] },
             turnCounter: { turnNumber: 2 },
             turnState: { 
                 shouldEndTurn: false,

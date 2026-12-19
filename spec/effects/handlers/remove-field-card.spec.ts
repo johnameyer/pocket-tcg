@@ -9,6 +9,8 @@ import { runTestGame } from '../../helpers/test-helpers.js';
 import { StateBuilder } from '../../helpers/state-builder.js';
 import { PlayCardResponseMessage } from '../../../src/messages/response/play-card-response-message.js';
 import { GameCard } from '../../../src/controllers/card-types.js';
+import { SelectActiveCardResponseMessage } from '../../../src/messages/response/select-active-card-response-message.js';
+import { getCurrentTemplateId } from '../../../src/utils/field-card-utils.js';
 
 describe('Remove Field Card Effect', () => {
     describe('canApply', () => {
@@ -314,5 +316,144 @@ describe('A player left with no creatures', () => {
         });
 
         expect(state.completed).to.equal(true);
+    });
+});
+
+describe('Promoting after the Active is removed with two Benched creatures', () => {
+    const repository = new MockCardRepository({
+        supporters: {
+            recall: {
+                templateId: 'recall',
+                name: 'Recall',
+                effects: [{ type: 'remove-field-card', target: { type: 'fixed', player: 'self', position: 'active' }, destination: 'hand' }],
+            },
+            'shuffle-recall': {
+                templateId: 'shuffle-recall',
+                name: 'Shuffle Recall',
+                effects: [{ type: 'remove-field-card', target: { type: 'fixed', player: 'self', position: 'active' }, destination: 'deck' }],
+            },
+        },
+        items: {
+            'discard-opponent-active': {
+                templateId: 'discard-opponent-active',
+                name: 'Discard Opponent Active',
+                effects: [{ type: 'remove-field-card', target: { type: 'fixed', player: 'opponent', position: 'active' }, destination: 'discard' }],
+            },
+            'discard-opponent-field': {
+                templateId: 'discard-opponent-field',
+                name: 'Discard Opponent Field',
+                effects: [{ type: 'remove-field-card', target: { type: 'all-matching', criteria: { player: 'opponent', location: 'field' }}, destination: 'discard' }],
+            },
+        },
+    });
+
+    const ownActiveRemoved = (supporter: string) => StateBuilder.combine(
+        StateBuilder.withCreatures(0, 'basic-creature', [ 'high-hp-creature', 'tank-creature' ]),
+        StateBuilder.withCreatures(1, 'basic-creature'),
+        StateBuilder.withEnergy('basic-creature-0', { fire: 2 }),
+        StateBuilder.withEnergy('high-hp-creature-0-0', { fighting: 1 }),
+        StateBuilder.withTool('basic-creature-0', 'test-tool'),
+        StateBuilder.withHand(0, [{ templateId: supporter, type: 'supporter' }]),
+    );
+
+    const removeOwnActive = (supporter: string) => runTestGame({
+        actions: [ new PlayCardResponseMessage(supporter, 'supporter') ],
+        customRepository: repository,
+        stateCustomizer: ownActiveRemoved(supporter),
+    }).state;
+
+    type GameState = ReturnType<typeof removeOwnActive>;
+
+    const promote = (state: GameState, benchIndex: number, player: number) => runTestGame({
+        actions: [ new SelectActiveCardResponseMessage(benchIndex) ],
+        resumeFrom: state,
+        customRepository: repository,
+        playerPosition: player,
+    }).state;
+
+    const fieldIds = (state: GameState, player: number) => state.field.creatures[player].map(getCurrentTemplateId);
+    const discardIds = (state: GameState, player: number) => state.discard[player].map(card => card.templateId).sort();
+
+    it('promotes the first Benched creature and keeps the second benched', () => {
+        const state = promote(removeOwnActive('recall'), 0, 0);
+
+        expect(fieldIds(state, 0)).to.deep.equal([ 'high-hp-creature', 'tank-creature' ]);
+        expect(state.hand[0].map(card => card.templateId)).to.include('basic-creature');
+    });
+
+    it('promotes the second Benched creature and keeps the first benched', () => {
+        const state = promote(removeOwnActive('recall'), 1, 0);
+
+        expect(fieldIds(state, 0)).to.deep.equal([ 'tank-creature', 'high-hp-creature' ]);
+        expect(state.hand[0].map(card => card.templateId)).to.include('basic-creature');
+    });
+
+    it('discards only the supporter and the removed creature\'s tool, keeping the Bench\'s energy', () => {
+        const state = promote(removeOwnActive('recall'), 0, 0);
+
+        expect(discardIds(state, 0)).to.deep.equal([ 'recall', 'test-tool' ]);
+        expect(state.tools.attachedTools['basic-creature-0']).to.be.undefined;
+        expect(state.energy.attachedEnergyByInstance['basic-creature-0']?.fire ?? 0).to.equal(0);
+        expect(state.energy.attachedEnergyByInstance['high-hp-creature-0-0'].fighting).to.equal(1);
+    });
+
+    it('shuffles the removed creature into the deck once a Benched creature is promoted', () => {
+        const removed = removeOwnActive('shuffle-recall');
+        const deckSize = removed.deck[0].length;
+        const state = promote(removed, 1, 0);
+
+        expect(fieldIds(state, 0)).to.deep.equal([ 'tank-creature', 'high-hp-creature' ]);
+        expect(state.deck[0]).to.have.length(deckSize + 1);
+        expect(state.deck[0].map(card => card.templateId)).to.include('basic-creature');
+        expect(discardIds(state, 0)).to.deep.equal([ 'shuffle-recall', 'test-tool' ]);
+    });
+
+    it('ignores a promotion while the Active is still in play', () => {
+        const { state } = runTestGame({
+            actions: [ new SelectActiveCardResponseMessage(0) ],
+            customRepository: repository,
+            stateCustomizer: ownActiveRemoved('recall'),
+        });
+
+        expect(fieldIds(state, 0)).to.deep.equal([ 'basic-creature', 'high-hp-creature', 'tank-creature' ]);
+        expect(state.discard[0]).to.have.length(0);
+    });
+
+    describe('of the opponent', () => {
+        const opponentActiveRemoved = StateBuilder.combine(
+            StateBuilder.withCreatures(0, 'basic-creature'),
+            StateBuilder.withCreatures(1, 'basic-creature', [ 'high-hp-creature', 'tank-creature' ]),
+            StateBuilder.withEnergy('high-hp-creature-1-0', { fighting: 1 }),
+            StateBuilder.withHand(0, [{ templateId: 'discard-opponent-active', type: 'item' }]),
+        );
+
+        it('lets the opponent promote without losing a Benched creature', () => {
+            const removed = runTestGame({
+                actions: [ new PlayCardResponseMessage('discard-opponent-active', 'item') ],
+                customRepository: repository,
+                stateCustomizer: opponentActiveRemoved,
+            }).state;
+            const state = promote(removed, 1, 1);
+
+            expect(fieldIds(state, 1)).to.deep.equal([ 'tank-creature', 'high-hp-creature' ]);
+            expect(discardIds(state, 1)).to.deep.equal([ 'basic-creature' ]);
+            expect(state.energy.attachedEnergyByInstance['high-hp-creature-1-0'].fighting).to.equal(1);
+            expect(state.turn).to.equal(0, 'the turn continues after the opponent promotes');
+        });
+
+        it('defeats the opponent when their whole field is removed at once', () => {
+            const { state } = runTestGame({
+                actions: [ new PlayCardResponseMessage('discard-opponent-field', 'item') ],
+                customRepository: repository,
+                stateCustomizer: StateBuilder.combine(
+                    opponentActiveRemoved,
+                    StateBuilder.withHand(0, [{ templateId: 'discard-opponent-field', type: 'item' }]),
+                ),
+            });
+
+            expect(state.field.creatures[1]).to.have.length(0);
+            expect(discardIds(state, 1)).to.deep.equal([ 'basic-creature', 'high-hp-creature', 'tank-creature' ]);
+            expect(state.completed).to.equal(true);
+        });
     });
 });

@@ -241,5 +241,23 @@ describe('Knockout System', () => {
             expect(state.field.creatures[0].map(card => card.fieldInstanceId)).to.deep.equal([ 'basic-creature-0', 'high-hp-creature-0-2' ]);
             expect(state.points[1]).to.equal(2);
         });
+
+        it('promotes the chosen card and keeps the rest of the bench after an active knockout', () => {
+            const { state } = runTestGame({
+                actions: [ new AttackResponseMessage(0), new SelectActiveCardResponseMessage(1) ],
+                stateCustomizer: StateBuilder.combine(
+                    StateBuilder.withCreatures(0, 'basic-creature'),
+                    StateBuilder.withCreatures(1, 'basic-creature', [ 'high-hp-creature', 'tank-creature' ]),
+                    StateBuilder.withDamage('basic-creature-1', 40),
+                    StateBuilder.withEnergy('basic-creature-0', { fire: 1 }),
+                    StateBuilder.withEnergy('basic-creature-1', { fire: 1 }),
+                ),
+            });
+
+            expect(state.field.creatures[1].map(card => card.fieldInstanceId)).to.deep.equal([ 'tank-creature-1-1', 'high-hp-creature-1-0' ]);
+            expect(state.discard[1].map(card => card.templateId)).to.deep.equal([ 'basic-creature' ]);
+            expect(state.energy.attachedEnergyByInstance['basic-creature-1']?.fire ?? 0).to.equal(0);
+            expect(state.points[0]).to.equal(1);
+        });
     });
 });

@@ -273,7 +273,8 @@ describe('Status Effect', () => {
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'toxic-creature'),
-                StateBuilder.withCreatures(1, 'basic-creature'),
+                // Survives the attack and the checkup's poison and burn damage
+                StateBuilder.withCreatures(1, 'high-hp-creature'),
                 StateBuilder.withEnergy('toxic-creature-0', { grass: 2 }),
                 StateBuilder.withMockedCoinFlips([ false ]),
             ),
@@ -410,7 +411,7 @@ describe('Status conditions when a card leaves the active spot', () => {
 
     it('does not pass conditions to the replacement after an effect removes the active card', () => {
         const { state } = runTestGame({
-            actions: [ new PlayCardResponseMessage('bounce-item', 'item'), new EndTurnResponseMessage() ],
+            actions: [ new PlayCardResponseMessage('bounce-item', 'item'), new SelectActiveCardResponseMessage(0), new EndTurnResponseMessage() ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
                 poisonedOpponent,

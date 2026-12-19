@@ -21,7 +21,10 @@ import { RemoveFieldCardMessage } from '../../messages/status/remove-field-card-
  *   - Same as 'hand' but cards are shuffled into the deck instead.
  *
  * When destination is 'discard':
- *   - Same behaviour as a knockout discard (mirrors removeActiveCard / removeBenchCard).
+ *   - Same behaviour as a knockout discard.
+ *
+ * A removed Active with Benched cards behind it departs the same way a knocked out Active does:
+ * its owner promotes a Benched card before it reaches its destination.
  */
 export class RemoveFieldCardEffectHandler extends AbstractEffectHandler<RemoveFieldCardEffect> {
     /**
@@ -73,64 +76,17 @@ export class RemoveFieldCardEffectHandler extends AbstractEffectHandler<RemoveFi
             throw new Error(`${context.effectName} resolved to no valid targets`);
         }
 
-        for (const targetInfo of targets) {
-            const { playerId, fieldIndex } = targetInfo;
+        // Furthest position first, so removing a Benched card doesn't shift the positions still to be removed
+        const orderedTargets = [ ...targets ].sort((a, b) => b.fieldIndex - a.fieldIndex);
 
-            // Read the full InstancedFieldCard so we can access the evolution stack
-            const instancedCard = controllers.field.getInstancedCardByPosition(playerId, fieldIndex);
-            if (!instancedCard) {
+        for (const { playerId, fieldIndex } of orderedTargets) {
+            const card = controllers.field.getCardByPosition(playerId, fieldIndex);
+            if (!card) {
                 continue;
             }
 
-            const fieldInstanceId = instancedCard.fieldInstanceId;
-
-            // Clean up energy (always discarded regardless of destination)
-            controllers.energy.removeAllEnergyFromInstance(playerId, fieldInstanceId);
-
-            // Clean up passive effects from the card's ability
-            controllers.effects.clearEffectsForInstance(fieldInstanceId);
-
-            // Clean up attached tool
-            const attachedTool = controllers.tools.getAttachedTool(fieldInstanceId);
-            if (attachedTool) {
-                controllers.effects.clearEffectsForTool(attachedTool.instanceId, fieldInstanceId);
-                // Tools are always discarded when the creature leaves the field
-                controllers.tools.discardTool(playerId, fieldInstanceId);
-            }
-
-            // Remove the field card without auto-discarding
-            controllers.field.removeFieldCardWithoutDiscard(playerId, fieldIndex);
-
-            // Convert each card in the evolution stack to a GameCard for the destination
-            const gameCards = instancedCard.evolutionStack.map(stackCard => ({
-                instanceId: stackCard.instanceId,
-                templateId: stackCard.templateId,
-                type: 'creature' as const,
-            }));
-
-            // Get the name of the top-most form for messaging
-            const topCard = instancedCard.evolutionStack[instancedCard.evolutionStack.length - 1];
-            const creatureData = controllers.cardRepository.getCreature(topCard.templateId);
-
-            if (effect.destination === 'hand') {
-                // Add all evolution stack cards to the owner's hand
-                const hand = controllers.hand.getHand(playerId);
-                for (const gameCard of gameCards) {
-                    hand.push(gameCard);
-                }
-                controllers.players.messageAll(new RemoveFieldCardMessage(context.effectName, creatureData.name, 'hand'));
-            } else if (effect.destination === 'deck') {
-                // Shuffle each card into the owner's deck
-                for (const gameCard of gameCards) {
-                    controllers.deck.addCard(playerId, gameCard);
-                }
-                controllers.deck.shuffle(playerId);
-                controllers.players.messageAll(new RemoveFieldCardMessage(context.effectName, creatureData.name, 'deck'));
-            } else {
-                // destination === 'discard'
-                controllers.discard.discardFieldCard(playerId, instancedCard);
-                controllers.players.messageAll(new RemoveFieldCardMessage(context.effectName, creatureData.name, 'discard'));
-            }
+            controllers.field.removeFieldCard(playerId, fieldIndex, effect.destination);
+            controllers.players.messageAll(new RemoveFieldCardMessage(context.effectName, card.data.name, effect.destination));
         }
     }
 }
