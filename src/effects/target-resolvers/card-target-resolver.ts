@@ -19,7 +19,7 @@ export type CardTargetResolutionResult =
  * ResolutionRequirements already resolved earlier in the same handler's requirement list.
  * See the `dependsOn`/`filter` TODO on `ResolutionRequirement` for the scope of this mechanism.
  */
-export type CardCandidateFilter = (candidate: GameCard, resolved: Record<string, unknown>, controllers: Controllers) => boolean;
+export type CardCandidateFilter = (candidate: GameCard, resolved: Record<string, unknown>, controllers: Controllers, context: EffectContext) => boolean;
 
 /**
  * Resolves the `CardTarget` family (`fixed` / `single-choice` / `multi-choice` / `resolved`).
@@ -55,7 +55,7 @@ export class CardTargetResolver {
         let cards = this.getAvailableCards(target, controllers, context);
 
         if (filter) {
-            cards = cards.filter(card => filter(card, resolved, controllers));
+            cards = cards.filter(card => filter(card, resolved, controllers, context));
         }
 
         if (cards.length === 0) {

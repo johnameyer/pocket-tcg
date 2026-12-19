@@ -1,6 +1,7 @@
 import { GlobalController, GenericControllerProvider } from '@cards-ts/core';
 import { DiscardController } from './discard-controller.js';
 import { CardRepositoryController } from './card-repository-controller.js';
+import { EffectController } from './effect-controller.js';
 
 export type StadiumState = {
     activeStadium?: {
@@ -14,6 +15,7 @@ export type StadiumState = {
 type StadiumDependencies = {
     discard: DiscardController;
     cardRepository: CardRepositoryController;
+    effects: EffectController;
 };
 
 export class StadiumControllerProvider implements GenericControllerProvider<StadiumState, StadiumDependencies, StadiumController> {
@@ -28,7 +30,7 @@ export class StadiumControllerProvider implements GenericControllerProvider<Stad
     }
     
     dependencies() {
-        return { discard: true, cardRepository: true } as const;
+        return { discard: true, cardRepository: true, effects: true } as const;
     }
 }
 
@@ -55,13 +57,7 @@ export class StadiumController extends GlobalController<StadiumState, StadiumDep
      */
     public playStadium(templateId: string, instanceId: string, owner: number, name: string): void {
         // Discard the existing stadium if there is one
-        if (this.state.activeStadium) {
-            this.controllers.discard.discardCard(this.state.activeStadium.owner, {
-                instanceId: this.state.activeStadium.instanceId,
-                templateId: this.state.activeStadium.templateId,
-                type: 'stadium',
-            });
-        }
+        this.discardStadium();
         
         // Set the new stadium
         this.state.activeStadium = {
@@ -80,10 +76,12 @@ export class StadiumController extends GlobalController<StadiumState, StadiumDep
     }
 
     /**
-     * Clear the active stadium and discard it.
+     * Discard the active stadium, if any, to the discard pile of the player who played it
+     * and remove the passive effects it registered while in play.
      */
-    public clearStadium(): void {
+    public discardStadium(): void {
         if (this.state.activeStadium) {
+            this.controllers.effects.clearEffectsForInstance(this.state.activeStadium.instanceId);
             this.controllers.discard.discardCard(this.state.activeStadium.owner, {
                 instanceId: this.state.activeStadium.instanceId,
                 templateId: this.state.activeStadium.templateId,

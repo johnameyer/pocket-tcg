@@ -434,14 +434,7 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                 // Get the stadium data
                 const stadiumData = controllers.cardRepository.getStadium(message.templateId);
                 
-                // Clear effects from previous stadium if any
-                const previousStadium = controllers.stadium.getActiveStadium();
-                if (previousStadium) {
-                    // Clear all effects associated with the previous stadium
-                    controllers.effects.clearEffectsForInstance(previousStadium.instanceId);
-                }
-                
-                // Play the new stadium (this will automatically discard the old one if present)
+                // Play the new stadium (this will automatically discard the old one and its effects if present)
                 controllers.stadium.playStadium(message.templateId, cardInstanceId!, sourceHandler, stadiumData.name);
                 
                 controllers.players.messageAll(new CardPlayedMessage(

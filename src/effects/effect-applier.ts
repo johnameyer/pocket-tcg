@@ -194,11 +194,11 @@ export class EffectApplier {
                     resolvedTarget = resolution as ResolvedMultiEnergyTarget;
                 }
             } else if (target && typeof target === 'object' && isChoiceResolutionTarget(target)) {
-                // This is a ChoiceTarget - use ChoiceTargetResolver
+                // This is a ChoiceTarget - use ChoiceTargetResolver, honoring filter if present.
                 if (target.type === 'resolved') {
                     throw new Error('Encountered an already-resolved ChoiceTarget in resolveFrom - resolveTarget should have returned it directly');
                 }
-                const result = ChoiceTargetResolver.resolveTarget(target);
+                const result = ChoiceTargetResolver.resolveTarget(target, controllers, context, requirement.filter, resolved);
 
                 if (result.type === 'requires-selection') {
                     const pendingChoiceSelection: PendingChoiceSelection = {
@@ -270,7 +270,7 @@ export class EffectApplier {
                 const options = FieldTargetResolver.getAvailableTargets(target, controllers, context)
                     .filter(option => {
                         const raw = controllers.field.getRawCardByPosition(option.playerId, option.fieldIndex);
-                        return !!raw && filterFn(raw, resolved, controllers);
+                        return !!raw && filterFn(raw, resolved, controllers, context);
                     });
 
                 if (options.length === 0) {
