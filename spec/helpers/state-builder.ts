@@ -90,6 +90,7 @@ export class StateBuilder {
                     [{ fieldInstanceId: 'basic-creature-1', evolutionStack: [{ templateId: 'basic-creature', instanceId: 'basic-creature-1' }], damageTaken: 0, turnLastPlayed: 0 }],
                     [{ fieldInstanceId: 'basic-creature-2', evolutionStack: [{ templateId: 'basic-creature', instanceId: 'basic-creature-2' }], damageTaken: 0, turnLastPlayed: 0 }],
                 ],
+                activeDepartures: [{ type: 'none' }, { type: 'none' }],
             },
             energy: {
                 currentEnergy: [ null, null ],

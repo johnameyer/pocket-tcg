@@ -66,12 +66,15 @@ const isGameOver = (controllers: Controllers) => {
 // Get the player who needs to select a new active card
 const getPlayerNeedingSelection = (controllers: Controllers) => {
     for (let i = 0; i < controllers.players.count; i++) {
-        if (controllers.field.isKnockedOut(i) && controllers.field.hasRemainingCards(i)) {
+        if (controllers.field.needsPromotion(i)) {
             return i;
         }
     }
     return -1;
 };
+
+// Check if any card was knocked out or any Active left the field and needs replacing
+const needsKnockoutHandling = (controllers: Controllers) => isCardKnockedOut(controllers) || getPlayerNeedingSelection(controllers) !== -1;
 
 // Process knockouts and award points
 const processKnockouts = { 
@@ -80,8 +83,6 @@ const processKnockouts = {
         // Check each player
         for (let i = 0; i < controllers.players.count; i++) {
             // Check active card knockout
-            const hasRemaining = controllers.field.hasRemainingCards(i);
-            
             if (controllers.field.isKnockedOut(i)) {
                 // Send knockout message
                 const targetCard = controllers.field.getCardByPosition(i, 0);
@@ -89,33 +90,13 @@ const processKnockouts = {
                     const cardData = controllers.cardRepository.getCreature(targetCard.templateId);
                     controllers.players.messageAll(new KnockedOutMessage(cardData.name, 'active'));
                     
-                    // Get field instance ID for cleanup
-                    const fieldInstanceId = controllers.field.getFieldInstanceId(i, 0);
-                    if (fieldInstanceId) {
-                        // Clean up energy attached to the knocked out card
-                        controllers.energy.removeAllEnergyFromInstance(i, fieldInstanceId);
-                        
-                        // Clean up passive effects from the knocked out card's ability
-                        controllers.effects.clearEffectsForInstance(fieldInstanceId);
-                        
-                        // Clean up tools and their effects attached to the knocked out card
-                        const attachedTool = controllers.tools.getAttachedTool(fieldInstanceId);
-                        if (attachedTool) {
-                            controllers.effects.clearEffectsForTool(attachedTool.instanceId, fieldInstanceId);
-                        }
-                        controllers.tools.discardTool(i, fieldInstanceId);
-                    }
-                    
                     // Award points to the opponent
                     const opponentId = (i + 1) % controllers.players.count;
                     const pointsToAward = calculateKnockoutPoints(cardData);
                     controllers.points.increaseScore(opponentId, pointsToAward);
-                    
-                    // If no benched cards available, remove immediately and end game
-                    // Otherwise, let promoteToBattle handle the discard during promotion
-                    if (!hasRemaining) {
-                        controllers.field.removeActiveCard(i);
-                    }
+
+                    // Discard the knocked out card (it stays as the departing Active until a Benched card is promoted)
+                    controllers.field.removeFieldCard(i, 0, 'discard');
                 }
             }
             
@@ -130,30 +111,13 @@ const processKnockouts = {
                     const cardData = controllers.cardRepository.getCreature(benchCard.templateId);
                     controllers.players.messageAll(new KnockedOutMessage(cardData.name, 'bench'));
                     
-                    // Get field instance ID for cleanup (benchIndex + 1 because bench starts at position 1)
-                    const fieldInstanceId = controllers.field.getFieldInstanceId(i, benchIndex + 1);
-                    if (fieldInstanceId) {
-                        // Clean up energy attached to the knocked out card
-                        controllers.energy.removeAllEnergyFromInstance(i, fieldInstanceId);
-                        
-                        // Clean up passive effects from the knocked out card's ability
-                        controllers.effects.clearEffectsForInstance(fieldInstanceId);
-                        
-                        // Clean up tools and their effects attached to the knocked out card
-                        const attachedTool = controllers.tools.getAttachedTool(fieldInstanceId);
-                        if (attachedTool) {
-                            controllers.effects.clearEffectsForTool(attachedTool.instanceId, fieldInstanceId);
-                        }
-                        controllers.tools.discardTool(i, fieldInstanceId);
-                    }
-                    
                     // Award points to the opponent
                     const opponentId = (i + 1) % controllers.players.count;
                     const pointsToAward = calculateKnockoutPoints(cardData);
                     controllers.points.increaseScore(opponentId, pointsToAward);
-                    
-                    // Remove the knocked out bench card (automatically discards)
-                    controllers.field.removeBenchCard(i, benchIndex);
+
+                    // Discard the knocked out bench card (benchIndex + 1 because bench starts at position 1)
+                    controllers.field.removeFieldCard(i, benchIndex + 1, 'discard');
                 }
             }
         }
@@ -395,7 +359,7 @@ const handlePlayerActions = loop<Controllers>({
         // Check for knockouts after each action
         conditionalState({
             id: 'checkKnockouts',
-            condition: isCardKnockedOut,
+            condition: needsKnockoutHandling,
             truthy: handleKnockout,
         }),
     ]),
@@ -598,7 +562,7 @@ const gameTurn = loop<Controllers>({
         // Check for knockouts after checkup phase
         conditionalState({
             id: 'checkKnockoutsAfterCheckup',
-            condition: isCardKnockedOut,
+            condition: needsKnockoutHandling,
             truthy: handleKnockout,
         }),
         

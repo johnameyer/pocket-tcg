@@ -1,5 +1,6 @@
 import { GenericControllerProvider, GenericHandlerController, GlobalController, SystemHandlerParams } from '@cards-ts/core';
 import { CreatureData, InstancedFieldCard } from '../repository/card-types.js';
+import { FieldCardDestination } from '../repository/effect-types.js';
 import { ResponseMessage } from '../messages/response-message.js';
 import { GameHandlerParams } from '../game-handler-params.js';
 import { getCurrentTemplateId, getFieldInstanceId, toFieldCard, createInstancedFieldCard, addEvolution } from '../utils/field-card-utils.js';
@@ -11,6 +12,8 @@ import { StatusEffectController } from './status-effect-controller.js';
 import { DiscardController } from './discard-controller.js';
 import { EffectController } from './effect-controller.js';
 import { TurnCounterController } from './turn-counter-controller.js';
+import { HandController } from './hand-controller.js';
+import { DeckController } from './deck-controller.js';
 
 export type FieldCard = {
     instanceId: string; // Unique instance ID for this specific card copy
@@ -21,6 +24,13 @@ export type FieldCard = {
 
 export type EnrichedFieldCard = FieldCard & { data: CreatureData };
 
+/*
+ * Whether a player's Active card is leaving the field. A departing Active stays in
+ * position 0 (keeping the Bench positions stable) until the player promotes a
+ * Benched card, at which point it is sent to its destination.
+ */
+export type ActiveDeparture = { type: 'none' } | { type: 'departing', destination: FieldCardDestination };
+
 export type FieldState = {
     /*
      * Creatures for each player - position 0 is active, 1+ are bench
@@ -29,6 +39,8 @@ export type FieldState = {
     creatures: InstancedFieldCard[][];
     // Track if each player can evolve their active card
     canEvolveActive?: boolean[];
+    // Whether each player's Active is leaving the field and awaiting a promotion
+    activeDepartures: ActiveDeparture[];
 };
 
 type FieldDependencies = {
@@ -40,6 +52,8 @@ type FieldDependencies = {
     discard: DiscardController,
     effects: EffectController,
     turnCounter: TurnCounterController,
+    hand: HandController,
+    deck: DeckController,
 };
 
 export class FieldControllerProvider implements GenericControllerProvider<FieldState, FieldDependencies, FieldController> {
@@ -53,11 +67,13 @@ export class FieldControllerProvider implements GenericControllerProvider<FieldS
             creatures: new Array(controllers.players.count).fill(undefined)
                 .map(() => []),
             canEvolveActive: new Array(controllers.players.count).fill(false),
+            activeDepartures: new Array(controllers.players.count).fill(undefined)
+                .map((): ActiveDeparture => ({ type: 'none' })),
         };
     }
 
     dependencies() {
-        return { players: true, cardRepository: true, tools: true, energy: true, statusEffects: true, discard: true, effects: true, turnCounter: true } as const;
+        return { players: true, cardRepository: true, tools: true, energy: true, statusEffects: true, discard: true, effects: true, turnCounter: true, hand: true, deck: true } as const;
     }
 }
 
@@ -148,25 +164,88 @@ export class FieldController extends GlobalController<FieldState, FieldDependenc
     }
 
     /**
-     * Remove a field card at a given position without discarding it.
-     * The caller is responsible for adding the returned card to the appropriate destination.
-     * Energy, tools, and passive effects are automatically cleaned up.
+     * Remove a field card at a given position, sending its cards to the destination.
+     * Energy, tools, passive effects and (for the Active) conditions are cleaned up immediately.
+     *
+     * An Active with Benched cards behind it departs instead: it stays in position 0 until the
+     * player promotes a replacement via promoteToBattle, so Bench positions never shift under
+     * the player's choice. An Active with no Bench leaves the field straight away.
      *
      * @param playerId The player whose field card to remove
      * @param fieldIndex The position on the field (0 = active, 1+ = bench)
-     * @returns The removed InstancedFieldCard, or undefined if no card was at that position
+     * @param destination Where the card and its evolution stack go
      */
-    public removeFieldCardWithoutDiscard(playerId: number, fieldIndex: number): InstancedFieldCard | undefined {
+    public removeFieldCard(playerId: number, fieldIndex: number, destination: FieldCardDestination): void {
         const creatures = this.state.creatures[playerId];
-        if (!creatures || fieldIndex < 0 || fieldIndex >= creatures.length) {
-            return undefined;
+        const card = creatures[fieldIndex];
+        if (!card) {
+            throw new Error(`No card found for player ${playerId} at position ${fieldIndex} to remove`);
         }
-        const removedCard = creatures[fieldIndex];
+
+        this.detachFromField(playerId, card);
+
         if (fieldIndex === 0) {
             this.controllers.statusEffects.clearAllStatusEffects(playerId);
+            this.state.activeDepartures[playerId] = { type: 'departing', destination };
+        } else {
+            creatures.splice(fieldIndex, 1);
+            this.sendToDestination(playerId, card, destination);
         }
-        creatures.splice(fieldIndex, 1);
-        return removedCard;
+
+        // A departing Active with nothing left to promote leaves the field now
+        if (this.needsPromotion(playerId) && !this.hasRemainingCards(playerId)) {
+            this.completeDeparture(playerId);
+        }
+    }
+
+    // Whether a player's Active has departed and they must promote a Benched card to replace it
+    public needsPromotion(playerId: number): boolean {
+        return this.state.activeDepartures[playerId].type === 'departing';
+    }
+
+    // Clean up energy, passive effects and tools attached to a card leaving the field
+    private detachFromField(playerId: number, card: InstancedFieldCard): void {
+        const { fieldInstanceId } = card;
+        this.controllers.energy.removeAllEnergyFromInstance(playerId, fieldInstanceId);
+        this.controllers.effects.clearEffectsForInstance(fieldInstanceId);
+        const attachedTool = this.controllers.tools.getAttachedTool(fieldInstanceId);
+        if (attachedTool) {
+            this.controllers.effects.clearEffectsForTool(attachedTool.instanceId, fieldInstanceId);
+            // Tools are always discarded when the creature leaves the field
+            this.controllers.tools.discardTool(playerId, fieldInstanceId);
+        }
+    }
+
+    // Move a card (with its whole evolution stack) that has left the field to its destination
+    private sendToDestination(playerId: number, card: InstancedFieldCard, destination: FieldCardDestination): void {
+        if (destination === 'discard') {
+            this.controllers.discard.discardFieldCard(playerId, card);
+            return;
+        }
+        const gameCards = card.evolutionStack.map(stackCard => ({
+            instanceId: stackCard.instanceId,
+            templateId: stackCard.templateId,
+            type: 'creature' as const,
+        }));
+        if (destination === 'hand') {
+            this.controllers.hand.getHand(playerId).push(...gameCards);
+        } else {
+            for (const gameCard of gameCards) {
+                this.controllers.deck.addCard(playerId, gameCard);
+            }
+            this.controllers.deck.shuffle(playerId);
+        }
+    }
+
+    // Send the departing Active to its destination, vacating position 0
+    private completeDeparture(playerId: number): void {
+        const departure = this.state.activeDepartures[playerId];
+        if (departure.type !== 'departing') {
+            throw new Error(`Player ${playerId}'s Active is not departing`);
+        }
+        const [ outgoingCard ] = this.state.creatures[playerId].splice(0, 1);
+        this.state.activeDepartures[playerId] = { type: 'none' };
+        this.sendToDestination(playerId, outgoingCard, departure.destination);
     }
 
     /*
@@ -309,7 +388,8 @@ export class FieldController extends GlobalController<FieldState, FieldDependenc
         const card = this.state.creatures[playerId]?.[0]; // Active card is at position 0
         
         // If there's no active card, the player has no creatures (already defeated)
-        if (!card) {
+        // A departing Active has already been dealt with and is no longer in play
+        if (!card || this.needsPromotion(playerId)) {
             return false;
         }
         
@@ -325,27 +405,6 @@ export class FieldController extends GlobalController<FieldState, FieldDependenc
             playerId,
             fieldIndex,
         );
-    }
-
-    // Remove a card from the bench (for knockouts) and discard it
-    public removeBenchCard(playerId: number, benchIndex: number): void {
-        const benchPosition = benchIndex + 1; // Bench starts at position 1
-        if (benchPosition < this.state.creatures[playerId].length) {
-            const removedCard = this.state.creatures[playerId][benchPosition];
-            this.state.creatures[playerId].splice(benchPosition, 1);
-            // Automatically discard the removed card
-            this.controllers.discard.discardFieldCard(playerId, removedCard);
-        }
-    }
-
-    // Remove the active card when knocked out with no bench available
-    public removeActiveCard(playerId: number): void {
-        if (this.state.creatures[playerId].length > 0) {
-            const removedCard = this.state.creatures[playerId][0];
-            this.state.creatures[playerId].splice(0, 1);
-            // Automatically discard the removed card
-            this.controllers.discard.discardFieldCard(playerId, removedCard);
-        }
     }
 
     // Retreat active creature with a bench creature
@@ -440,60 +499,23 @@ export class FieldController extends GlobalController<FieldState, FieldDependenc
     }
 
     
-    // Move a card from bench to active position (discarding the old active card if it exists)
+    // Replace a departing Active with a Benched card, sending the departing card to its destination
     public promoteToBattle(playerId: number, benchIndex: number) {
         if (playerId < 0 || playerId >= this.state.creatures.length) {
             throw new Error(`Invalid player ID: ${playerId}`);
         }
-        
+
         const benchPosition = benchIndex + 1; // Bench starts at position 1
         if (benchPosition < 1 || benchPosition >= this.state.creatures[playerId].length) {
             throw new Error(`Invalid bench index: ${benchIndex}`);
         }
-        
-        // Get the card from bench
-        const card = this.state.creatures[playerId][benchPosition];
-        
-        // Discard the old active card if it exists (e.g., when it's knocked out)
-        const oldActiveCard = this.state.creatures[playerId][0];
-        if (oldActiveCard) {
-            /*
-             * Clean up energy/passive-effects/tools attached to the outgoing
-             * card's field instance before discarding it. processKnockouts
-             * already does this for the immediate-removal knockout path, but
-             * this method is the sole removal step for the deferred-removal
-             * path (knockout with a bench to promote from) - relying on the
-             * caller having already cleaned up left a real gap: any call
-             * path that reaches promoteToBattle without going through that
-             * specific cleanup left energy attached to a field instance that
-             * validate() then (correctly) rejected as non-existent, which
-             * ISMCTS treats as fatal to the whole move's search. Cleaning up
-             * here too makes this invariant hold unconditionally rather than
-             * depending on caller discipline.
-             */
-            if ('fieldInstanceId' in oldActiveCard) {
-                const { fieldInstanceId } = oldActiveCard;
-                this.controllers.energy.removeAllEnergyFromInstance(playerId, fieldInstanceId);
-                this.controllers.effects.clearEffectsForInstance(fieldInstanceId);
-                const attachedTool = this.controllers.tools.getAttachedTool(fieldInstanceId);
-                if (attachedTool) {
-                    this.controllers.effects.clearEffectsForTool(attachedTool.instanceId, fieldInstanceId);
-                    this.controllers.tools.discardTool(playerId, fieldInstanceId);
-                }
-            }
-            this.controllers.discard.discardFieldCard(playerId, oldActiveCard);
-        }
-        
-        // Remove from bench
-        this.state.creatures[playerId].splice(benchPosition, 1);
-        
-        // Conditions belong to the outgoing card, not the one replacing it
-        this.controllers.statusEffects.clearAllStatusEffects(playerId);
-        
-        // Set as active (position 0)
-        this.state.creatures[playerId][0] = card;
+
+        // Take the chosen card off the Bench before the Active leaves and positions shift
+        const [ card ] = this.state.creatures[playerId].splice(benchPosition, 1);
+        this.completeDeparture(playerId);
+        this.state.creatures[playerId].unshift(card);
     }
-    
+
     // Evolve the active card for a player
     public evolveActiveCard(playerId: number, evolutionTemplateId: string, evolutionInstanceId?: string, turnNumber?: number): boolean {
         if (playerId < 0 || playerId >= this.state.creatures.length) {

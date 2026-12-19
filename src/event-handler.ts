@@ -55,6 +55,8 @@ const canTakeTurnAction = [
  */
 export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
     'select-active-card-response': {
+        // Only a player whose Active has left the field may promote
+        canRespond: (controllers: Controllers, source: number) => controllers.field.needsPromotion(source),
         validateEvent: {
             validators: [
                 EventHandler.validate('Invalid bench index', (controllers: Controllers, source: number, message: SelectActiveCardResponseMessage) => {

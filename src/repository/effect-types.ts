@@ -603,8 +603,13 @@ export type SwapCardsEffect = {
 export type RemoveFieldCardEffect<TContextualRefs extends string = string> = {
     type: 'remove-field-card';
     target: FieldTarget<TContextualRefs>;
-    destination: 'deck' | 'hand' | 'discard';
+    destination: FieldCardDestination;
 };
+
+/**
+ * Where a creature's cards go when it leaves the field.
+ */
+export type FieldCardDestination = 'deck' | 'hand' | 'discard';
 
 /**
  * Represents an effect that pulls an evolution from deck and immediately evolves the target.
