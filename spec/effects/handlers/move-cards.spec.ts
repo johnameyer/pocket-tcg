@@ -470,10 +470,10 @@ describe('Move Cards Effect', () => {
     });
 
     describe('needing a number of cards from your hand', () => {
-        const run = (hand: Array<{ templateId: string; type: 'creature' | 'item' }>) => runTestGame({
+        const run = (hand: Array<{ templateId: string; type: 'creature' | 'item' }>, selected: string[] | undefined) => runTestGame({
             actions: [
                 new PlayCardResponseMessage('shuffle-two-supporter', 'supporter'),
-                new SelectCardResponseMessage([ 'basic-item', 'basic-creature' ]),
+                ...(selected ? [ new SelectCardResponseMessage(selected) ] : []),
             ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
@@ -484,14 +484,17 @@ describe('Move Cards Effect', () => {
         });
 
         it('can\'t be played without that many other cards in hand', () => {
-            const { state } = run([ item ]);
+            // The supporter is refused, so there is no choice to answer
+            const { state, getExecutedCount } = run([ item ], undefined);
 
+            expect(getExecutedCount()).to.equal(0, 'The supporter should not be played');
             expect(state.hand[0].map(card => card.templateId)).to.deep.equal([ 'shuffle-two-supporter', 'basic-item' ], 'The supporter itself does not count');
         });
 
         it('can be played with that many other cards in hand', () => {
-            const { state } = run([ item, creature, item ]);
+            const { state, getExecutedCount } = run([ item, creature, item ], [ 'basic-item', 'basic-creature' ]);
 
+            expect(getExecutedCount()).to.equal(2, 'The supporter and the choice should both be accepted');
             expect(state.hand[0].length).to.equal(2, 'Two cards shuffled away and one drawn');
             expect(state.deck[0].length).to.equal(2, 'Two cards shuffled in and one drawn');
         });
