@@ -20,9 +20,9 @@ describe('Try-Then Effect', () => {
                     effects: [{
                         type: 'try-then',
                         attempt: {
-                            type: 'hand-discard',
-                            amount: { type: 'constant', value: 1 },
-                            target: 'self',
+                            type: 'move-cards',
+                            source: { type: 'multi-choice', chooser: 'self', player: 'self', location: 'hand', count: 1 },
+                            destination: { location: 'discard' },
                         },
                         then: {
                             type: 'hp',

@@ -772,28 +772,17 @@ export class EffectApplier {
             return remaining.splice(idx, 1)[0];
         }).filter((card): card is GameCard => card !== undefined);
 
-        if (pendingSelection.resolutionIndex !== undefined) {
-            const requirements = handler.getResolutionRequirements(effect);
-            const resolvedCardTarget: ResolvedCardTarget = {
-                type: 'resolved',
-                location: pendingSelection.location,
-                cards: selectedCards.map(card => ({ instanceId: card.instanceId, playerId: pendingSelection.ownerId })),
-            };
-            this.resumeFromResolutionIndex(controllers, handler, requirements, effect, resolvedCardTarget, pendingSelection.resolutionIndex, context, originalContext, pendingSelection.continuationEffects);
-            return;
+        // Card selections are only ever set up by the requirement pipeline, so they always know which requirement they resolve
+        if (pendingSelection.resolutionIndex === undefined) {
+            throw new Error(`Card selection for effect type '${effect.type}' was not set up by the requirement pipeline`);
         }
-
-        if (!handler.resumeWithCardSelection) {
-            console.warn(`Handler for effect type '${effect.type}' does not support card selection resume`);
-            return;
-        }
-
-        handler.resumeWithCardSelection(controllers, effect, selectedCards, context);
-
-        if (!controllers.turnState.getPendingSelection() && pendingSelection.continuationEffects && pendingSelection.continuationEffects.length > 0) {
-            controllers.effects.pushPendingEffect(pendingSelection.continuationEffects, originalContext);
-            EffectQueueProcessor.processQueue(controllers);
-        }
+        const requirements = handler.getResolutionRequirements(effect);
+        const resolvedCardTarget: ResolvedCardTarget = {
+            type: 'resolved',
+            location: pendingSelection.location,
+            cards: selectedCards.map(card => ({ instanceId: card.instanceId, playerId: pendingSelection.ownerId })),
+        };
+        this.resumeFromResolutionIndex(controllers, handler, requirements, effect, resolvedCardTarget, pendingSelection.resolutionIndex, context, originalContext, pendingSelection.continuationEffects);
     }
 
     /**

@@ -246,10 +246,10 @@ describe('Shuffle Effect', () => {
                 'discard-item': {
                     templateId: 'discard-item',
                     name: 'Discard Item',
-                    effects: [{ 
-                        type: 'hand-discard', 
-                        amount: { type: 'constant', value: 3 }, 
-                        target: 'opponent', 
+                    effects: [{
+                        type: 'move-cards',
+                        source: { type: 'multi-choice', chooser: 'opponent', player: 'opponent', location: 'hand', count: 3 },
+                        destination: { location: 'discard' },
                     }],
                 },
             },

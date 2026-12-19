@@ -2,11 +2,9 @@ import { CardCriteria } from '../criteria/card-criteria.js';
 import { EffectValue } from '../effect-value-types.js';
 
 /**
- * `CardTarget` is the single target family used for all card selection - both the
+ * `CardTarget` is the single target family used for all card selection, resolved through the
  * generic `ResolutionRequirement` pipeline (see `CardTargetResolver` / `effect-applier.ts`,
- * used e.g. by evolution-skip and move-cards) and SearchEffect's own bespoke ad-hoc resolution (which
- * resolves candidates directly via `CardTargetResolver.getAvailableCards()` in its
- * `apply()` rather than going through a `ResolutionRequirement`).
+ * used e.g. by evolution-skip, move-cards and pull-to-bench).
  */
 export type CardLocation = 'hand' | 'deck' | 'discard';
 

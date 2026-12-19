@@ -58,8 +58,8 @@ describe('Full Game Conservation', () => {
         supporters: {
             'self-shuffle': { templateId: 'self-shuffle', name: 'Self Shuffle', effects: [{ type: 'shuffle', target: 'self', shuffleHand: true, drawAfter: { type: 'constant', value: 3 }}] },
             'opponent-shuffle': { templateId: 'opponent-shuffle', name: 'Opponent Shuffle', effects: [{ type: 'shuffle', target: 'opponent', shuffleHand: true, drawAfter: { type: 'constant', value: 3 }}] },
-            'hand-discard': { templateId: 'hand-discard', name: 'Hand Discard', effects: [{ type: 'hand-discard', target: 'opponent', amount: { type: 'constant', value: 1 }}] },
-            'hand-return': { templateId: 'hand-return', name: 'Hand Return', effects: [{ type: 'hand-discard', target: 'self', shuffleIntoDeck: true, amount: { type: 'constant', value: 1 }}] },
+            'hand-discard': { templateId: 'hand-discard', name: 'Hand Discard', effects: [{ type: 'move-cards', source: { type: 'multi-choice', chooser: 'opponent', player: 'opponent', location: 'hand', count: 1 }, destination: { location: 'discard' }}] },
+            'hand-return': { templateId: 'hand-return', name: 'Hand Return', effects: [{ type: 'move-cards', source: { type: 'multi-choice', chooser: 'self', player: 'self', location: 'hand', count: 1 }, destination: { location: 'deck', placement: 'shuffle' }}] },
         },
         items: {
             'skip-evolution': { templateId: 'skip-evolution', name: 'Skip Evolution', effects: [{
@@ -68,7 +68,7 @@ describe('Full Game Conservation', () => {
                 handEvolution: { type: 'single-choice', chooser: 'self', player: 'self', location: 'hand', criteria: { stage: 2 }},
             }] },
             'swap-item': { templateId: 'swap-item', name: 'Swap Item', effects: [{ type: 'swap-cards', discardAmount: { type: 'constant', value: 1 }, drawAmount: { type: 'constant', value: 1 }}] },
-            'search-item': { templateId: 'search-item', name: 'Search Item', effects: [{ type: 'search', source: { type: 'single-choice', chooser: 'self', player: 'self', location: 'deck', criteria: { stage: 0 }}, amount: { type: 'constant', value: 1 }, destination: 'hand' }] },
+            'search-item': { templateId: 'search-item', name: 'Search Item', effects: [{ type: 'move-cards', source: { type: 'random', player: 'self', location: 'deck', criteria: { stage: 0 }, count: 1 }, destination: { location: 'hand' }}] },
             'bench-pull': { templateId: 'bench-pull', name: 'Bench Pull', effects: [{ type: 'pull-to-bench', source: { type: 'random', player: 'self', location: 'deck', criteria: { cardType: 'creature', stage: 0 }, count: 1 }}] },
             'tool-removal': { templateId: 'tool-removal', name: 'Tool Removal', effects: [{ type: 'tool-discard', target: { type: 'single-choice', chooser: 'self', criteria: { player: 'opponent', location: 'field' }}}] },
         },

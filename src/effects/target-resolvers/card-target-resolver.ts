@@ -39,13 +39,9 @@ type UnresolvedCardTarget = Exclude<CardTarget, ResolvedCardTarget>;
 /**
  * Resolves the `CardTarget` family (`fixed` / `single-choice` / `multi-choice` / `random` / `resolved`).
  *
- * Serves two call sites:
- *  - The generic `ResolutionRequirement` pipeline (`effect-applier.ts`'s `resolveFrom`), used
- *    by effects like evolution-skip and move-cards, via `resolveTarget()` - which returns
- *    `ResolvedCardTarget`s ready to sit on the effect object.
- *  - SearchEffect's own bespoke ad-hoc resolution (it decides for itself how many cards to
- *    take rather than pausing on a `PendingCardSelection`), via `getAvailableCards()` - which
- *    returns the actual matching `GameCard`s directly.
+ * Used by the generic `ResolutionRequirement` pipeline (`effect-applier.ts`'s `resolveFrom`), for
+ * effects like evolution-skip, move-cards and pull-to-bench, via `resolveTarget()` - which returns
+ * `ResolvedCardTarget`s ready to sit on the effect object.
  */
 export class CardTargetResolver {
     /**
@@ -120,22 +116,6 @@ export class CardTargetResolver {
         }
 
         return { type: 'requires-selection', availableCards: candidates.map(candidate => candidate.card), target };
-    }
-
-    /**
-     * Resolves an unresolved `CardTarget` to the actual matching `GameCard`s in its zone, filtered by
-     * `criteria` if given. Used directly by `SearchEffectHandler`, which decides for itself how many of
-     * the matches to take rather than going through the `ResolutionRequirement`/`PendingCardSelection` pipeline.
-     */
-    static getAvailableCards(
-        target: CardTarget,
-        controllers: Controllers,
-        context: EffectContext,
-    ): GameCard[] {
-        if (target.type === 'resolved') {
-            throw new Error('getAvailableCards does not support an already-resolved CardTarget - use resolveTarget instead');
-        }
-        return this.getCandidates(target, controllers, context).map(candidate => candidate.card);
     }
 
     /**

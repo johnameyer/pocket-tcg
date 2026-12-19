@@ -42,11 +42,9 @@ describe('Use Stadium Ability', () => {
                 effects: [{
                     type: 'try-then',
                     attempt: {
-                        type: 'hand-discard',
-                        target: 'self',
-                        amount: { type: 'constant', value: 1 },
-                        shuffleIntoDeck: true,
-                        criteria: { cardType: 'creature', stage: 0 },
+                        type: 'move-cards',
+                        source: { type: 'multi-choice', chooser: 'self', player: 'self', location: 'hand', criteria: { cardType: 'creature', stage: 0 }, count: 1 },
+                        destination: { location: 'deck', placement: 'shuffle' },
                     },
                     then: { type: 'draw', amount: { type: 'constant', value: 1 }},
                 }],

@@ -4,32 +4,32 @@ import { EvolveResponseMessage } from '../../../src/messages/response/evolve-res
 import { StateBuilder } from '../../helpers/state-builder.js';
 import { runTestGame } from '../../helpers/test-helpers.js';
 import { MockCardRepository } from '../../mock-repository.js';
-import { PeekAndPullEffectHandler } from '../../../src/effects/handlers/peek-and-pull-effect-handler.js';
+import { EffectValidator } from '../../../src/effects/effect-validator.js';
 import { CardPlayedEffectContext } from '../../../src/effects/effect-context.js';
-import { PeekAndPullEffect } from '../../../src/repository/effect-types.js';
+import { MoveCardsEffect } from '../../../src/repository/effect-types.js';
 import { HandlerDataBuilder } from '../../helpers/handler-data-builder.js';
 
-describe('Peek Top Effect', () => {
-    describe('canApply', () => {
-        const handler = new PeekAndPullEffectHandler();
-
-        const effect: PeekAndPullEffect = {
-            type: 'peek-and-pull',
-            n: 4,
-            criteria: { cardType: 'item' },
-            destination: 'hand',
+/*
+ * Looking at the top of the deck and taking the matching cards is a move-cards effect with a deck window,
+ * followed by a shuffle.
+ */
+describe('Peeking with move-cards', () => {
+    describe('whether it can be applied', () => {
+        const effect: MoveCardsEffect = {
+            type: 'move-cards',
+            source: { type: 'fixed', player: 'self', location: 'deck', window: { from: 'top', n: 4 }, criteria: { cardType: 'item' }},
+            destination: { location: 'hand' },
         };
+        const context: CardPlayedEffectContext = { type: 'card-played', sourcePlayer: 0, effectName: 'Test Peek', cardType: 'supporter' };
 
-        it('should return true when deck has cards', () => {
+        it('can be applied when the deck has cards', () => {
             const handlerData = HandlerDataBuilder.default(HandlerDataBuilder.withDeck(5));
-            const context: CardPlayedEffectContext = { type: 'card-played', sourcePlayer: 0, effectName: 'Test Peek', cardType: 'supporter' };
-            expect(handler.canApply(handlerData, effect, context, testRepository)).to.be.true;
+            expect(EffectValidator.canApplyEffect(effect, handlerData, context, testRepository)).to.be.true;
         });
 
-        it('should return false when deck is empty', () => {
+        it('can\'t be applied when the deck is empty', () => {
             const handlerData = HandlerDataBuilder.default(HandlerDataBuilder.withDeck(0));
-            const context: CardPlayedEffectContext = { type: 'card-played', sourcePlayer: 0, effectName: 'Test Peek', cardType: 'supporter' };
-            expect(handler.canApply(handlerData, effect, context, testRepository)).to.be.false;
+            expect(EffectValidator.canApplyEffect(effect, handlerData, context, testRepository)).to.be.false;
         });
     });
 
@@ -83,12 +83,14 @@ describe('Peek Top Effect', () => {
                     name: 'Item Collector',
                     description: 'Once during your turn, when you play this creature from your hand to evolve 1 of your creatures, you may look at the top 4 cards of your deck and put all Item cards you find there into your hand.',
                     trigger: { type: 'on-play' },
-                    effects: [{
-                        type: 'peek-and-pull',
-                        n: 4,
-                        criteria: { cardType: 'item' },
-                        destination: 'hand',
-                    }],
+                    effects: [
+                        {
+                            type: 'move-cards',
+                            source: { type: 'fixed', player: 'self', location: 'deck', window: { from: 'top', n: 4 }, criteria: { cardType: 'item' }},
+                            destination: { location: 'hand' },
+                        },
+                        { type: 'shuffle', target: 'self' },
+                    ],
                 },
             },
         },
@@ -97,45 +99,53 @@ describe('Peek Top Effect', () => {
                 templateId: 'item-peek-supporter',
                 name: 'Item Peek Supporter',
                 description: 'Look at the top 4 cards of your deck. Put all Item cards you find there into your hand.',
-                effects: [{
-                    type: 'peek-and-pull',
-                    n: 4,
-                    criteria: { cardType: 'item' },
-                    destination: 'hand',
-                }],
+                effects: [
+                    {
+                        type: 'move-cards',
+                        source: { type: 'fixed', player: 'self', location: 'deck', window: { from: 'top', n: 4 }, criteria: { cardType: 'item' }},
+                        destination: { location: 'hand' },
+                    },
+                    { type: 'shuffle', target: 'self' },
+                ],
             },
             'tool-peek-supporter': {
                 templateId: 'tool-peek-supporter',
                 name: 'Tool Peek Supporter',
                 description: 'Look at the top 4 cards of your deck. Put all Tool cards you find there into your hand.',
-                effects: [{
-                    type: 'peek-and-pull',
-                    n: 4,
-                    criteria: { cardType: 'tool' },
-                    destination: 'hand',
-                }],
+                effects: [
+                    {
+                        type: 'move-cards',
+                        source: { type: 'fixed', player: 'self', location: 'deck', window: { from: 'top', n: 4 }, criteria: { cardType: 'tool' }},
+                        destination: { location: 'hand' },
+                    },
+                    { type: 'shuffle', target: 'self' },
+                ],
             },
             'stage1-peek-supporter': {
                 templateId: 'stage1-peek-supporter',
                 name: 'Stage 1 Peek Supporter',
                 description: 'Look at the top 4 cards of your deck. Put all Stage 1 creatures you find there into your hand.',
-                effects: [{
-                    type: 'peek-and-pull',
-                    n: 4,
-                    criteria: { cardType: 'creature', stage: 1 },
-                    destination: 'hand',
-                }],
+                effects: [
+                    {
+                        type: 'move-cards',
+                        source: { type: 'fixed', player: 'self', location: 'deck', window: { from: 'top', n: 4 }, criteria: { cardType: 'creature', stage: 1 }},
+                        destination: { location: 'hand' },
+                    },
+                    { type: 'shuffle', target: 'self' },
+                ],
             },
             'attack-peek-supporter': {
                 templateId: 'attack-peek-supporter',
                 name: 'Attack Peek Supporter',
                 description: 'Look at the top 4 cards of your deck. Put all creatures with the Special Move attack into your hand.',
-                effects: [{
-                    type: 'peek-and-pull',
-                    n: 4,
-                    criteria: { cardType: 'creature', hasAttack: 'Special Move' },
-                    destination: 'hand',
-                }],
+                effects: [
+                    {
+                        type: 'move-cards',
+                        source: { type: 'fixed', player: 'self', location: 'deck', window: { from: 'top', n: 4 }, criteria: { cardType: 'creature', hasAttack: 'Special Move' }},
+                        destination: { location: 'hand' },
+                    },
+                    { type: 'shuffle', target: 'self' },
+                ],
             },
         },
         items: {

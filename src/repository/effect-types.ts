@@ -87,33 +87,18 @@ export type EnergyDiscardEffect<TContextualRefs extends string = string> = {
 };
 
 /**
- * Represents an effect that searches for cards in a specified location.
- * Supports searching deck or discard pile with flexible criteria.
- * @property {string} type - Always 'search' to identify this effect type
- * @property {CardTarget} source - The location and criteria for cards to search
- * @property {EffectValue} amount - The number of cards to search for
- * @property {string} destination - The destination for searched cards (currently only 'hand')
- * @example { type: 'search', source: { type: 'fixed', player: 'self', location: 'deck' }, amount: { type: 'constant', value: 1 }, destination: 'hand' }
- * // Search your deck for any card and add it to hand
+ * Where moved cards arrive. A deck takes them on top, at the bottom, or shuffled in.
  */
-export type SearchEffect = {
-    type: 'search';
-    /** Card(s) being sought */
-    source: CardTarget;
-    /** Number of cards to search for */
-    amount: EffectValue;
-    destination: 'hand'; // CardLocation;
-};
+export type CardArrival =
+    | { location: 'hand' }
+    | { location: 'discard' }
+    | { location: 'deck'; placement: 'top' | 'bottom' | 'shuffle' };
 
 /**
  * Where moved cards go. `player` is whose zone they land in, relative to the effect's owner;
  * when omitted, each card goes back to the zone of the player it was taken from.
  */
-export type CardDestination = (
-    | { location: 'hand' }
-    | { location: 'discard' }
-    | { location: 'deck'; placement: 'top' | 'bottom' | 'shuffle' }
-) & { player?: 'self' | 'opponent' };
+export type CardDestination = CardArrival & { player?: 'self' | 'opponent' };
 
 /**
  * Represents an effect that moves cards from one zone to another.
@@ -128,22 +113,6 @@ export type MoveCardsEffect = {
     type: 'move-cards';
     source: CardTarget;
     destination: CardDestination;
-};
-
-/**
- * Represents an effect that reveals the top N cards of a deck, moves all matching into hand,
- * and shuffles the rest back.
- * @example { type: 'peek-and-pull', n: 4, criteria: { cardType: 'item' }, destination: 'hand' }
- * @example { type: 'peek-and-pull', n: { type: 'count', countType: 'field', criteria: { player: 'self', location: 'field', fieldCriteria: { cardCriteria: { isType: 'fighting' } } } }, criteria: { cardType: 'creature' }, destination: 'hand' }
- * // Look at one card for each own fighting creature in play
- */
-export type PeekAndPullEffect = {
-    type: 'peek-and-pull';
-    /** Number of cards to look at from the top of the deck; a fixed number or an EffectValue evaluated when the effect resolves */
-    n: number | EffectValue;
-    /** Criteria to filter which cards are kept */
-    criteria: CardCriteria;
-    destination: 'hand';
 };
 
 /**
@@ -173,23 +142,6 @@ export type ShuffleEffect = {
     target: PlayerTarget;
     shuffleHand?: boolean;
     drawAfter?: EffectValue;
-};
-
-/**
- * Represents an effect that discards cards from hand.
- * @property {string} type - Always 'hand-discard' to identify this effect type
- * @property {EffectValue} amount - The number of cards to discard
- * @property {PlayerTarget} target - The player whose hand to discard from
- * @property {boolean} [shuffleIntoDeck] - If true, shuffles discarded cards back into deck
- * @example { type: 'hand-discard', amount: { type: 'constant', value: 2 }, target: 'opponent' }
- * // Opponent discards 2 cards from hand
- */
-export type HandDiscardEffect = {
-    type: 'hand-discard';
-    amount: EffectValue;
-    target: PlayerTarget;
-    shuffleIntoDeck?: boolean;
-    criteria?: CardCriteria;
 };
 
 /**
@@ -434,7 +386,7 @@ export type DelayedEffect<TContextualRefs extends string = string> = {
  * @property {string} type - Always 'try-then' to identify this effect type
  * @property {Effect} attempt - The effect to attempt; gates whether `then` runs
  * @property {Effect} then - The effect to apply only if `attempt` succeeds
- * @example { type: 'try-then', attempt: { type: 'hand-discard', ... }, then: { type: 'hp', ... } }
+ * @example { type: 'try-then', attempt: { type: 'move-cards', ... }, then: { type: 'hp', ... } }
  * // Discard a card from your hand. If you do, deal damage.
  */
 export type TryThenEffect<TContextualRefs extends string = string> = {
@@ -479,12 +431,9 @@ export type ImmediateEffect<TContextualRefs extends string = string> =
     | DrawEffect
     | EnergyAttachEffect<TContextualRefs>
     | EnergyDiscardEffect<TContextualRefs>
-    | SearchEffect
-    | PeekAndPullEffect
     | MoveCardsEffect
     | MoveDamageEffect<TContextualRefs>
     | ShuffleEffect
-    | HandDiscardEffect
     | SwitchEffect<TContextualRefs>
     | EnergyTransferEffect<TContextualRefs>
     | CoinFlipManipulationEffect

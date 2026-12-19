@@ -37,7 +37,7 @@ export type BasePendingSelection = {
      * requirement's targetProperty and continuing the generic resolution loop from the next
      * requirement (handling any `dependsOn`/`filter` on it) instead of the legacy per-selection-type
      * resume logic. Only set by the generic ResolutionRequirement pipeline (see effect-applier.ts);
-     * pending selections built by hand (e.g. hand-discard, choice-delegation) leave this unset.
+     * pending selections built by hand (e.g. choice-delegation) leave this unset.
      */
     resolutionIndex?: number;
 };

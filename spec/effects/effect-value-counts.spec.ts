@@ -515,11 +515,14 @@ describe('Effect value counts', () => {
         });
     });
 
-    describe('peek-and-pull n', () => {
+    describe('deck window n', () => {
         const peekSupporter = (templateId: string, n: number | EffectValue) => ({
             templateId,
             name: templateId,
-            effects: [{ type: 'peek-and-pull' as const, n, criteria: { cardType: 'item' as const }, destination: 'hand' as const }],
+            effects: [
+                { type: 'move-cards' as const, source: { type: 'fixed' as const, player: 'self' as const, location: 'deck' as const, window: { from: 'top' as const, n }, criteria: { cardType: 'item' as const }}, destination: { location: 'hand' as const }},
+                { type: 'shuffle' as const, target: 'self' as const },
+            ],
         });
         const repository = new MockCardRepository({
             supporters: {
@@ -572,7 +575,7 @@ describe('Effect value counts', () => {
             expect(state.deck[0].length).to.equal(3);
         });
 
-        it('leaves the deck untouched when no heads are flipped', () => {
+        it('takes nothing from the deck when no heads are flipped', () => {
             const { state, getExecutedCount } = runTestGame({
                 actions: [ new PlayCardResponseMessage('heads-peek', 'supporter') ],
                 customRepository: repository,
@@ -581,7 +584,8 @@ describe('Effect value counts', () => {
 
             expect(getExecutedCount()).to.equal(1, 'A coin flip count may come out above 0, so the supporter can be played');
             expect(itemsInHand(state.hand[0])).to.equal(0);
-            expect(state.deck[0].map(deckCard => deckCard.templateId)).to.deep.equal([ 'basic-item', 'basic-item', 'basic-creature', 'basic-item' ]);
+            // The shuffle that follows the peek still happens, so only the deck's contents are unchanged
+            expect(state.deck[0].map(deckCard => deckCard.templateId).sort()).to.deep.equal([ 'basic-creature', 'basic-item', 'basic-item', 'basic-item' ]);
         });
 
         it('cannot be played when the count is known to be 0', () => {
