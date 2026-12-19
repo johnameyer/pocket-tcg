@@ -916,3 +916,66 @@ describe('End of a turn ended by attacking', () => {
         expect(state.effects.activePassiveEffects).to.deep.equal([]);
     });
 });
+
+describe('First-turn-only end-of-turn triggers', () => {
+    const testRepository = new MockCardRepository({
+        creatures: {
+            'first-turn-charger': {
+                templateId: 'first-turn-charger',
+                name: 'First Turn Charger',
+                maxHp: 90,
+                type: 'lightning',
+                retreatCost: 1,
+                ability: {
+                    name: 'Opening Charge',
+                    trigger: { type: 'end-of-turn', firstTurnOnly: true },
+                    effects: [{
+                        type: 'energy-attach',
+                        energyType: 'lightning',
+                        amount: { type: 'constant', value: 1 },
+                        target: { type: 'fixed', player: 'self', position: 'source' },
+                    }],
+                },
+                attacks: [{ name: 'Basic Attack', damage: 20, energyRequirements: [] }],
+            },
+        },
+    });
+
+    const endTurnAs = (player: number, turnNumber: number) => runTestGame({
+        actions: [ new EndTurnResponseMessage() ],
+        customRepository: testRepository,
+        playerPosition: player,
+        stateCustomizer: StateBuilder.combine(
+            StateBuilder.withCreatures(player, 'first-turn-charger'),
+            StateBuilder.withCreatures(1 - player, 'basic-creature'),
+            StateBuilder.withTurn(player),
+            StateBuilder.withTurnNumber(turnNumber),
+        ),
+    }).state;
+
+    const lightningOn = (state: ReturnType<typeof endTurnAs>, instanceId: string) => state.energy.attachedEnergyByInstance[instanceId]?.lightning ?? 0;
+
+    it('triggers at the end of the first player\'s first turn', () => {
+        const state = endTurnAs(0, 0);
+
+        expect(lightningOn(state, 'first-turn-charger-0')).to.equal(1, 'Should attach energy on the first player\'s first turn');
+    });
+
+    it('triggers at the end of the second player\'s first turn', () => {
+        const state = endTurnAs(1, 1);
+
+        expect(lightningOn(state, 'first-turn-charger-1')).to.equal(1, 'Should attach energy on the second player\'s first turn');
+    });
+
+    it('does not trigger at the end of the first player\'s later turns', () => {
+        const state = endTurnAs(0, 2);
+
+        expect(lightningOn(state, 'first-turn-charger-0')).to.equal(0, 'Should not attach energy after the first player\'s first turn');
+    });
+
+    it('does not trigger at the end of the second player\'s later turns', () => {
+        const state = endTurnAs(1, 3);
+
+        expect(lightningOn(state, 'first-turn-charger-1')).to.equal(0, 'Should not attach energy after the second player\'s first turn');
+    });
+});

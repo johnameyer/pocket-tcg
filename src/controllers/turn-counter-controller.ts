@@ -34,6 +34,14 @@ export class TurnCounterController extends GlobalController<TurnCounterState, Tu
         return this.state.turnNumber;
     }
     
+    /**
+     * Whether it is the given player's own first turn: players take turns in order, so each has
+     * their first turn during the first round, whether they went first or not.
+     */
+    public isFirstTurnOf(playerId: number, currentPlayer: number, playerCount: number): boolean {
+        return playerId === currentPlayer && this.state.turnNumber < playerCount;
+    }
+    
     public advanceTurn(): void {
         this.state.turnNumber++;
     }
