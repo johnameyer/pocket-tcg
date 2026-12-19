@@ -6,7 +6,7 @@ import { GameCard } from '../../controllers/card-types.js';
 import { HandlerData } from '../../game-handler.js';
 import { CardRepository } from '../../repository/card-repository.js';
 import { CardCriteriaFilter } from '../filters/card-criteria-filter.js';
-import { getCountFromView, resolveCount } from '../effect-utils.js';
+import { dependsOnEarlierEffects, getCountFromView, resolveCount } from '../effect-utils.js';
 
 /**
  * A choice card target as put to the player, with a multi-choice's bounds evaluated to the fewest and most cards
@@ -73,15 +73,16 @@ export class CardTargetResolver {
             candidates = candidates.filter(candidate => filter(candidate.card, resolved, controllers, context));
         }
 
-        if (candidates.length === 0) {
-            return { type: 'no-valid-targets' };
-        }
-
         const toResolved = (chosen: CardCandidate[]): ResolvedCardTarget => ({
             type: 'resolved',
             location: target.location,
             cards: chosen.map(({ card, playerId }) => ({ instanceId: card.instanceId, playerId })),
         });
+
+        if (candidates.length === 0) {
+            // A fixed or random target that finds nothing still resolves, so its effect can record that it acted on nothing
+            return target.type === 'fixed' || target.type === 'random' ? toResolved([]) : { type: 'no-valid-targets' };
+        }
 
         if (target.type === 'fixed') {
             return toResolved(candidates);
@@ -215,13 +216,17 @@ export class CardTargetResolver {
     /**
      * How many matching cards a target needs to do anything, as far as a player's view can tell: a choice needs
      * at least as many as it must pick, and every target needs at least one. A count the view can't evaluate
-     * (e.g. a coin flip) is taken as 1.
+     * (e.g. a coin flip) is taken as 1, and a count that depends on earlier effects of the same card requires nothing.
      */
     private static getRequiredCountFromView(target: UnresolvedCardTarget, handlerData: HandlerData, cardRepository: CardRepository, sourcePlayer: number): number {
         if (target.type !== 'multi-choice') {
             return 1;
         }
         const minimum = 'count' in target ? target.count : target.min;
+        if (dependsOnEarlierEffects(minimum)) {
+            // Earlier effects of the same card may yet provide the cards, so nothing can be required up front
+            return 0;
+        }
         return Math.max(1, getCountFromView(minimum, handlerData, cardRepository, sourcePlayer));
     }
 

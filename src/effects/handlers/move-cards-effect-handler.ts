@@ -50,6 +50,7 @@ export class MoveCardsEffectHandler extends AbstractEffectHandler<MoveCardsEffec
             }
         }
 
+        controllers.effects.setLastMovedCount(source.cards.length);
         controllers.players.messageAll(new MoveCardsMessage(context.effectName, source.cards.length, source.location, destination.location));
         for (const playerId of shuffledDecks) {
             controllers.deck.shuffle(playerId);

@@ -95,6 +95,11 @@ export type EffectState = {
      * Counter for generating unique effect IDs.
      */
     nextEffectId: number;
+
+    /**
+     * How many cards the most recent move-cards effect moved, for effects that act once per card moved.
+     */
+    lastMovedCount: number;
 };
 
 export type ScheduledDelayedEffect = {
@@ -122,6 +127,7 @@ export class EffectControllerProvider implements GenericControllerProvider<Effec
             activePassiveEffects: [],
             scheduledDelayedEffects: [],
             nextEffectId: 0,
+            lastMovedCount: 0,
         };
     }
     
@@ -133,6 +139,16 @@ export class EffectControllerProvider implements GenericControllerProvider<Effec
 export class EffectController extends GlobalController<EffectState, EffectControllerDependencies> {
     validate() {
         return true;
+    }
+
+    /** Records how many cards a move-cards effect just moved */
+    setLastMovedCount(count: number): void {
+        this.state.lastMovedCount = count;
+    }
+
+    /** How many cards the most recent move-cards effect moved */
+    getLastMovedCount(): number {
+        return this.state.lastMovedCount;
     }
 
     /**

@@ -108,6 +108,7 @@ export class StateBuilder {
                 activePassiveEffects: [],
                 scheduledDelayedEffects: [],
                 nextEffectId: 0,
+                lastMovedCount: 0,
             },
             cardRepository: {},
             deck: [[], []], // Array of card arrays for each player

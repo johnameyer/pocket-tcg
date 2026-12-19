@@ -12,6 +12,14 @@ export type ConstantValue = {
 };
 
 /**
+ * How many cards the most recent move-cards effect moved, for effects that happen once per card moved.
+ * @example { type: 'moved-count' }
+ */
+export type MovedCountValue = {
+    type: 'moved-count';
+};
+
+/**
  * Represents a value resolved from player context (like hand size, points).
  */
 export type PlayerContextResolvedValue = {
@@ -143,4 +151,4 @@ export type CountValue = FieldCountValue | EnergyCountValue | CardCountValue | D
  * Union type representing all possible effect values.
  * Used to define dynamic values in effects that can be resolved at runtime.
  */
-export type EffectValue = ConstantValue | PlayerContextResolvedValue | MultiplicationValue | CoinFlipValue | FlipUntilTailsValue | AdditionValue | ConditionalValue | ComparisonValue | CountValue;
+export type EffectValue = ConstantValue | PlayerContextResolvedValue | MovedCountValue | MultiplicationValue | CoinFlipValue | FlipUntilTailsValue | AdditionValue | ConditionalValue | ComparisonValue | CountValue;

@@ -125,6 +125,23 @@ describe('Move Cards Effect', () => {
                     { type: 'draw', amount: { type: 'constant', value: 1 }},
                 ],
             },
+            'creature-swap-supporter': {
+                templateId: 'creature-swap-supporter',
+                name: 'Creature Swap Supporter',
+                // Put 2 random creatures from your deck into your hand, then shuffle a creature from your hand into your deck for each one
+                effects: [
+                    {
+                        type: 'move-cards',
+                        source: { type: 'random', player: 'self', location: 'deck', criteria: { cardType: 'creature' }, count: 2 },
+                        destination: { location: 'hand' },
+                    },
+                    {
+                        type: 'move-cards',
+                        source: { type: 'multi-choice', chooser: 'self', player: 'self', location: 'hand', criteria: { cardType: 'creature' }, count: { type: 'moved-count' }},
+                        destination: { location: 'deck', placement: 'shuffle' },
+                    },
+                ],
+            },
             'hand-swap-supporter': {
                 templateId: 'hand-swap-supporter',
                 name: 'Hand Swap Supporter',
@@ -468,6 +485,72 @@ describe('Move Cards Effect', () => {
 
             expect(state.hand[0].length).to.equal(2, 'Two cards shuffled away and one drawn');
             expect(state.deck[0].length).to.equal(2, 'Two cards shuffled in and one drawn');
+        });
+    });
+
+    describe('acting once for each card moved', () => {
+        const highHp = { templateId: 'high-hp-creature', type: 'creature' as const };
+        const run = (deck: Array<{ templateId: string; type: 'creature' | 'item' }>, selected: string[] | undefined) => runTestGame({
+            actions: [
+                new PlayCardResponseMessage('creature-swap-supporter', 'supporter'),
+                ...(selected ? [ new SelectCardResponseMessage(selected) ] : []),
+            ],
+            customRepository: testRepository,
+            stateCustomizer: StateBuilder.combine(
+                StateBuilder.withCreatures(0, 'basic-creature'),
+                StateBuilder.withHand(0, [ supporter('creature-swap-supporter'), highHp ]),
+                StateBuilder.withDeck(0, deck),
+            ),
+        });
+        const templates = (cards: Array<{ templateId: string }>) => cards.map(card => card.templateId).sort();
+
+        it('shuffles nothing back when no creatures were put into hand', () => {
+            const { state } = run([ item, item ], undefined);
+
+            expect(state.turnState.pendingSelection).to.be.undefined;
+            expect(templates(state.hand[0])).to.deep.equal([ 'high-hp-creature' ], 'The hand should only have lost the supporter');
+            expect(templates(state.deck[0])).to.deep.equal([ 'basic-item', 'basic-item' ], 'The deck should be unchanged');
+        });
+
+        it('shuffles one creature back when one was put into hand', () => {
+            const { state } = run([ item, creature ], [ 'high-hp-creature' ]);
+
+            expect(templates(state.hand[0])).to.deep.equal([ 'basic-creature' ]);
+            expect(templates(state.deck[0])).to.deep.equal([ 'basic-item', 'high-hp-creature' ]);
+        });
+
+        it('asks for as many creatures as were put into hand', () => {
+            const { state } = run([ creature, item, creature ], undefined);
+
+            const pending = state.turnState.pendingSelection;
+            expect(pending && isPendingCardSelection(pending)).to.be.true;
+            if (pending && isPendingCardSelection(pending)) {
+                expect(pending.minCount).to.equal(2);
+                expect(pending.maxCount).to.equal(2);
+                expect(templates(pending.availableCards)).to.deep.equal([ 'basic-creature', 'basic-creature', 'high-hp-creature' ]);
+            }
+        });
+
+        it('shuffles two creatures back when two were put into hand', () => {
+            const { state } = run([ creature, item, creature ], [ 'high-hp-creature', 'basic-creature' ]);
+
+            expect(templates(state.hand[0])).to.deep.equal([ 'basic-creature' ]);
+            expect(templates(state.deck[0])).to.deep.equal([ 'basic-creature', 'basic-item', 'high-hp-creature' ]);
+        });
+
+        it('can be played with no creatures in hand yet', () => {
+            const { state } = runTestGame({
+                actions: [ new PlayCardResponseMessage('creature-swap-supporter', 'supporter') ],
+                customRepository: testRepository,
+                stateCustomizer: StateBuilder.combine(
+                    StateBuilder.withCreatures(0, 'basic-creature'),
+                    StateBuilder.withHand(0, [ supporter('creature-swap-supporter') ]),
+                    StateBuilder.withDeck(0, [ creature ]),
+                ),
+            });
+
+            expect(templates(state.hand[0])).to.deep.equal([], 'The creature put into hand should be shuffled straight back');
+            expect(templates(state.deck[0])).to.deep.equal([ 'basic-creature' ]);
         });
     });
 

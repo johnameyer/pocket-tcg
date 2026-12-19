@@ -61,6 +61,8 @@ export function getBenchIndexFromcreatureIndex(fieldIndex: number): number {
 export function getEffectValue(effectValue: EffectValue, controllers: Controllers, context: EffectContext): number {
     if (effectValue.type === 'constant') {
         return effectValue.value;
+    } else if (effectValue.type === 'moved-count') {
+        return controllers.effects.getLastMovedCount();
     } else if (effectValue.type === 'player-context-resolved') {
         // Determine player ID based on playerContext
         const playerIdToUse = effectValue.playerContext === 'self' 
@@ -373,6 +375,32 @@ export function getEffectValueFromView(effectValue: EffectValue, handlerData: Ha
  */
 export function resolveCount(count: number | EffectValue, controllers: Controllers, context: EffectContext): number {
     return Math.max(0, typeof count === 'number' ? count : getEffectValue(count, controllers, context));
+}
+
+/**
+ * Whether a value depends on what earlier effects in the same sequence did, which a view taken before they
+ * happen can't know.
+ */
+export function dependsOnEarlierEffects(effectValue: number | EffectValue): boolean {
+    if (typeof effectValue === 'number') {
+        return false;
+    }
+    switch (effectValue.type) {
+        case 'moved-count':
+            return true;
+        case 'multiplication':
+            return dependsOnEarlierEffects(effectValue.base) || dependsOnEarlierEffects(effectValue.multiplier);
+        case 'addition':
+            return effectValue.values.some(dependsOnEarlierEffects);
+        case 'conditional':
+            return dependsOnEarlierEffects(effectValue.trueValue) || dependsOnEarlierEffects(effectValue.falseValue);
+        case 'comparison':
+            return [ effectValue.left, effectValue.right, effectValue.trueValue, effectValue.falseValue ].some(dependsOnEarlierEffects);
+        case 'coin-flip':
+            return effectValue.flipCount !== undefined && dependsOnEarlierEffects(effectValue.flipCount);
+        default:
+            return false;
+    }
 }
 
 /** Whether `getEffectValueFromView` can evaluate this value */
