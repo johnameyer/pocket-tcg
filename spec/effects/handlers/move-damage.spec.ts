@@ -1,5 +1,6 @@
 import { expect } from 'chai';
 import { UseAbilityResponseMessage } from '../../../src/messages/response/use-ability-response-message.js';
+import { SelectTargetResponseMessage } from '../../../src/messages/response/select-target-response-message.js';
 import { StateBuilder } from '../../helpers/state-builder.js';
 import { expectRejected, runTestGame } from '../../helpers/test-helpers.js';
 import { MockCardRepository } from '../../mock-repository.js';
@@ -125,6 +126,28 @@ describe('Move Damage Effect', () => {
             });
 
             expect(getExecutedCount()).to.equal(2, 'Ability should be usable twice in the same turn');
+        });
+
+        it('should move all damage from a source chosen through a prompt', () => {
+            // Two damaged creatures -> source must be selected by the player
+            const { state, getExecutedCount } = runTestGame({
+                actions: [
+                    new UseAbilityResponseMessage(2), // unlimited-damage-mover is at position 2
+                    new SelectTargetResponseMessage([{ playerId: 0, fieldIndex: 1 }]),
+                ],
+                customRepository: testRepository,
+                stateCustomizer: StateBuilder.combine(
+                    StateBuilder.withCreatures(0, 'basic-creature', [ 'basic-creature', 'unlimited-damage-mover' ]),
+                    StateBuilder.withCreatures(1, 'basic-creature'),
+                    StateBuilder.withDamage('basic-creature-0', 40),
+                    StateBuilder.withDamage('basic-creature-0-0', 20),
+                ),
+            });
+
+            expect(getExecutedCount()).to.equal(2, 'Ability and selection should both have been processed');
+            expect(state.field.creatures[0][0].damageTaken).to.equal(40, 'Unselected active should keep its damage');
+            expect(state.field.creatures[0][1].damageTaken).to.equal(0, 'Selected benched source should have no damage after move');
+            expect(state.field.creatures[0][2].damageTaken).to.equal(20, 'Mover should have received the selected source damage');
         });
     });
 

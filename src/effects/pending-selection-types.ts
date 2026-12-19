@@ -31,13 +31,32 @@ export type BasePendingSelection = {
     continuationEffects?: ExecutableEffect[];
     /** A human-readable prompt for the selection */
     prompt?: string;
+};
+
+/**
+ * Selections built by the generic ResolutionRequirement pipeline (see effect-applier.ts's
+ * `resolveFrom`), which always resume through that same pipeline.
+ */
+type RequirementPendingSelection = {
     /**
      * Index into the owning handler's getResolutionRequirements() array that this selection
-     * is resolving. When set, EffectApplier resumes by writing the selection into that
-     * requirement's targetProperty and continuing the generic resolution loop from the next
-     * requirement (handling any `dependsOn`/`filter` on it) instead of the legacy per-selection-type
-     * resume logic. Only set by the generic ResolutionRequirement pipeline (see effect-applier.ts);
-     * pending selections built by hand (e.g. choice-delegation) leave this unset.
+     * is resolving. EffectApplier resumes by writing the selection into that requirement's
+     * targetProperty and continuing the generic resolution loop from the next requirement
+     * (handling any `dependsOn`/`filter` on it).
+     */
+    resolutionIndex: number;
+};
+
+/**
+ * Selections that may be built either by the generic ResolutionRequirement pipeline (resolutionIndex
+ * set) or by hand inside a handler (e.g. hand-discard), which then resumes via the handler itself.
+ */
+type OptionalRequirementPendingSelection = {
+    /**
+     * Index into the owning handler's getResolutionRequirements() array that this selection
+     * is resolving. EffectApplier resumes by writing the selection into that requirement's
+     * targetProperty and continuing the generic resolution loop from the next requirement
+     * (handling any `dependsOn`/`filter` on it).
      */
     resolutionIndex?: number;
 };
@@ -45,7 +64,7 @@ export type BasePendingSelection = {
 /**
  * Pending selection for target(s) on the field.
  */
-export type PendingFieldSelection = BasePendingSelection & {
+export type PendingFieldSelection = BasePendingSelection & RequirementPendingSelection & {
     selectionType: 'field';
     /** Number of targets to select */
     count: number;
@@ -62,7 +81,7 @@ export type PendingFieldSelection = BasePendingSelection & {
 /**
  * Pending selection for energy to discard or move.
  */
-export type PendingEnergySelection = BasePendingSelection & {
+export type PendingEnergySelection = BasePendingSelection & RequirementPendingSelection & {
     selectionType: 'energy';
     /** Number of energy target creatures to select */
     count: number;
@@ -79,7 +98,7 @@ export type PendingEnergySelection = BasePendingSelection & {
 /**
  * Pending selection for cards from a specific location.
  */
-export type PendingCardSelection = BasePendingSelection & {
+export type PendingCardSelection = BasePendingSelection & OptionalRequirementPendingSelection & {
     selectionType: 'card';
     /** Location of the cards to select from */
     location: CardLocation;
@@ -104,7 +123,7 @@ export type PendingCardSelection = BasePendingSelection & {
  * `effect-applier.ts`'s `resolveFrom`) when a handler declares a `ChoiceTarget` requirement -
  * e.g. choice-delegation-effect-handler.ts.
  */
-export type PendingChoiceSelection = BasePendingSelection & {
+export type PendingChoiceSelection = BasePendingSelection & OptionalRequirementPendingSelection & {
     selectionType: 'choice';
     /** The available choices */
     choices: Array<{ name: string; value: string }>;
