@@ -93,6 +93,27 @@ describe('FieldTargetCriteriaFilter', () => {
             expect(result[0].fieldIndex).to.equal(0);
         });
 
+        it('should filter by type - colorless only', () => {
+            const cardRepository = new MockCardRepository();
+            const handlerData = HandlerDataBuilder.default();
+
+            // Set up field: fire active, colorless and fighting benched creatures
+            const fire = { templateId: 'basic-creature', type: 'creature' as const, instanceId: '1', damageTaken: 0 };
+            const colorless = { templateId: 'tank-creature', type: 'creature' as const, instanceId: '2', damageTaken: 0 };
+            const fighting = { templateId: 'high-hp-creature', type: 'creature' as const, instanceId: '3', damageTaken: 0 };
+            const field = [ fire, colorless, fighting ];
+
+            const result = FieldTargetCriteriaFilter.filter(
+                field as unknown as (FieldCard | undefined)[],
+                { fieldCriteria: { cardCriteria: { isType: 'colorless' }}},
+                handlerData,
+                cardRepository,
+                0,
+            );
+
+            expect(result.map(target => target.fieldIndex)).to.deep.equal([ 1 ]);
+        });
+
         it('should filter by stage - stage 1 only', () => {
             const cardRepository = new MockCardRepository();
             const handlerData = HandlerDataBuilder.default();
