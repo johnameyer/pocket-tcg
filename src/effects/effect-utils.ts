@@ -334,7 +334,7 @@ function getContextCreaturePosition(controllers: Controllers, context: EffectCon
 
 /**
  * Resolves the values used by passive costs from a handler view, so that handlers and the event handler agree.
- * Only constants, comparisons and field / energy counts can be read from a view.
+ * Only constants, arithmetic, comparisons and field / energy counts can be read from a view (see `isResolvableFromView`).
  */
 export function getEffectValueFromView(effectValue: EffectValue, handlerData: HandlerData, cardRepository: CardRepository, sourcePlayer: number): number {
     const evaluate = (value: EffectValue) => getEffectValueFromView(value, handlerData, cardRepository, sourcePlayer);
@@ -348,6 +348,12 @@ export function getEffectValueFromView(effectValue: EffectValue, handlerData: Ha
 
     if (effectValue.type === 'constant') {
         return effectValue.value;
+    }
+    if (effectValue.type === 'multiplication') {
+        return evaluate(effectValue.base) * evaluate(effectValue.multiplier);
+    }
+    if (effectValue.type === 'addition') {
+        return effectValue.values.reduce((sum, value) => sum + evaluate(value), 0);
     }
     if (effectValue.type === 'comparison') {
         const compare = { '>': (a: number, b: number) => a > b, '<': (a: number, b: number) => a < b, '>=': (a: number, b: number) => a >= b, '<=': (a: number, b: number) => a <= b, '==': (a: number, b: number) => a === b };
@@ -402,11 +408,18 @@ export function dependsOnEarlierEffects(effectValue: number | EffectValue): bool
     }
 }
 
-/** Whether `getEffectValueFromView` can evaluate this value */
-function isResolvableFromView(effectValue: EffectValue): boolean {
+/**
+ * Whether a value is known ahead of time from a handler view, i.e. `getEffectValueFromView` can evaluate it.
+ * Values left to chance (coin flips) or to the effect's context are not.
+ */
+export function isResolvableFromView(effectValue: EffectValue): boolean {
     switch (effectValue.type) {
         case 'constant':
             return true;
+        case 'addition':
+            return effectValue.values.every(isResolvableFromView);
+        case 'multiplication':
+            return isResolvableFromView(effectValue.base) && isResolvableFromView(effectValue.multiplier);
         case 'comparison':
             return [ effectValue.left, effectValue.right, effectValue.trueValue, effectValue.falseValue ].every(isResolvableFromView);
         case 'count':

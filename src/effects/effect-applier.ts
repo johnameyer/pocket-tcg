@@ -39,8 +39,8 @@ export class EffectApplier {
         let context = sequenceContext;
 
 
-        // Create HandlerData view for validation
-        const handlerData = ControllerUtils.createPlayerView(controllers, context.sourcePlayer);
+        // HandlerData view for validation, refreshed once an effect has changed the game
+        let handlerData = ControllerUtils.createPlayerView(controllers, context.sourcePlayer);
 
         for (let effectIndex = 0; effectIndex < effects.length; effectIndex++) {
             const effect = effects[effectIndex];
@@ -93,6 +93,10 @@ export class EffectApplier {
 
             // Apply effect directly - handlers are responsible for their own multi-target logic
             context = withOutcome(context, handler.apply(controllers, resolvedEffect, effectContext));
+            if (effectIndex < effects.length - 1) {
+                // Later effects are validated against the game as this one left it (e.g. a condition it now meets)
+                handlerData = ControllerUtils.createPlayerView(controllers, context.sourcePlayer);
+            }
 
             /*
              * Stop processing further effects if a pending selection was set up by the handler.

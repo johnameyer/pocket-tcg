@@ -31,7 +31,11 @@ export class SwitchEffectHandler extends AbstractEffectHandler<SwitchEffect> {
     }
 
     getResolutionRequirements(effect: SwitchEffect): ResolutionRequirement[] {
-        return [{ targetProperty: 'switchWith', target: effect.switchWith, required: true }];
+        // The creature switched out must match its target too (e.g. only a Basic active), not just the one switched in
+        return [
+            { targetProperty: 'target', target: effect.target, required: true },
+            { targetProperty: 'switchWith', target: effect.switchWith, required: true },
+        ];
     }
 
     apply(controllers: Controllers, effect: SwitchEffect, context: EffectContext): void {

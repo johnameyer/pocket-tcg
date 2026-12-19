@@ -315,53 +315,52 @@ export class FieldTargetResolver {
             const chooserId = getChoosingPlayer(target.chooser, context);
             const criteria = target.criteria;
             
-            if (criteria.location === 'field') {
-                const playerIds = [];
+            // Field targets are always on the field, whether or not the criteria say so (as in the availability check)
+            const playerIds = [];
+            
+            if (!criteria.player || criteria.player === 'self') {
+                playerIds.push(context.sourcePlayer);
+            }
+            
+            if (!criteria.player || criteria.player === 'opponent') {
+                playerIds.push(getRelativePlayer('opponent', context.sourcePlayer));
+            }
+            
+            // Create HandlerData view for accessing creature
+            const handlerData = ControllerUtils.createPlayerView(controllers, context.sourcePlayer);
+            
+            for (const playerId of playerIds) {
+                // Get all creature for this player
+                const allCreatures = controllers.field.getCards(playerId) || [];
                 
-                if (!criteria.player || criteria.player === 'self') {
-                    playerIds.push(context.sourcePlayer);
-                }
-                
-                if (!criteria.player || criteria.player === 'opponent') {
-                    playerIds.push(getRelativePlayer('opponent', context.sourcePlayer));
-                }
-                
-                // Create HandlerData view for accessing creature
-                const handlerData = ControllerUtils.createPlayerView(controllers, context.sourcePlayer);
-                
-                for (const playerId of playerIds) {
-                    // Get all creature for this player
-                    const allCreatures = controllers.field.getCards(playerId) || [];
+                for (let fieldIndex = 0; fieldIndex < allCreatures.length; fieldIndex++) {
+                    const creature = allCreatures[fieldIndex];
                     
-                    for (let fieldIndex = 0; fieldIndex < allCreatures.length; fieldIndex++) {
-                        const creature = allCreatures[fieldIndex];
-                        
-                        // Skip if no creature at this position
-                        if (!creature) {
-                            continue;
-                        }
-                        
-                        // Skip active creature if position is explicitly set to 'bench'
-                        if (target.criteria?.position === 'bench' && fieldIndex === 0) {
-                            continue;
-                        }
-                        
-                        // Skip bench creature if position is explicitly set to 'active'
-                        if (target.criteria?.position === 'active' && fieldIndex > 0) {
-                            continue;
-                        }
-                        
-                        // Check if creature matches criteria
-                        if (FieldTargetResolver.creatureMatchesCriteria(creature, target.criteria, handlerData, controllers.cardRepository.cardRepository, playerId, fieldIndex)) {
-                            const creatureData = controllers.cardRepository.getCreature(creature.templateId);
-                            availableTargets.push({
-                                playerId,
-                                fieldIndex,
-                                name: creatureData.name,
-                                hp: Math.max(0, controllers.field.getMaxHp(playerId, fieldIndex) - creature.damageTaken),
-                                position: fieldIndex === 0 ? 'active' : 'bench',
-                            });
-                        }
+                    // Skip if no creature at this position
+                    if (!creature) {
+                        continue;
+                    }
+                    
+                    // Skip active creature if position is explicitly set to 'bench'
+                    if (target.criteria?.position === 'bench' && fieldIndex === 0) {
+                        continue;
+                    }
+                    
+                    // Skip bench creature if position is explicitly set to 'active'
+                    if (target.criteria?.position === 'active' && fieldIndex > 0) {
+                        continue;
+                    }
+                    
+                    // Check if creature matches criteria
+                    if (FieldTargetResolver.creatureMatchesCriteria(creature, target.criteria, handlerData, controllers.cardRepository.cardRepository, playerId, fieldIndex)) {
+                        const creatureData = controllers.cardRepository.getCreature(creature.templateId);
+                        availableTargets.push({
+                            playerId,
+                            fieldIndex,
+                            name: creatureData.name,
+                            hp: Math.max(0, controllers.field.getMaxHp(playerId, fieldIndex) - creature.damageTaken),
+                            position: fieldIndex === 0 ? 'active' : 'bench',
+                        });
                     }
                 }
             }
