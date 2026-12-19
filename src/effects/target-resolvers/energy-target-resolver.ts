@@ -54,6 +54,7 @@ export type EnergyTargetResolutionResult =
  * Two distinct kinds of choice are modeled with this same shape:
  *  - "which source" (location: 'field'): player picks which creature to take energy from;
  *    `availableEnergy` holds every matching type/amount on that creature.
+ *    It is not what gets moved: `resolveSelectedOption` narrows it to `count` once picked.
  *  - "which type" (energyType set): the source (a single creature, or the discard pile) is
  *    already known, but it holds more than one matching energy type, so the player picks
  *    which type to take; `availableEnergy` holds just that one type capped at the requested count.
@@ -69,6 +70,8 @@ export type EnergyOption = {
     availableEnergy: Partial<Record<EnergyRequirementType, number>>;
     /** Display name for the option */
     displayName: string;
+    /** How many energy the target takes, evaluated once when the options were built so a prompted pick does not re-evaluate it */
+    count: number;
     /** Set when this option represents choosing a specific type from an already-known single source */
     energyType?: EnergyRequirementType;
 };
@@ -171,6 +174,7 @@ export class EnergyTargetResolver {
             fieldIndex,
             location,
             energyType: type,
+            count,
             availableEnergy: { [type]: Math.min(availableEnergy[type] || 0, count) },
             displayName: `${displayName} (${Math.min(availableEnergy[type] || 0, count)}x ${type})`,
         }));
@@ -215,6 +219,46 @@ export class EnergyTargetResolver {
     }
 
     /**
+     * Resolves the energy to take once the player has picked one of the options of a
+     * `requires-selection` result.
+     *  - A type-choice option already holds the chosen type capped at `count`.
+     *  - A source-choice option only fixes which creature to take from; its energy is resolved
+     *    exactly as an auto-picked single source would be (honoring the option's `count` and `random`, and
+     *    surfacing a type choice when the creature holds 2+ matching types).
+     *
+     * @param target The energy target the selection was made for
+     * @param option The option the player picked
+     * @param controllers Game controllers
+     * @returns Resolution result for the picked option
+     */
+    static resolveSelectedOption(
+        target: EnergyTarget,
+        option: EnergyOption,
+        controllers: Controllers,
+    ): EnergyTargetResolutionResult {
+        if (option.energyType !== undefined) {
+            return {
+                type: 'resolved-multi',
+                targets: [{ playerId: option.playerId, fieldIndex: option.fieldIndex, location: option.location, energy: option.availableEnergy }],
+            };
+        }
+
+        if (target.type === 'field' && target.random) {
+            return {
+                type: 'resolved-multi',
+                targets: [{
+                    playerId: option.playerId,
+                    fieldIndex: option.fieldIndex,
+                    location: option.location,
+                    energy: this.selectEnergyRandomly(option.availableEnergy, option.count, controllers),
+                }],
+            };
+        }
+
+        return this.resolvePoolWithTypeChoice(option.playerId, option.fieldIndex, option.location, option.displayName, option.availableEnergy, option.count);
+    }
+
+    /**
      * Resolves a field-based energy target.
      * 
      * @param target The field energy target
@@ -255,6 +299,7 @@ export class EnergyTargetResolver {
                         playerId: option.playerId,
                         fieldIndex: option.fieldIndex,
                         location: 'field',
+                        count,
                         availableEnergy,
                         displayName: `${option.name} (${option.position})`,
                     });
@@ -265,10 +310,9 @@ export class EnergyTargetResolver {
                 return { type: 'no-valid-targets' };
             }
 
-            // If only one option, auto-resolve it (still may require a type choice on that one creature)
+            // If only one option, auto-pick it - resolved the same way as a prompted pick
             if (energyOptions.length === 1) {
-                const opt = energyOptions[0];
-                return this.resolvePoolWithTypeChoice(opt.playerId, opt.fieldIndex, 'field', opt.displayName, opt.availableEnergy, count);
+                return this.resolveSelectedOption(target, energyOptions[0], controllers);
             }
 
             return { type: 'requires-selection', availableTargets: energyOptions };

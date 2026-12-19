@@ -4,6 +4,7 @@ import { ExecutableEffect } from '../repository/effect-types.js';
 import { ResolvedFieldTarget } from '../repository/targets/field-target.js';
 import { ResolvedCardTarget } from '../repository/targets/card-target.js';
 import { ResolvedChoiceTarget } from '../repository/targets/choice-target.js';
+import { EnergyTarget } from '../repository/targets/energy-target.js';
 import { EnergyRequirementType } from '../repository/energy-types.js';
 import { ControllerUtils } from '../utils/controller-utils.js';
 import { CardRepository } from '../repository/card-repository.js';
@@ -178,20 +179,8 @@ export class EffectApplier {
                 const resolution = EnergyTargetResolver.resolveTarget(energyTarget, controllers, context);
 
                 if (resolution.type === 'requires-selection') {
-                    // Prompt the player to choose which creature(s) to take energy from
-                    const pendingEnergySelection: PendingEnergySelection = {
-                        selectionType: 'energy',
-                        effect: resolvedEffect,
-                        originalContext: context,
-                        continuationEffects: context.selectionContinuationEffects,
-                        playerId: energyTarget.type === 'field' && 'chooser' in energyTarget.fieldTarget
-                            ? getChoosingPlayer(energyTarget.fieldTarget.chooser, context)
-                            : context.sourcePlayer,
-                        count: 1,
-                        availableEnergy: resolution.availableTargets,
-                        resolutionIndex: i,
-                    };
-                    controllers.turnState.setPendingSelection(pendingEnergySelection);
+                    // Prompt the player to choose which creature (or energy type) to take energy from
+                    this.setPendingEnergySelection(controllers, energyTarget, resolution.availableTargets, resolvedEffect, context, i);
                     return null;
                 }
 
@@ -380,6 +369,33 @@ export class EffectApplier {
             allowRepeats: target.type === 'multi-choice' ? target.allowRepeats : undefined,
             resolutionIndex,
         };
+    }
+
+    /**
+     * Pauses resolution on a player choice of energy options for the energy target at
+     * `resolutionIndex` (which creature to take from, or which type to take).
+     */
+    private static setPendingEnergySelection(
+        controllers: Controllers,
+        energyTarget: EnergyTarget,
+        availableEnergy: EnergyOption[],
+        resolvedEffect: ExecutableEffect,
+        context: EffectContext,
+        resolutionIndex: number,
+    ): void {
+        const pendingEnergySelection: PendingEnergySelection = {
+            selectionType: 'energy',
+            effect: resolvedEffect,
+            originalContext: context,
+            continuationEffects: context.selectionContinuationEffects,
+            playerId: energyTarget.type === 'field' && 'chooser' in energyTarget.fieldTarget
+                ? getChoosingPlayer(energyTarget.fieldTarget.chooser, context)
+                : context.sourcePlayer,
+            count: 1,
+            availableEnergy,
+            resolutionIndex,
+        };
+        controllers.turnState.setPendingSelection(pendingEnergySelection);
     }
 
     /**
@@ -770,27 +786,41 @@ export class EffectApplier {
             return;
         }
 
-        // Build ResolvedMultiEnergyTarget from the selected EnergyOptions, matched the same way the
-        // select-energy-response validator matched them.
-        const resolvedTargets = selectedTargets
-            .map(sel => EnergyTargetResolver.findSelectedOption(availableEnergy, sel))
-            .filter((opt): opt is EnergyOption => opt !== undefined)
-            .map(opt => ({
-                playerId: opt.playerId,
-                fieldIndex: opt.fieldIndex,
-                location: opt.location,
-                energy: opt.availableEnergy,
-            }));
+        const requirements = handler.getResolutionRequirements(effect);
+        if (pendingSelection.resolutionIndex === undefined) {
+            throw new Error(`Energy selection for effect type '${effect.type}' is missing its resolutionIndex`);
+        }
+        const energyTarget = requirements[pendingSelection.resolutionIndex].target;
+        if (!isEnergyResolutionTarget(energyTarget)) {
+            throw new Error(`Energy selection for effect type '${effect.type}' does not point at an energy target`);
+        }
+
+        /*
+         * Resolve each selected EnergyOption into the energy to take. Selections are matched against the
+         * offered options the same way the select-energy-response validator matched them. A source pick is narrowed to the target's count (and may need a
+         * follow-up type choice) by the resolver, the same as an auto-picked source.
+         */
+        const resolvedTargets: ResolvedMultiEnergyTarget['targets'] = [];
+        for (const sel of selectedTargets) {
+            const option = EnergyTargetResolver.findSelectedOption(availableEnergy, sel);
+            if (!option) {
+                continue;
+            }
+            const resolution = EnergyTargetResolver.resolveSelectedOption(energyTarget, option, controllers);
+            if (resolution.type === 'requires-selection') {
+                this.setPendingEnergySelection(controllers, energyTarget, resolution.availableTargets, effect, context, pendingSelection.resolutionIndex);
+                return;
+            }
+            if (resolution.type === 'resolved-multi') {
+                resolvedTargets.push(...resolution.targets);
+            }
+        }
 
         const resolvedEnergy: ResolvedMultiEnergyTarget = {
             type: 'resolved-multi',
             targets: resolvedTargets,
         };
 
-        const requirements = handler.getResolutionRequirements(effect);
-        if (pendingSelection.resolutionIndex === undefined) {
-            throw new Error(`Energy selection for effect type '${effect.type}' is missing its resolutionIndex`);
-        }
         this.resumeFromResolutionIndex(controllers, handler, requirements, effect, resolvedEnergy, pendingSelection.resolutionIndex, context, originalContext, pendingSelection.continuationEffects);
     }
 }

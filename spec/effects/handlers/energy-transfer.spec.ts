@@ -718,6 +718,54 @@ describe('Energy Transfer from a Benched Creature of Choice', () => {
         expect(energyState.attachedEnergyByInstance['high-hp-creature-0-0'].fire).to.equal(1, 'Bench creature should keep its fire energy');
     });
 
+    it('should only move count energy from a benched creature chosen through a prompt', () => {
+        const { state, getExecutedCount } = runTestGame({
+            actions: [
+                new PlayCardResponseMessage('bench-energy-transfer-supporter', 'supporter'),
+                new SelectEnergyResponseMessage([{ playerId: 0, fieldIndex: 2 }]),
+            ],
+            customRepository: benchChoiceRepository,
+            stateCustomizer: StateBuilder.combine(
+                StateBuilder.withCreatures(0, 'basic-creature', [ 'basic-creature', 'high-hp-creature' ]),
+                StateBuilder.withHand(0, [ benchEnergyTransferSupporter ]),
+                StateBuilder.withEnergy('basic-creature-0-0', { fire: 1 }),
+                StateBuilder.withEnergy('high-hp-creature-0-1', { water: 3 }),
+            ),
+        });
+
+        expect(getExecutedCount()).to.equal(2, 'Should have executed the supporter and the bench creature choice');
+
+        const energyState = state.energy;
+        expect(energyState.attachedEnergyByInstance['high-hp-creature-0-1'].water).to.equal(2, 'Chosen bench creature should only give up 1 water energy');
+        expect(energyState.attachedEnergyByInstance['basic-creature-0'].water).to.equal(1, 'Active should have gained exactly 1 water energy');
+        expect(energyState.attachedEnergyByInstance['basic-creature-0-0'].fire).to.equal(1, 'Other bench creature should be untouched');
+    });
+
+    it('should prompt for an energy TYPE after choosing a benched creature that holds 2+ matching types', () => {
+        const { state, getExecutedCount } = runTestGame({
+            actions: [
+                new PlayCardResponseMessage('bench-energy-transfer-supporter', 'supporter'),
+                new SelectEnergyResponseMessage([{ playerId: 0, fieldIndex: 2 }]),
+                new SelectEnergyResponseMessage([{ playerId: 0, fieldIndex: 2, energyType: 'fire' }]),
+            ],
+            customRepository: benchChoiceRepository,
+            stateCustomizer: StateBuilder.combine(
+                StateBuilder.withCreatures(0, 'basic-creature', [ 'basic-creature', 'high-hp-creature' ]),
+                StateBuilder.withHand(0, [ benchEnergyTransferSupporter ]),
+                StateBuilder.withEnergy('basic-creature-0-0', { fire: 1 }),
+                StateBuilder.withEnergy('high-hp-creature-0-1', { fire: 2, water: 2 }),
+            ),
+        });
+
+        expect(getExecutedCount()).to.equal(3, 'Should have executed the supporter, the bench creature choice and the type choice');
+
+        const energyState = state.energy;
+        expect(energyState.attachedEnergyByInstance['high-hp-creature-0-1'].fire).to.equal(1, 'Chosen bench creature should give up 1 fire energy');
+        expect(energyState.attachedEnergyByInstance['high-hp-creature-0-1'].water).to.equal(2, 'Chosen bench creature should keep its water energy');
+        expect(energyState.attachedEnergyByInstance['basic-creature-0'].fire).to.equal(1, 'Active should have gained exactly 1 fire energy');
+        expect(energyState.attachedEnergyByInstance['basic-creature-0-0'].fire).to.equal(1, 'Other bench creature should be untouched');
+    });
+
     it('should accept a benched creature choice that also names an energy type the creature holds', () => {
         const { state, getExecutedCount } = runTestGame({
             actions: [
