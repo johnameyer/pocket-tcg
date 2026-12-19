@@ -85,26 +85,30 @@ describe('Stadium Discard Effect', () => {
     });
 
     it('should stop applying the stadium passive effects once discarded', () => {
-        // Tank creature has retreat cost 3; with only 2 energy it can only retreat while the stadium reduces the cost
-        const { state } = runTestGame({
+        // Tank creature has retreat cost 3, which the stadium reduces to 2 while it is in play
+        const { state, getExecutedCount } = runTestGame({
             actions: [
                 new PlayCardResponseMessage('stadium-discard-item', 'item'),
-                new RetreatResponseMessage(1),
+                new RetreatResponseMessage(0),
             ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'tank-creature', [ 'basic-creature' ]),
                 StateBuilder.withCreatures(1, 'basic-creature'),
-                StateBuilder.withEnergy('tank-creature-0', { fighting: 2 }),
+                StateBuilder.withEnergy('tank-creature-0', { fighting: 3 }),
                 StateBuilder.withHand(0, [{ templateId: 'stadium-discard-item', type: 'item' }]),
                 StateBuilder.withStadium('retreat-cost-stadium', 0),
             ),
         });
 
+        expect(getExecutedCount()).to.equal(2, 'Both the item and the retreat should be accepted');
         expect(state.stadium.activeStadium).to.be.undefined;
         expect(state.effects.activePassiveEffects).to.have.length(0, 'Stadium passive effects should be removed');
-        expect(state.field.creatures[0][0].evolutionStack[0].templateId).to.equal('tank-creature', 'Retreat should fail without the stadium cost reduction');
-        expect(state.energy.attachedEnergyByInstance['tank-creature-0'].fighting).to.equal(2, 'No energy should be spent on a failed retreat');
+
+        const benchCreature = state.field.creatures[0][1];
+        expect(state.field.creatures[0][0].evolutionStack[0].templateId).to.equal('basic-creature', 'Retreat should succeed');
+        expect(benchCreature.evolutionStack[0].templateId).to.equal('tank-creature');
+        expect(state.energy.attachedEnergyByInstance[benchCreature.fieldInstanceId].fighting).to.equal(0, 'Retreat should cost the printed 3 energy rather than the reduced 2');
     });
 
     it('should still attack without discarding when no stadium is in play', () => {
