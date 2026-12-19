@@ -41,7 +41,7 @@ describe('Choice Delegation Effect', () => {
         });
 
         it('should apply the first option when chosen', () => {
-            const { state } = runTestGame({
+            const { state, getExecutedCount } = runTestGame({
                 actions: [
                     new PlayCardResponseMessage('choice-supporter', 'supporter'),
                     new SelectChoiceResponseMessage([ 'Draw 3' ]),
@@ -49,16 +49,19 @@ describe('Choice Delegation Effect', () => {
                 customRepository: testRepository,
                 stateCustomizer: StateBuilder.combine(
                     StateBuilder.withCreatures(0, 'basic-creature'),
+                    StateBuilder.withDamage('basic-creature-0', 30),
                     StateBuilder.withHand(0, [{ templateId: 'choice-supporter', type: 'supporter' }]),
                     StateBuilder.withDeck(0, Array(5).fill({ templateId: 'basic-creature', type: 'creature' })),
                 ),
             });
 
+            expect(getExecutedCount()).to.equal(2, 'Both the play and the choice should be accepted');
             expect(state.hand[0].length).to.equal(3, 'Should draw 3 cards when Draw 3 is chosen');
+            expect(state.field.creatures[0][0].damageTaken).to.equal(30, 'Should not heal when Draw 3 is chosen');
         });
 
         it('should apply the second option when chosen', () => {
-            const { state } = runTestGame({
+            const { state, getExecutedCount } = runTestGame({
                 actions: [
                     new PlayCardResponseMessage('choice-supporter', 'supporter'),
                     new SelectChoiceResponseMessage([ 'Heal 20' ]),
@@ -72,6 +75,7 @@ describe('Choice Delegation Effect', () => {
                 ),
             });
 
+            expect(getExecutedCount()).to.equal(2, 'Both the play and the choice should be accepted');
             expect(state.hand[0].length).to.equal(0, 'Should not draw any cards when Heal 20 is chosen');
             expect(state.field.creatures[0][0].damageTaken).to.equal(10, 'Should heal 20 damage');
         });
@@ -196,7 +200,7 @@ describe('Choice Delegation Effect', () => {
                 },
             });
 
-            const { state } = runTestGame({
+            const { state, getExecutedCount } = runTestGame({
                 actions: [
                     new PlayCardResponseMessage('wrapped-choice-supporter', 'supporter'),
                     new SelectChoiceResponseMessage([ 'Draw 2' ]),
@@ -204,12 +208,15 @@ describe('Choice Delegation Effect', () => {
                 customRepository: testRepository,
                 stateCustomizer: StateBuilder.combine(
                     StateBuilder.withCreatures(0, 'basic-creature'),
+                    StateBuilder.withDamage('basic-creature-0', 30),
                     StateBuilder.withHand(0, [{ templateId: 'wrapped-choice-supporter', type: 'supporter' }]),
                     StateBuilder.withDeck(0, Array(6).fill({ templateId: 'basic-creature', type: 'creature' })),
                 ),
             });
 
+            expect(getExecutedCount()).to.equal(2, 'Both the play and the choice should be accepted');
             expect(state.hand[0].length).to.equal(3, 'Should resolve selected branch and then continue with trailing effects');
+            expect(state.field.creatures[0][0].damageTaken).to.equal(30, 'Should not heal when Draw 2 is chosen');
         });
 
         it('should continue after a selected branch that requires target selection', () => {
