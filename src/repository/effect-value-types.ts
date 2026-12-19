@@ -41,6 +41,17 @@ export type CoinFlipValue = {
 };
 
 /**
+ * Represents a value from flipping a coin until it lands tails: headsValue for each heads.
+ * The final tails contributes nothing.
+ *
+ * @example { type: 'flip-until-tails', headsValue: 40 } // 40 damage for each heads
+ */
+export type FlipUntilTailsValue = {
+    type: 'flip-until-tails';
+    headsValue: number;
+};
+
+/**
  * Represents a value that is calculated by adding multiple values together.
  */
 export type AdditionValue = {
@@ -132,4 +143,4 @@ export type CountValue = FieldCountValue | EnergyCountValue | CardCountValue | D
  * Union type representing all possible effect values.
  * Used to define dynamic values in effects that can be resolved at runtime.
  */
-export type EffectValue = ConstantValue | PlayerContextResolvedValue | MultiplicationValue | CoinFlipValue | AdditionValue | ConditionalValue | ComparisonValue | CountValue;
+export type EffectValue = ConstantValue | PlayerContextResolvedValue | MultiplicationValue | CoinFlipValue | FlipUntilTailsValue | AdditionValue | ConditionalValue | ComparisonValue | CountValue;

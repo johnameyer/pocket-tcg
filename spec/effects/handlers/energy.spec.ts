@@ -303,6 +303,37 @@ describe('Energy Effect', () => {
         expect(energyState.attachedEnergyByInstance['basic-creature-0'].fire).to.equal(2, 'Should attach 2 fire energy');
     });
 
+    it('should attach one energy for each heads when flipping until tails', () => {
+        const testRepository = new MockCardRepository({
+            supporters: {
+                'until-tails-energy-supporter': {
+                    templateId: 'until-tails-energy-supporter',
+                    name: 'Until Tails Energy Supporter',
+                    effects: [{
+                        type: 'energy-attach',
+                        energyType: 'water',
+                        amount: { type: 'flip-until-tails', headsValue: 1 },
+                        target: { type: 'fixed', player: 'self', position: 'active' },
+                    }],
+                },
+            },
+        });
+
+        const { state } = runTestGame({
+            actions: [ new PlayCardResponseMessage('until-tails-energy-supporter', 'supporter') ],
+            customRepository: testRepository,
+            stateCustomizer: StateBuilder.combine(
+                StateBuilder.withCreatures(0, 'basic-creature'),
+                StateBuilder.withHand(0, [{ templateId: 'until-tails-energy-supporter', type: 'supporter' }]),
+                StateBuilder.withMockedCoinFlips([ true, true, true, false ]),
+            ),
+        });
+
+        const energyState: EnergyState = state.energy;
+        expect(energyState.attachedEnergyByInstance['basic-creature-0'].water).to.equal(3, 'Should attach 1 water energy per heads');
+        expect(state.coinFlip.mockedResults).to.deep.equal([], 'Should stop flipping at the first tails');
+    });
+
     it('should target different creatures (choice)', () => {
         const testRepository = new MockCardRepository({
             supporters: {

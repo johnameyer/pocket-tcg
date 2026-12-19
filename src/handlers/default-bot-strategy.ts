@@ -21,6 +21,9 @@ function estimateValue(value: EffectValue): number {
             const flipCount = value.flipCount ?? 1;
             return (typeof flipCount === 'number' ? flipCount : estimateValue(flipCount)) * (value.headsValue + value.tailsValue) / 2;
         }
+        case 'flip-until-tails':
+            // A fair coin averages one heads before the first tails
+            return value.headsValue;
         case 'conditional':
         case 'comparison':
             return (estimateValue(value.trueValue) + estimateValue(value.falseValue)) / 2;

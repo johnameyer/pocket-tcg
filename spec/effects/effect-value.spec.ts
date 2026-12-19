@@ -2,7 +2,13 @@ import { expect } from 'chai';
 import { runTestGame } from '../helpers/test-helpers.js';
 import { StateBuilder } from '../helpers/state-builder.js';
 import { PlayCardResponseMessage } from '../../src/messages/response/play-card-response-message.js';
+import { AttackResponseMessage } from '../../src/messages/response/attack-response-message.js';
+import { EvolveResponseMessage } from '../../src/messages/response/evolve-response-message.js';
+import { UseAbilityResponseMessage } from '../../src/messages/response/use-ability-response-message.js';
+import { CreatureAttack, CreatureData } from '../../src/repository/card-types.js';
+import { FieldCriteria } from '../../src/repository/criteria/field-target-criteria.js';
 import { MockCardRepository } from '../mock-repository.js';
+import { MAX_UNTIL_TAILS_FLIPS } from '../../src/effects/effect-utils.js';
 
 describe('Effect Value Calculation', () => {
     describe('Constant Values', () => {
@@ -870,6 +876,337 @@ describe('Effect Value Calculation', () => {
 
             // Both have 2 creatures → 2 == 2, should heal 20
             expect(state.field.creatures[0][0].damageTaken).to.equal(10, 'Should heal 20 when counts are equal');
+        });
+    });
+
+    describe('Coin Flip Values', () => {
+        const testRepository = new MockCardRepository({
+            creatures: {
+                'triple-flip-attacker': {
+                    templateId: 'triple-flip-attacker',
+                    name: 'Triple Flip Attacker',
+                    maxHp: 80,
+                    type: 'lightning',
+                    weakness: 'fighting',
+                    retreatCost: 1,
+                    attacks: [{
+                        name: 'Triple Strike',
+                        damage: { type: 'coin-flip', headsValue: 20, tailsValue: 0, flipCount: 3 },
+                        energyRequirements: [{ type: 'lightning', amount: 1 }],
+                    }],
+                },
+                'until-tails-attacker': {
+                    templateId: 'until-tails-attacker',
+                    name: 'Until Tails Attacker',
+                    maxHp: 80,
+                    type: 'lightning',
+                    weakness: 'fighting',
+                    retreatCost: 1,
+                    attacks: [
+                        {
+                            name: 'Rolling Strike',
+                            damage: { type: 'flip-until-tails', headsValue: 40 },
+                            energyRequirements: [{ type: 'lightning', amount: 1 }],
+                        },
+                        {
+                            name: 'Rolling Boost',
+                            damage: {
+                                type: 'addition',
+                                values: [
+                                    { type: 'constant', value: 30 },
+                                    { type: 'flip-until-tails', headsValue: 30 },
+                                ],
+                            },
+                            energyRequirements: [{ type: 'lightning', amount: 1 }],
+                        },
+                        {
+                            name: 'Endless Strike',
+                            damage: { type: 'flip-until-tails', headsValue: 1 },
+                            energyRequirements: [{ type: 'lightning', amount: 1 }],
+                        },
+                    ],
+                },
+                'high-hp-defender': {
+                    templateId: 'high-hp-defender',
+                    name: 'High HP Defender',
+                    maxHp: 300,
+                    type: 'colorless',
+                    weakness: 'fighting',
+                    retreatCost: 3,
+                    attacks: [{
+                        name: 'Heavy Blow',
+                        damage: 30,
+                        energyRequirements: [{ type: 'colorless', amount: 2 }],
+                    }],
+                },
+            },
+        });
+
+        it('should flip flipCount times for attack damage', () => {
+            const { state } = runTestGame({
+                actions: [ new AttackResponseMessage(0) ],
+                customRepository: testRepository,
+                stateCustomizer: StateBuilder.combine(
+                    StateBuilder.withCreatures(0, 'triple-flip-attacker'),
+                    StateBuilder.withCreatures(1, 'high-hp-defender'),
+                    StateBuilder.withEnergy('triple-flip-attacker-0', { lightning: 1 }),
+                    StateBuilder.withMockedCoinFlips([ true, false, true ]),
+                ),
+            });
+
+            expect(state.field.creatures[1][0].damageTaken).to.equal(40, 'Should deal 20 for each of the 2 heads');
+            expect(state.coinFlip.mockedResults).to.deep.equal([], 'Should consume all 3 flips');
+        });
+
+        it('should deal no damage when the first flip is tails (until tails)', () => {
+            const { state } = runTestGame({
+                actions: [ new AttackResponseMessage(0) ],
+                customRepository: testRepository,
+                stateCustomizer: StateBuilder.combine(
+                    StateBuilder.withCreatures(0, 'until-tails-attacker'),
+                    StateBuilder.withCreatures(1, 'high-hp-defender'),
+                    StateBuilder.withEnergy('until-tails-attacker-0', { lightning: 1 }),
+                    StateBuilder.withMockedCoinFlips([ false, true ]),
+                ),
+            });
+
+            expect(state.field.creatures[1][0].damageTaken).to.equal(0, 'Should deal 0 damage with 0 heads');
+            expect(state.coinFlip.mockedResults).to.deep.equal([ true ], 'Should stop flipping at the first tails');
+        });
+
+        it('should deal damage for each heads until tails', () => {
+            const { state } = runTestGame({
+                actions: [ new AttackResponseMessage(0) ],
+                customRepository: testRepository,
+                stateCustomizer: StateBuilder.combine(
+                    StateBuilder.withCreatures(0, 'until-tails-attacker'),
+                    StateBuilder.withCreatures(1, 'high-hp-defender'),
+                    StateBuilder.withEnergy('until-tails-attacker-0', { lightning: 1 }),
+                    StateBuilder.withMockedCoinFlips([ true, true, true, false, true ]),
+                ),
+            });
+
+            expect(state.field.creatures[1][0].damageTaken).to.equal(120, 'Should deal 40 for each of the 3 heads');
+            expect(state.coinFlip.mockedResults).to.deep.equal([ true ], 'Should stop flipping at the first tails');
+        });
+
+        it('should add damage for each heads until tails to a base amount', () => {
+            const { state } = runTestGame({
+                actions: [ new AttackResponseMessage(1) ],
+                customRepository: testRepository,
+                stateCustomizer: StateBuilder.combine(
+                    StateBuilder.withCreatures(0, 'until-tails-attacker'),
+                    StateBuilder.withCreatures(1, 'high-hp-defender'),
+                    StateBuilder.withEnergy('until-tails-attacker-0', { lightning: 1 }),
+                    StateBuilder.withMockedCoinFlips([ true, true, false ]),
+                ),
+            });
+
+            expect(state.field.creatures[1][0].damageTaken).to.equal(90, 'Should deal 30 plus 30 for each of the 2 heads');
+        });
+
+        it('should stop flipping until tails at the safety cap', () => {
+            const { state } = runTestGame({
+                actions: [ new AttackResponseMessage(2) ],
+                customRepository: testRepository,
+                stateCustomizer: StateBuilder.combine(
+                    StateBuilder.withCreatures(0, 'until-tails-attacker'),
+                    StateBuilder.withCreatures(1, 'high-hp-defender'),
+                    StateBuilder.withEnergy('until-tails-attacker-0', { lightning: 1 }),
+                    StateBuilder.withMockedCoinFlips(new Array(MAX_UNTIL_TAILS_FLIPS + 5).fill(true)),
+                ),
+            });
+
+            expect(state.field.creatures[1][0].damageTaken).to.equal(MAX_UNTIL_TAILS_FLIPS, 'Should count heads only up to the cap');
+            expect(state.coinFlip.mockedResults.length).to.equal(5, 'Should stop flipping once the cap is reached');
+        });
+    });
+
+    describe('Conditional Values', () => {
+        const strike = (name: string, condition: FieldCriteria, trueValue: number): CreatureAttack => ({
+            name,
+            damage: { type: 'conditional', condition, trueValue: { type: 'constant', value: trueValue }, falseValue: { type: 'constant', value: 10 }},
+            energyRequirements: [],
+        });
+        const conditionalAttacks: CreatureAttack[] = [
+            strike('Charged Strike', { hasEnergy: { lightning: 2 }}, 60),
+            strike('Wounded Strike', { hasDamage: true }, 50),
+            {
+                name: 'Tooled Strike',
+                damage: {
+                    type: 'addition',
+                    values: [
+                        { type: 'constant', value: 20 },
+                        { type: 'conditional', condition: { hasTool: true }, trueValue: { type: 'constant', value: 30 }, falseValue: { type: 'constant', value: 0 }},
+                    ],
+                },
+                energyRequirements: [],
+            },
+        ];
+        const conditionalAbility = (name: string, condition: FieldCriteria): CreatureData['ability'] => ({
+            name,
+            trigger: { type: 'manual', unlimited: false },
+            effects: [{
+                type: 'hp',
+                operation: 'damage',
+                amount: { type: 'conditional', condition, trueValue: { type: 'constant', value: 30 }, falseValue: { type: 'constant', value: 10 }},
+                target: { type: 'fixed', player: 'opponent', position: 'active' },
+            }],
+        });
+        const creature = (templateId: string, name: string, extra: Partial<CreatureData>): CreatureData => ({
+            templateId, name, maxHp: 300, type: 'lightning', weakness: 'fighting', retreatCost: 1, attacks: conditionalAttacks, ...extra,
+        });
+
+        const testRepository = new MockCardRepository({
+            creatures: {
+                'conditional-attacker': creature('conditional-attacker', 'Conditional Attacker', {}),
+                'evolved-conditional-attacker': creature('evolved-conditional-attacker', 'Evolved Conditional Attacker', { previousStageName: 'Conditional Attacker' }),
+                'grudge-ability': creature('grudge-ability', 'Grudge Ability', { ability: conditionalAbility('Grudge', { hasDamage: true }) }),
+                'tooled-ability': creature('tooled-ability', 'Tooled Ability', { ability: conditionalAbility('Tooled', { hasTool: true }) }),
+                'high-hp-defender': creature('high-hp-defender', 'High HP Defender', { type: 'colorless' }),
+            },
+        });
+
+        const attack = (attackIndex: number, ...customizers: Parameters<typeof StateBuilder.combine>) => runTestGame({
+            actions: [ new AttackResponseMessage(attackIndex) ],
+            customRepository: testRepository,
+            stateCustomizer: StateBuilder.combine(
+                StateBuilder.withCreatures(0, 'conditional-attacker'),
+                StateBuilder.withCreatures(1, 'high-hp-defender'),
+                ...customizers,
+            ),
+        }).state.field.creatures[1][0].damageTaken;
+
+        it('should deal conditional attack damage based on attacker energy', () => {
+            expect(attack(0, StateBuilder.withEnergy('conditional-attacker-0', { lightning: 2 }))).to.equal(60, 'Should deal true damage with 2 lightning energy');
+            expect(attack(0, StateBuilder.withEnergy('conditional-attacker-0', { lightning: 1 }))).to.equal(10, 'Should deal false damage with 1 lightning energy');
+        });
+
+        it('should deal conditional attack damage based on attacker damage', () => {
+            expect(attack(1, StateBuilder.withDamage('conditional-attacker-0', 20))).to.equal(50, 'Should deal true damage when damaged');
+            expect(attack(1)).to.equal(10, 'Should deal false damage when undamaged');
+        });
+
+        it('should evaluate nested conditional damage against the attacker tool', () => {
+            expect(attack(2, StateBuilder.withTool('conditional-attacker-0', 'basic-tool'))).to.equal(50, 'Should add 30 with a tool attached');
+            expect(attack(2)).to.equal(20, 'Should add nothing without a tool');
+        });
+
+        it('should evaluate conditional attack damage against an evolved attacker energy', () => {
+            const { state } = runTestGame({
+                actions: [ new EvolveResponseMessage('evolved-conditional-attacker', 0), new AttackResponseMessage(0) ],
+                customRepository: testRepository,
+                stateCustomizer: StateBuilder.combine(
+                    StateBuilder.withCreatures(0, 'conditional-attacker'),
+                    StateBuilder.withCreatures(1, 'high-hp-defender'),
+                    StateBuilder.withHand(0, [{ templateId: 'evolved-conditional-attacker' }]),
+                    StateBuilder.withTurnNumber(5),
+                    StateBuilder.withEnergy('conditional-attacker-0', { lightning: 2 }),
+                ),
+            });
+
+            expect(state.field.creatures[0][0].evolutionStack.length).to.equal(2, 'Should have evolved');
+            expect(state.field.creatures[1][0].damageTaken).to.equal(60, 'Should see energy attached before evolving');
+        });
+
+        it('should evaluate ability conditions against the damaged benched creature with the ability', () => {
+            const useBenchedGrudge = (damage: number) => runTestGame({
+                actions: [ new UseAbilityResponseMessage(1) ],
+                customRepository: testRepository,
+                stateCustomizer: StateBuilder.combine(
+                    StateBuilder.withCreatures(0, 'conditional-attacker', [ 'grudge-ability' ]),
+                    StateBuilder.withCreatures(1, 'high-hp-defender'),
+                    StateBuilder.withDamage('grudge-ability-0-0', damage),
+                ),
+            }).state.field.creatures[1][0].damageTaken;
+
+            expect(useBenchedGrudge(20)).to.equal(30, 'Should deal true damage when the ability creature is damaged');
+            expect(useBenchedGrudge(0)).to.equal(10, 'Should deal false damage when the ability creature is undamaged');
+        });
+
+        it('should evaluate ability conditions beyond energy and damage', () => {
+            const useTooled = (...customizers: Parameters<typeof StateBuilder.combine>) => runTestGame({
+                actions: [ new UseAbilityResponseMessage(0) ],
+                customRepository: testRepository,
+                stateCustomizer: StateBuilder.combine(
+                    StateBuilder.withCreatures(0, 'tooled-ability'),
+                    StateBuilder.withCreatures(1, 'high-hp-defender'),
+                    ...customizers,
+                ),
+            }).state.field.creatures[1][0].damageTaken;
+
+            expect(useTooled(StateBuilder.withTool('tooled-ability-0', 'basic-tool'))).to.equal(30, 'Should deal true damage with a tool attached');
+            expect(useTooled()).to.equal(10, 'Should deal false damage without a tool');
+        });
+    });
+
+    describe('Top-level Attack Damage Values', () => {
+        const testRepository = new MockCardRepository({
+            creatures: {
+                'value-attacker': {
+                    templateId: 'value-attacker',
+                    name: 'Value Attacker',
+                    maxHp: 80,
+                    type: 'lightning',
+                    weakness: 'fighting',
+                    retreatCost: 1,
+                    attacks: [
+                        {
+                            name: 'Energy Count',
+                            damage: { type: 'count', countType: 'energy', fieldCriteria: { player: 'self', position: 'active' }},
+                            energyRequirements: [],
+                        },
+                        {
+                            name: 'Outnumbered',
+                            damage: {
+                                type: 'comparison',
+                                left: { type: 'count', countType: 'field', criteria: { player: 'opponent' }},
+                                operator: '>',
+                                right: { type: 'count', countType: 'field', criteria: { player: 'self' }},
+                                trueValue: { type: 'constant', value: 70 },
+                                falseValue: { type: 'constant', value: 0 },
+                            },
+                            energyRequirements: [],
+                        },
+                        {
+                            name: 'Hand Count',
+                            damage: { type: 'player-context-resolved', source: 'hand-size', playerContext: 'self' },
+                            energyRequirements: [],
+                        },
+                    ],
+                },
+                'high-hp-defender': {
+                    templateId: 'high-hp-defender',
+                    name: 'High HP Defender',
+                    maxHp: 300,
+                    type: 'colorless',
+                    weakness: 'fighting',
+                    retreatCost: 3,
+                    attacks: [{ name: 'Heavy Blow', damage: 30, energyRequirements: [] }],
+                },
+            },
+        });
+
+        const attack = (attackIndex: number, ...customizers: Parameters<typeof StateBuilder.combine>) => runTestGame({
+            actions: [ new AttackResponseMessage(attackIndex) ],
+            customRepository: testRepository,
+            stateCustomizer: StateBuilder.combine(
+                StateBuilder.withCreatures(0, 'value-attacker'),
+                ...customizers,
+            ),
+        }).state.field.creatures[1][0].damageTaken;
+
+        it('should deal count damage', () => {
+            expect(attack(0, StateBuilder.withCreatures(1, 'high-hp-defender'), StateBuilder.withEnergy('value-attacker-0', { lightning: 3 }))).to.equal(3, 'Should deal 1 damage per attached energy');
+        });
+
+        it('should deal comparison damage', () => {
+            expect(attack(1, StateBuilder.withCreatures(1, 'high-hp-defender', [ 'high-hp-defender' ]))).to.equal(70, 'Should deal true damage when outnumbered');
+            expect(attack(1, StateBuilder.withCreatures(1, 'high-hp-defender'))).to.equal(0, 'Should deal false damage when not outnumbered');
+        });
+
+        it('should deal player context resolved damage', () => {
+            expect(attack(2, StateBuilder.withCreatures(1, 'high-hp-defender'), StateBuilder.withHand(0, [{ templateId: 'basic-tool', type: 'tool' }, { templateId: 'basic-tool', type: 'tool' }]))).to.equal(2, 'Should deal 1 damage per card in hand');
         });
     });
 });
