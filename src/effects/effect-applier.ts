@@ -8,7 +8,7 @@ import { AttachableEnergyType } from '../repository/energy-types.js';
 import { ControllerUtils } from '../utils/controller-utils.js';
 import { CardRepository } from '../repository/card-repository.js';
 import { GameCard } from '../controllers/card-types.js';
-import { EffectContext } from './effect-context.js';
+import { EffectContext, withOutcome } from './effect-context.js';
 import { PendingCardSelection, PendingChoiceSelection, PendingEnergySelection, PendingFieldSelection } from './pending-selection-types.js';
 import { ResolutionRequirement, EffectHandler, isEnergyResolutionTarget, isCardResolutionTarget, isChoiceResolutionTarget } from './interfaces/effect-handler-interface.js';
 import { effectHandlers } from './handlers/effect-handlers-map.js';
@@ -29,11 +29,14 @@ export class EffectApplier {
      * @param controllers Game controllers
      * @param context Effect context
      */
-    static applyEffects(effects: Effect[], controllers: Controllers, context: EffectContext): void {
+    static applyEffects(effects: Effect[], controllers: Controllers, sequenceContext: EffectContext): void {
         // Guard against undefined/null effects
         if (!effects || !Array.isArray(effects)) {
             return;
         }
+
+        // Carries what each applied effect reports on to the effects after it
+        let context = sequenceContext;
 
 
         // Create HandlerData view for validation
@@ -89,7 +92,7 @@ export class EffectApplier {
             }
 
             // Apply effect directly - handlers are responsible for their own multi-target logic
-            handler.apply(controllers, resolvedEffect, effectContext);
+            context = withOutcome(context, handler.apply(controllers, resolvedEffect, effectContext));
 
             /*
              * Stop processing further effects if a pending selection was set up by the handler.
@@ -576,19 +579,7 @@ export class EffectApplier {
         }
         
         // All targets are resolved, apply the effect
-        handler.apply(controllers, resolvedEffect, context);
-
-        if (controllers.turnState.getPendingSelection()) {
-            return true;
-        }
-
-        if (pendingSelection.continuationEffects && pendingSelection.continuationEffects.length > 0) {
-            controllers.effects.pushPendingEffect(pendingSelection.continuationEffects, originalContext);
-            EffectQueueProcessor.processQueue(controllers);
-            return !!controllers.turnState.getPendingSelection();
-        }
-
-        return false; // Indicate that no new pending selection was set up
+        return this.applyThenContinue(controllers, handler, resolvedEffect, context, originalContext, pendingSelection.continuationEffects);
     }
 
     /**
@@ -630,14 +621,32 @@ export class EffectApplier {
             return true; // A new pending selection was set up inside resolveFrom
         }
 
-        handler.apply(controllers, result.effect, context);
+        return this.applyThenContinue(controllers, handler, result.effect, context, originalContext, continuationEffects);
+    }
+
+    /**
+     * Applies an effect resolved once a paused selection was made, then the effects after it in the
+     * paused sequence - seeing what the effect reported - unless it paused on another selection.
+     *
+     * @returns Whether a new pending selection was set up
+     */
+    private static applyThenContinue(
+        controllers: Controllers,
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- handler is keyed generically across all effect types here
+        handler: EffectHandler<any>,
+        resolvedEffect: Effect,
+        context: EffectContext,
+        originalContext: EffectContext,
+        continuationEffects: Effect[] | undefined,
+    ): boolean {
+        const outcome = handler.apply(controllers, resolvedEffect, context);
 
         if (controllers.turnState.getPendingSelection()) {
             return true;
         }
 
         if (continuationEffects && continuationEffects.length > 0) {
-            controllers.effects.pushPendingEffect(continuationEffects, originalContext);
+            controllers.effects.pushPendingEffect(continuationEffects, withOutcome(originalContext, outcome));
             EffectQueueProcessor.processQueue(controllers);
             return !!controllers.turnState.getPendingSelection();
         }
@@ -915,11 +924,6 @@ export class EffectApplier {
             return;
         }
 
-        handler.apply(controllers, resolvedEffect, context);
-
-        if (!controllers.turnState.getPendingSelection() && pendingSelection.continuationEffects && pendingSelection.continuationEffects.length > 0) {
-            controllers.effects.pushPendingEffect(pendingSelection.continuationEffects, originalContext);
-            EffectQueueProcessor.processQueue(controllers);
-        }
+        this.applyThenContinue(controllers, handler, resolvedEffect, context, originalContext, pendingSelection.continuationEffects);
     }
 }

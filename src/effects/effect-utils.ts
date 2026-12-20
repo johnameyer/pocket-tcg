@@ -63,7 +63,7 @@ export function getEffectValue(effectValue: EffectValue, controllers: Controller
     if (effectValue.type === 'constant') {
         return effectValue.value;
     } else if (effectValue.type === 'moved-count') {
-        return controllers.effects.getLastMovedCount();
+        return context.movedCount ?? 0;
     } else if (effectValue.type === 'player-context-resolved') {
         // Determine player ID based on playerContext
         const playerIdToUse = getRelativePlayer(effectValue.playerContext, context.sourcePlayer);

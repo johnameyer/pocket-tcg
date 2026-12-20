@@ -12,7 +12,8 @@ export type ConstantValue = {
 };
 
 /**
- * How many cards the most recent move-cards effect moved, for effects that happen once per card moved.
+ * How many cards the latest earlier move-cards effect of the same card (or ability, attack, ...) moved, for effects
+ * that happen once per card moved; 0 when none has.
  * @example { type: 'moved-count' }
  */
 export type MovedCountValue = {

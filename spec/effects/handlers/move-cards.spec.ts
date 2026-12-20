@@ -13,6 +13,7 @@ describe('Move Cards Effect', () => {
     const item = { templateId: 'basic-item', type: 'item' as const };
     const thief = { templateId: 'item-thief', type: 'item' as const };
     const supporter = (templateId: string) => ({ templateId, type: 'supporter' as const });
+    const templates = (cards: Array<{ templateId: string }>) => cards.map(card => card.templateId).sort();
 
     const testRepository = new MockCardRepository({
         creatures: {
@@ -142,6 +143,23 @@ describe('Move Cards Effect', () => {
                     },
                 ],
             },
+            'discard-then-grab-supporter': {
+                templateId: 'discard-then-grab-supporter',
+                name: 'Discard Then Grab Supporter',
+                // Discard 1 or 2 cards from your hand, then put that many random cards from your deck into your hand
+                effects: [
+                    {
+                        type: 'move-cards',
+                        source: { type: 'multi-choice', chooser: 'self', player: 'self', location: 'hand', min: 1, max: 2 },
+                        destination: { location: 'discard' },
+                    },
+                    {
+                        type: 'move-cards',
+                        source: { type: 'random', player: 'self', location: 'deck', count: { type: 'moved-count' }},
+                        destination: { location: 'hand' },
+                    },
+                ],
+            },
             'deck-grab-supporter': {
                 templateId: 'deck-grab-supporter',
                 name: 'Deck Grab Supporter',
@@ -172,6 +190,31 @@ describe('Move Cards Effect', () => {
                         destination: { location: 'hand' },
                     },
                     { type: 'draw', amount: { type: 'constant', value: 1 }},
+                ],
+            },
+            'grab-per-moved-item': {
+                templateId: 'grab-per-moved-item',
+                name: 'Grab Per Moved Item',
+                effects: [{
+                    type: 'move-cards',
+                    source: { type: 'random', player: 'self', location: 'deck', count: { type: 'moved-count' }},
+                    destination: { location: 'hand' },
+                }],
+            },
+            'grab-per-moved-then-grab-item': {
+                templateId: 'grab-per-moved-then-grab-item',
+                name: 'Grab Per Moved Then Grab Item',
+                effects: [
+                    {
+                        type: 'move-cards',
+                        source: { type: 'random', player: 'self', location: 'deck', count: { type: 'moved-count' }},
+                        destination: { location: 'hand' },
+                    },
+                    {
+                        type: 'move-cards',
+                        source: { type: 'random', player: 'self', location: 'deck', count: 1 },
+                        destination: { location: 'hand' },
+                    },
                 ],
             },
             'item-thief': {
@@ -514,7 +557,6 @@ describe('Move Cards Effect', () => {
                 StateBuilder.withDeck(0, deck),
             ),
         });
-        const templates = (cards: Array<{ templateId: string }>) => cards.map(card => card.templateId).sort();
 
         it('shuffles nothing back when no creatures were put into hand', () => {
             const { state } = run([ item, item ], undefined);
@@ -564,6 +606,67 @@ describe('Move Cards Effect', () => {
             expect(templates(state.hand[0])).to.deep.equal([], 'The creature put into hand should be shuffled straight back');
             expect(templates(state.deck[0])).to.deep.equal([ 'basic-creature' ]);
         });
+
+        it('counts the cards moved before a selection once the selection is made', () => {
+            const { state } = runTestGame({
+                actions: [
+                    new PlayCardResponseMessage('discard-then-grab-supporter', 'supporter'),
+                    new SelectCardResponseMessage([ 'basic-item', 'basic-item' ]),
+                ],
+                customRepository: testRepository,
+                stateCustomizer: StateBuilder.combine(
+                    StateBuilder.withCreatures(0, 'basic-creature'),
+                    StateBuilder.withHand(0, [ supporter('discard-then-grab-supporter'), item, item, highHp ]),
+                    StateBuilder.withDeck(0, [ creature, creature, creature ]),
+                ),
+            });
+
+            expect(templates(state.hand[0])).to.deep.equal([ 'basic-creature', 'basic-creature', 'high-hp-creature' ], 'Two cards drawn for the two discarded');
+            expect(state.deck[0].length).to.equal(1);
+        });
+    });
+
+    describe('counting only the cards moved by the same card', () => {
+        const grabPerMoved = { templateId: 'grab-per-moved-item', type: 'item' as const };
+
+        it('does not count cards moved by a card played earlier', () => {
+            const { state, getExecutedCount } = runTestGame({
+                actions: [
+                    new PlayCardResponseMessage('creature-swap-supporter', 'supporter'),
+                    new SelectCardResponseMessage([ 'high-hp-creature', 'basic-creature' ]),
+                    new PlayCardResponseMessage('grab-per-moved-item', 'item'),
+                ],
+                customRepository: testRepository,
+                stateCustomizer: StateBuilder.combine(
+                    StateBuilder.withCreatures(0, 'basic-creature'),
+                    StateBuilder.withHand(0, [ supporter('creature-swap-supporter'), { templateId: 'high-hp-creature', type: 'creature' }, grabPerMoved ]),
+                    StateBuilder.withDeck(0, [ creature, item, creature ]),
+                ),
+            });
+
+            expect(getExecutedCount()).to.equal(3, 'Both cards played');
+            expect(templates(state.hand[0])).to.deep.equal([ 'basic-creature' ], 'The item put nothing into the hand');
+            expect(state.deck[0].length).to.equal(3, 'The item took nothing from the deck');
+        });
+
+        it('reads 0 before the card itself has moved any cards', () => {
+            const { state, getExecutedCount } = runTestGame({
+                actions: [
+                    new PlayCardResponseMessage('deck-grab-supporter', 'supporter'),
+                    new PlayCardResponseMessage('grab-per-moved-then-grab-item', 'item'),
+                ],
+                customRepository: testRepository,
+                stateCustomizer: StateBuilder.combine(
+                    StateBuilder.withCreatures(0, 'basic-creature'),
+                    StateBuilder.withHand(0, [ supporter('deck-grab-supporter'), { templateId: 'grab-per-moved-then-grab-item', type: 'item' }]),
+                    StateBuilder.withDeck(0, [ item, item, item, item, item, item ]),
+                ),
+            });
+
+            expect(getExecutedCount()).to.equal(2, 'Both cards played');
+            expect(state.hand[0].length).to.equal(4, 'Three cards from the supporter and one from the item');
+            expect(state.deck[0].length).to.equal(2);
+        });
     });
 
     it('puts no more cards into a hand than it can hold', () => {
@@ -580,7 +683,6 @@ describe('Move Cards Effect', () => {
 
         expect(state.hand[0].length).to.equal(10, 'The hand should be full');
         expect(state.deck[0].length).to.equal(1, 'The card that did not fit stays in the deck');
-        expect(state.effects.lastMovedCount).to.equal(2, 'Only the cards that moved count');
     });
 
     describe('counting the top of the deck', () => {
