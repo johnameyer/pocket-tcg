@@ -32,9 +32,6 @@ export type EnergyState = {
     // Energy types available for generation (based on deck)
     availableTypes: AttachableEnergyType[][];
     
-    // Track if this is the very first turn of the game
-    isAbsoluteFirstTurn: boolean;
-    
     // Track discarded energy per player
     discardedEnergy: EnergyDictionary[];
 };
@@ -57,7 +54,6 @@ export class EnergyControllerProvider implements GenericControllerProvider<Energ
             availableTypes: new Array(controllers.players.count).fill(undefined)
                 .map(() => [ 'fire', 'water', 'lightning', 'grass', 'psychic', 'fighting', 'darkness', 'metal' ],
                 ),
-            isAbsoluteFirstTurn: true,
             discardedEnergy: new Array(controllers.players.count).fill(null)
                 .map(() => EnergyController.emptyEnergyDict()),
         };
@@ -194,8 +190,8 @@ export class EnergyController extends GlobalController<EnergyState, EnergyDepend
 
     // Attach energy to a card by instance ID
     public attachEnergyToInstance(playerId: number, instanceId: string, energyType: AttachableEnergyType): boolean {
-        // Check first turn restriction
-        if (this.state.isAbsoluteFirstTurn) {
+        // The player going first cannot attach energy on the first turn of the game
+        if (this.controllers.turnCounter.isFirstTurnOfGame()) {
             return false;
         }
 
@@ -443,16 +439,6 @@ export class EnergyController extends GlobalController<EnergyState, EnergyDepend
         if (playerId >= 0 && playerId < this.state.availableTypes.length) {
             this.state.availableTypes[playerId] = types;
         }
-    }
-    
-    // Check if first turn restrictions apply (only absolute first turn)
-    public isFirstTurnRestricted(): boolean {
-        return this.state.isAbsoluteFirstTurn;
-    }
-    
-    // Mark that the first turn has passed
-    public markFirstTurnComplete(): void {
-        this.state.isAbsoluteFirstTurn = false;
     }
     
     // Get discarded energy for a player

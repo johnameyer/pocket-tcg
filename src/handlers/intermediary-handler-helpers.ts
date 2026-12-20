@@ -4,6 +4,7 @@ import { HandlerData } from '../game-handler.js';
 import { ResponseMessage } from '../messages/response-message.js';
 import { CardRepository } from '../repository/card-repository.js';
 import { EnergyController, AttachableEnergyType } from '../controllers/energy-controller.js';
+import { TurnCounterController } from '../controllers/turn-counter-controller.js';
 import { ActionValidator } from '../effects/action-validator.js';
 import { AttackResponseMessage, PlayCardResponseMessage, EndTurnResponseMessage, EvolveResponseMessage, AttachEnergyResponseMessage, UseAbilityResponseMessage, UseStadiumResponseMessage } from '../messages/response/index.js';
 import { GameCard } from '../controllers/card-types.js';
@@ -384,7 +385,7 @@ export async function handleAttachEnergy(cardRepository: CardRepository, interme
     
     // Check if energy can be attached using ActionValidator
     if (!ActionValidator.canAttachEnergy(handlerData, cardRepository, currentPlayer)) {
-        const message = handlerData.energy.isAbsoluteFirstTurn 
+        const message = TurnCounterController.isFirstTurnOfGame(handlerData.turnCounter) 
             ? 'Cannot attach energy on first turn as first player.' 
             : 'Cannot attach energy this turn.';
         await intermediary.form({ type: 'print', message: [ message ] });

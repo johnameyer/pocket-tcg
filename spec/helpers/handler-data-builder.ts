@@ -43,7 +43,7 @@ export class HandlerDataBuilder {
             deck: { sizes: [ 0, 0 ] },
             hand: { hand: [], sizes: [ 0, 0 ] },
             field: { creatures: [[], []], activeDepartures: [{ type: 'none' }, { type: 'none' }] },
-            turnCounter: { turnNumber: 2 },
+            turnCounter: { turnNumber: 2, playerCount: 2 },
             turnState: { 
                 shouldEndTurn: false,
                 supporterPlayedThisTurn: false,
@@ -60,7 +60,6 @@ export class HandlerDataBuilder {
             },
             energy: { 
                 currentEnergy: [ null, null ], 
-                isAbsoluteFirstTurn: false,
                 nextEnergy: [ null, null ],
                 attachedEnergyByInstance: {},
                 availableTypes: [[], []],
@@ -158,12 +157,10 @@ export class HandlerDataBuilder {
     /**
      * Set energy state.
      * @param currentEnergy Current energy for each player (null = not yet generated)
-     * @param isAbsoluteFirstTurn Whether it's the absolute first turn
      */
-    static withEnergyState(currentEnergy: [AttachableEnergyType | null, AttachableEnergyType | null], isAbsoluteFirstTurn: boolean = false): HandlerDataCustomizer {
+    static withEnergyState(currentEnergy: [AttachableEnergyType | null, AttachableEnergyType | null]): HandlerDataCustomizer {
         return (data: HandlerData) => {
             data.energy.currentEnergy = currentEnergy;
-            data.energy.isAbsoluteFirstTurn = isAbsoluteFirstTurn;
         };
     }
 

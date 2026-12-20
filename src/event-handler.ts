@@ -549,7 +549,7 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                         return undefined;
                     }
                     const currentTurn = controllers.turnCounter.getTurnNumber();
-                    return (currentTurn > 1 && creature.turnLastPlayed !== undefined && creature.turnLastPlayed >= currentTurn)
+                    return (!controllers.turnCounter.isFirstTurnOf(source, controllers.turn.get()) && creature.turnLastPlayed !== undefined && creature.turnLastPlayed >= currentTurn)
                         ? new Error('Cannot evolve creature played this turn')
                         : undefined;
                 }),
@@ -695,7 +695,7 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                     return !canAttach;
                 }),
                 EventHandler.validate('First turn restriction', (controllers: Controllers, source: number, message: AttachEnergyResponseMessage) => {
-                    return controllers.energy.isFirstTurnRestricted();
+                    return controllers.turnCounter.isFirstTurnOfGame();
                 }),
                 EventHandler.validate('Energy attachment is prevented', (controllers: Controllers, source: number, message: AttachEnergyResponseMessage) => {
                     const handlerData = ControllerUtils.createPlayerView(controllers, source);

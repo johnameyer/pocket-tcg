@@ -2,6 +2,7 @@ import { HandlerData } from '../game-handler.js';
 import { CardRepository } from '../repository/card-repository.js';
 import { EnergyController, AttachableEnergyType } from '../controllers/energy-controller.js';
 import { StatusEffect } from '../controllers/status-effect-controller.js';
+import { TurnCounterController } from '../controllers/turn-counter-controller.js';
 import { getCurrentTemplateId, getFieldInstanceId, getCurrentInstanceId } from '../utils/field-card-utils.js';
 import { fieldHasBenchSpace } from '../controllers/field-controller.js';
 import { EffectValidator } from './effect-validator.js';
@@ -24,7 +25,7 @@ export class ActionValidator {
         
         const currentTurn = handlerData.turnCounter.turnNumber;
         
-        if (currentTurn <= 1 || (creature.turnLastPlayed !== undefined && creature.turnLastPlayed >= currentTurn)) {
+        if (TurnCounterController.isFirstTurnOf(handlerData.turnCounter, playerId, handlerData.turn) || (creature.turnLastPlayed !== undefined && creature.turnLastPlayed >= currentTurn)) {
             return false; 
         }
         
@@ -44,7 +45,7 @@ export class ActionValidator {
             return false;
         }
         
-        if (handlerData.energy.isAbsoluteFirstTurn) {
+        if (TurnCounterController.isFirstTurnOfGame(handlerData.turnCounter)) {
             return false; 
         }
         

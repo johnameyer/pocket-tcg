@@ -51,8 +51,7 @@ describe('Energy System', () => {
                 actions: [ new AttachEnergyResponseMessage(0) ],
                 stateCustomizer: StateBuilder.combine(
                     StateBuilder.withCreatures(0, 'basic-creature'),
-                    StateBuilder.withTurnNumber(1),
-                    StateBuilder.withFirstTurnRestriction(true),
+                    StateBuilder.withTurnNumber(0),
                     StateBuilder.withNoEnergy(0),
                 ),
             });
@@ -61,6 +60,22 @@ describe('Energy System', () => {
             const attachedEnergy = state.energy.attachedEnergyByInstance['basic-creature-0'];
             const totalEnergy = attachedEnergy ? Object.values(attachedEnergy).reduce((sum, count) => sum + count, 0) : 0;
             expect(totalEnergy).to.equal(0, 'Should not attach energy on first turn');
+        });
+
+        it('should allow the second player to attach energy on their first turn', () => {
+            const { state } = runTestGame({
+                actions: [ new AttachEnergyResponseMessage(0) ],
+                playerPosition: 1,
+                stateCustomizer: StateBuilder.combine(
+                    StateBuilder.withCreatures(1, 'basic-creature'),
+                    StateBuilder.withTurn(1),
+                    StateBuilder.withTurnNumber(1),
+                    StateBuilder.withCurrentEnergy(1, 'fire'),
+                ),
+            });
+
+            expect(state.energy.attachedEnergyByInstance['basic-creature-1']?.fire).to.equal(1, 'Only the first turn of the game restricts energy attachment');
+            expect(state.energy.currentEnergy[1]).to.equal(null, 'Attached energy should be used up');
         });
 
         it('should prevent multiple energy attachments per turn', () => {

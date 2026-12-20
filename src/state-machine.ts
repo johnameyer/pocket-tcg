@@ -571,11 +571,6 @@ const gameTurn = loop<Controllers>({
             name: 'nextTurn',
             run: (controllers: Controllers) => {
                 if (!isGameOver(controllers)) {
-                    // Mark first turn complete after first player's turn
-                    if (controllers.energy.isFirstTurnRestricted()) {
-                        controllers.energy.markFirstTurnComplete();
-                    }
-                    
                     controllers.turn.next();
                     // Advance turn counter after each player's turn
                     controllers.turnCounter.advanceTurn();
