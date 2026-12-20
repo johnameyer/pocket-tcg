@@ -80,7 +80,7 @@ describe('Trainers known to have no effect', () => {
                     condition: { type: 'count', countType: 'field', criteria: { player: 'self', location: 'field', fieldCriteria: { cardCriteria: { names: [ 'Partner Creature' ] }}}},
                     trueEffects: [{
                         type: 'energy-discard',
-                        energySource: { type: 'field', fieldTarget: { type: 'fixed', player: 'opponent', position: 'active' }, count: 2, random: true },
+                        energySource: { type: 'random', source: { location: 'field', fieldTarget: { type: 'fixed', player: 'opponent', position: 'active' }}, count: 2 },
                     }],
                     falseEffects: [],
                 }],
@@ -100,7 +100,7 @@ describe('Trainers known to have no effect', () => {
                 name: 'Opponent Energy Discard Supporter',
                 effects: [{
                     type: 'energy-discard',
-                    energySource: { type: 'field', fieldTarget: { type: 'fixed', player: 'opponent', position: 'active' }, count: 2, random: true },
+                    energySource: { type: 'random', source: { location: 'field', fieldTarget: { type: 'fixed', player: 'opponent', position: 'active' }}, count: 2 },
                 }],
             },
             'water-energy-attach-supporter': {

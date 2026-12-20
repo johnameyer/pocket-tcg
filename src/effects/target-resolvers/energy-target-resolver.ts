@@ -1,13 +1,14 @@
-import { EnergyTarget, EnergyCriteria, DiscardEnergyTarget, FieldEnergyTarget } from '../../repository/targets/energy-target.js';
+import { EnergyTarget, EnergyCriteria, DiscardEnergySource, FieldEnergySource } from '../../repository/targets/energy-target.js';
 import { Controllers } from '../../controllers/controllers.js';
 import { EffectContext } from '../effect-context.js';
 import { EnergyRequirementType } from '../../repository/energy-types.js';
 import { EnergyDictionary } from '../../controllers/energy-controller.js';
-import { getFieldInstanceId } from '../../utils/field-card-utils.js';
+import { getCurrentInstanceId, getFieldInstanceId } from '../../utils/field-card-utils.js';
 import { HandlerData } from '../../game-handler.js';
 import { CardRepository } from '../../repository/card-repository.js';
 import { resolveCount } from '../effect-utils.js';
-import { FieldTargetResolver } from './field-target-resolver.js';
+import { getRelativePlayer } from '../../utils/player-target-utils.js';
+import { FieldTargetResolver, TargetOption } from './field-target-resolver.js';
 
 /**
  * Represents a resolved energy target with specific energy selections from a field card.
@@ -41,11 +42,16 @@ export type ResolvedMultiEnergyTarget = {
 };
 
 /**
+ * An energy target whose count has been evaluated, so a dynamic count is only evaluated once per resolution.
+ */
+type CountedEnergyTarget = EnergyTarget & { count: number };
+
+/**
  * Result of energy target resolution.
  */
 export type EnergyTargetResolutionResult =
     | ResolvedMultiEnergyTarget
-    | { type: 'requires-selection', availableTargets: EnergyOption[] }
+    | { type: 'requires-selection', availableTargets: EnergyOption[], chooser: 'self' | 'opponent' }
     | { type: 'no-valid-targets' };
 
 /**
@@ -54,7 +60,7 @@ export type EnergyTargetResolutionResult =
  * Two distinct kinds of choice are modeled with this same shape:
  *  - "which source" (location: 'field'): player picks which creature to take energy from;
  *    `availableEnergy` holds every matching type/amount on that creature.
- *    It is not what gets moved: `resolveSelectedOption` narrows it to `count` once picked.
+ *    It is not what gets moved: `resolveSelectedOption` narrows it to the option's `count` once picked.
  *  - "which type" (energyType set): the source (a single creature, or the discard pile) is
  *    already known, but it holds more than one matching energy type, so the player picks
  *    which type to take; `availableEnergy` holds just that one type capped at the requested count.
@@ -85,8 +91,8 @@ export const DISCARD_FIELD_INDEX = -1;
  */
 export class EnergyTargetResolver {
     /**
-     * Resolves an energy target, handling field-based energy only.
-     * 
+     * Resolves an energy target from its source.
+     *
      * @param target The energy target to resolve
      * @param controllers Game controllers
      * @param context Effect context
@@ -106,26 +112,25 @@ export class EnergyTargetResolver {
             // Taking no energy needs no prompt
             return { type: 'resolved-multi', targets: [] };
         }
+        const counted: CountedEnergyTarget = { ...target, count };
 
-        if (target.type === 'discard') {
-            return this.resolveDiscardEnergyTarget(target, count, controllers, context);
+        if (counted.source.location === 'discard') {
+            return this.resolveDiscardEnergyTarget(counted, counted.source, controllers, context);
         }
 
-        return this.resolveFieldEnergyTarget(target, count, controllers, context);
+        return this.resolveFieldEnergyTarget(counted, counted.source, controllers, context);
     }
 
     /**
-     * Resolves an energy target sourced from the player's discard pile, as a single known pool.
-     * Unless `random` is set, if the matching energy spans more than one type this surfaces a
-     * type-choice `requires-selection` result instead of silently auto-picking a type.
+     * Resolves an energy target sourced from a player's discard pile, as a single known pool.
      */
     private static resolveDiscardEnergyTarget(
-        target: DiscardEnergyTarget,
-        count: number,
+        target: CountedEnergyTarget,
+        source: DiscardEnergySource,
         controllers: Controllers,
         context: EffectContext,
     ): EnergyTargetResolutionResult {
-        const playerId = context.sourcePlayer;
+        const playerId = getRelativePlayer(source.player, context.sourcePlayer);
         const discarded = controllers.energy.getDiscardedEnergy(playerId);
         const availableEnergy = this.filterEnergyByCriteria(discarded, target.criteria);
 
@@ -137,8 +142,8 @@ export class EnergyTargetResolver {
             playerId,
             fieldIndex: DISCARD_FIELD_INDEX,
             location: 'discard',
+            count: target.count,
             availableEnergy,
-            count,
             displayName: 'Discard pile',
         };
         return this.resolveSelectedOption(target, discardOption, controllers);
@@ -146,41 +151,34 @@ export class EnergyTargetResolver {
 
     /**
      * Resolves a known single energy pool (one creature, or the discard pile), choosing between
-     * auto-resolving (0 or 1 matching type present) and surfacing a type-choice selection
-     * (2+ matching types present).
+     * auto-resolving (0 or 1 matching type present, or `count` takes everything) and asking
+     * `chooser` which type to take (2+ matching types present).
      */
     private static resolvePoolWithTypeChoice(
-        playerId: number,
-        fieldIndex: number,
-        location: 'field' | 'discard',
-        displayName: string,
-        availableEnergy: Partial<Record<EnergyRequirementType, number>>,
+        option: EnergyOption,
         count: number,
+        chooser: 'self' | 'opponent',
     ): EnergyTargetResolutionResult {
+        const availableEnergy = option.availableEnergy;
         const typesPresent = (Object.keys(availableEnergy) as EnergyRequirementType[]).filter(type => (availableEnergy[type] || 0) > 0);
-        const totalAvailable = this.getTotalEnergy(availableEnergy);
 
         // No real choice when there's only one matching type, or when `count` takes everything anyway.
-        if (typesPresent.length <= 1 || count >= totalAvailable) {
-            const selectedEnergy = this.selectEnergy(availableEnergy, count);
-            return {
-                type: 'resolved-multi',
-                targets: [{ playerId, fieldIndex, location, energy: selectedEnergy }],
-            };
+        if (typesPresent.length <= 1 || count >= this.getTotalEnergy(availableEnergy)) {
+            return this.resolveOptionWithEnergy(option, this.selectEnergy(availableEnergy, count));
         }
 
-        // 2+ matching types: let the player choose which type to take (up to `count` of it).
+        // 2+ matching types: let the chooser pick which type to take (up to `count` of it).
         const typeOptions: EnergyOption[] = typesPresent.map(type => ({
-            playerId,
-            fieldIndex,
-            location,
+            playerId: option.playerId,
+            fieldIndex: option.fieldIndex,
+            location: option.location,
             energyType: type,
             count,
             availableEnergy: { [type]: Math.min(availableEnergy[type] || 0, count) },
-            displayName: `${displayName} (${Math.min(availableEnergy[type] || 0, count)}x ${type})`,
+            displayName: `${option.displayName} (${Math.min(availableEnergy[type] || 0, count)}x ${type})`,
         }));
 
-        return { type: 'requires-selection', availableTargets: typeOptions };
+        return { type: 'requires-selection', availableTargets: typeOptions, chooser };
     }
 
     /**
@@ -223,9 +221,10 @@ export class EnergyTargetResolver {
      * Resolves the energy to take from a single known pool: an option the player picked from a
      * `requires-selection` result, or a pool the resolver already knows (one creature, or the
      * discard pile).
-     *  - A type-choice option already holds the chosen type capped at `count`.
-     *  - Any other pool is narrowed to the option's `count`: picked randomly when `random` is set, otherwise
-     *    deterministically, surfacing a type choice when the pool holds 2+ matching types.
+     *  - A type-choice option already holds the chosen type capped at its `count`.
+     *  - Any other pool is narrowed to the option's `count` according to how the target selects: `fixed`
+     *    deterministically, `random` at random, `single-choice` asking its chooser for a type
+     *    when the pool holds 2+ matching types.
      *
      * @param target The energy target being resolved
      * @param option The pool to take energy from
@@ -241,12 +240,14 @@ export class EnergyTargetResolver {
             return this.resolveOptionWithEnergy(option, option.availableEnergy);
         }
 
-        // Random selection bypasses type choice by design (the whole point is non-determinism)
-        if (target.random) {
-            return this.resolveOptionWithEnergy(option, this.selectEnergyRandomly(option.availableEnergy, option.count, controllers));
+        switch (target.type) {
+            case 'fixed':
+                return this.resolveOptionWithEnergy(option, this.selectEnergy(option.availableEnergy, option.count));
+            case 'random':
+                return this.resolveOptionWithEnergy(option, this.selectEnergyRandomly(option.availableEnergy, option.count, controllers));
+            case 'single-choice':
+                return this.resolvePoolWithTypeChoice(option, option.count, target.chooser);
         }
-
-        return this.resolvePoolWithTypeChoice(option.playerId, option.fieldIndex, option.location, option.displayName, option.availableEnergy, option.count);
     }
 
     /**
@@ -263,127 +264,158 @@ export class EnergyTargetResolver {
     }
 
     /**
-     * Resolves a field-based energy target.
-     * 
-     * @param target The field energy target
-     * @param controllers Game controllers
-     * @param context Effect context
-     * @returns Resolution result
+     * Resolves an energy target sourced from creature(s) on the field: first which creature(s)
+     * (possibly asking the field target's chooser), then which of their energy.
      */
     private static resolveFieldEnergyTarget(
-        target: FieldEnergyTarget,
-        count: number,
+        target: CountedEnergyTarget,
+        source: FieldEnergySource,
         controllers: Controllers,
         context: EffectContext,
     ): EnergyTargetResolutionResult {
-        // First, resolve the field target to determine which creature(s)
-        const fieldResolution = FieldTargetResolver.resolveTarget(target.fieldTarget, controllers, context);
+        const fieldResolution = FieldTargetResolver.resolveTarget(source.fieldTarget, controllers, context);
 
-        if (fieldResolution.type === 'no-valid-targets') {
+        switch (fieldResolution.type) {
+            case 'requires-selection':
+                return this.resolveCreatureChoice(target, source, fieldResolution.availableTargets, controllers);
+            case 'resolved':
+                return fieldResolution.targets.length > 0
+                    ? this.resolveCreature(target, fieldResolution.targets[0], 'creature', controllers)
+                    : { type: 'no-valid-targets' };
+            case 'auto-resolved':
+                return this.resolveCreature(target, fieldResolution, 'creature', controllers);
+            case 'all-matching':
+                return this.resolveAcrossCreatures(target, fieldResolution.targets, controllers);
+            case 'no-valid-targets':
+                return { type: 'no-valid-targets' };
+        }
+    }
+
+    /**
+     * Offers the creatures holding matching energy to the field target's chooser; a lone
+     * candidate is picked automatically and resolved the same way as a prompted pick.
+     */
+    private static resolveCreatureChoice(
+        target: CountedEnergyTarget,
+        source: FieldEnergySource,
+        candidates: TargetOption[],
+        controllers: Controllers,
+    ): EnergyTargetResolutionResult {
+        const energyOptions: EnergyOption[] = [];
+        for (const candidate of candidates) {
+            const availableEnergy = this.getMatchingAttachedEnergy(candidate, target.criteria, controllers);
+            if (this.getTotalEnergy(availableEnergy) > 0) {
+                energyOptions.push({
+                    playerId: candidate.playerId,
+                    fieldIndex: candidate.fieldIndex,
+                    location: 'field',
+                    count: target.count,
+                    availableEnergy,
+                    displayName: `${candidate.name} (${candidate.position})`,
+                });
+            }
+        }
+
+        if (energyOptions.length === 0) {
+            return { type: 'no-valid-targets' };
+        }
+        if (energyOptions.length === 1) {
+            return this.resolveSelectedOption(target, energyOptions[0], controllers);
+        }
+        if (!('chooser' in source.fieldTarget)) {
+            throw new Error(`Field target of type '${source.fieldTarget.type}' unexpectedly requires a selection`);
+        }
+        return { type: 'requires-selection', availableTargets: energyOptions, chooser: source.fieldTarget.chooser };
+    }
+
+    /**
+     * Resolves the energy to take from one known creature.
+     */
+    private static resolveCreature(
+        target: CountedEnergyTarget,
+        position: { playerId: number; fieldIndex: number },
+        displayName: string,
+        controllers: Controllers,
+    ): EnergyTargetResolutionResult {
+        const availableEnergy = this.getMatchingAttachedEnergy(position, target.criteria, controllers);
+        if (this.getTotalEnergy(availableEnergy) === 0) {
             return { type: 'no-valid-targets' };
         }
 
-        if (fieldResolution.type === 'requires-selection') {
-            // Convert field target options to energy target options
-            const energyOptions: EnergyOption[] = [];
-            
-            for (const option of fieldResolution.availableTargets) {
-                // Energy is attached to the creature's stable field instance, which persists through evolution
-                const fieldInstanceId = controllers.field.getFieldInstanceId(option.playerId, option.fieldIndex);
-                if (!fieldInstanceId) {
-                    continue;
-                }
+        return this.resolveSelectedOption(target, {
+            playerId: position.playerId,
+            fieldIndex: position.fieldIndex,
+            location: 'field',
+            count: target.count,
+            availableEnergy,
+            displayName,
+        }, controllers);
+    }
 
-                const attachedEnergy = controllers.energy.getAttachedEnergyByInstance(fieldInstanceId);
-                const availableEnergy = this.filterEnergyByCriteria(attachedEnergy, target.criteria);
+    /**
+     * Resolves the energy to take across several creatures (e.g. an all-matching field target).
+     * Nobody can choose a type across several creatures, so only `fixed` and `random` apply.
+     */
+    private static resolveAcrossCreatures(
+        target: CountedEnergyTarget,
+        positions: Array<{ playerId: number; fieldIndex: number }>,
+        controllers: Controllers,
+    ): EnergyTargetResolutionResult {
+        switch (target.type) {
+            case 'fixed':
+                return this.resolveAcrossCreaturesInOrder(positions, target, controllers);
+            case 'random':
+                return this.resolveAcrossCreaturesRandomly(positions, target, controllers);
+            case 'single-choice':
+                throw new Error('A single-choice energy target needs a single source; use a single-creature field target or the discard pile');
+        }
+    }
 
-                // Only include if there's available energy matching criteria
-                if (this.getTotalEnergy(availableEnergy) > 0) {
-                    energyOptions.push({
-                        playerId: option.playerId,
-                        fieldIndex: option.fieldIndex,
-                        location: 'field',
-                        count,
-                        availableEnergy,
-                        displayName: `${option.name} (${option.position})`,
-                    });
-                }
+    /**
+     * Takes matching energy from each creature in turn until `count` is reached.
+     */
+    private static resolveAcrossCreaturesInOrder(
+        positions: Array<{ playerId: number; fieldIndex: number }>,
+        target: { count: number; criteria?: EnergyCriteria },
+        controllers: Controllers,
+    ): EnergyTargetResolutionResult {
+        const results: ResolvedMultiEnergyTarget['targets'] = [];
+        let remaining = target.count;
+
+        for (const position of positions) {
+            if (remaining <= 0) {
+                break;
             }
-
-            if (energyOptions.length === 0) {
-                return { type: 'no-valid-targets' };
+            const availableEnergy = this.getMatchingAttachedEnergy(position, target.criteria, controllers);
+            if (this.getTotalEnergy(availableEnergy) > 0) {
+                const selected = this.selectEnergy(availableEnergy, remaining);
+                remaining -= this.getTotalEnergy(selected);
+                results.push({ playerId: position.playerId, fieldIndex: position.fieldIndex, energy: selected });
             }
-
-            // If only one option, auto-pick it - resolved the same way as a prompted pick
-            if (energyOptions.length === 1) {
-                return this.resolveSelectedOption(target, energyOptions[0], controllers);
-            }
-
-            return { type: 'requires-selection', availableTargets: energyOptions };
         }
 
-        // Handle resolved field target
-        if (fieldResolution.type === 'resolved' && fieldResolution.targets.length > 0) {
-            const fieldTarget = fieldResolution.targets[0];
-            const fieldInstanceId = controllers.field.getFieldInstanceId(fieldTarget.playerId, fieldTarget.fieldIndex);
-            if (!fieldInstanceId) {
-                return { type: 'no-valid-targets' };
-            }
-
-            const attachedEnergy = controllers.energy.getAttachedEnergyByInstance(fieldInstanceId);
-            const availableEnergy = this.filterEnergyByCriteria(attachedEnergy, target.criteria);
-
-            if (this.getTotalEnergy(availableEnergy) === 0) {
-                return { type: 'no-valid-targets' };
-            }
-
-            const creatureOption: EnergyOption = {
-                playerId: fieldTarget.playerId,
-                fieldIndex: fieldTarget.fieldIndex,
-                location: 'field',
-                count,
-                availableEnergy,
-                displayName: 'creature',
-            };
-            return this.resolveSelectedOption(target, creatureOption, controllers);
+        if (results.length === 0) {
+            return { type: 'no-valid-targets' };
         }
 
-        // Handle all-matching targets
-        if (fieldResolution.type === 'all-matching') {
-            if (target.random) {
-                return this.resolveAllMatchingRandomly(fieldResolution.targets, { count, criteria: target.criteria }, controllers);
-            }
-            // Non-random all-matching: collect all matching energy from every creature, up to count total
-            const results: Array<{ playerId: number; fieldIndex: number; energy: Partial<Record<EnergyRequirementType, number>> }> = [];
-            let remaining = count;
+        return { type: 'resolved-multi', targets: results };
+    }
 
-            for (const fieldTarget of fieldResolution.targets) {
-                if (remaining <= 0) {
-                    break; 
-                }
-                const fieldInstanceId = controllers.field.getFieldInstanceId(fieldTarget.playerId, fieldTarget.fieldIndex);
-                if (!fieldInstanceId) {
-                    continue;
-                }
-
-                const attachedEnergy = controllers.energy.getAttachedEnergyByInstance(fieldInstanceId);
-                const availableEnergy = this.filterEnergyByCriteria(attachedEnergy, target.criteria);
-
-                if (this.getTotalEnergy(availableEnergy) > 0) {
-                    const selected = this.selectEnergy(availableEnergy, remaining);
-                    remaining -= this.getTotalEnergy(selected);
-                    results.push({ playerId: fieldTarget.playerId, fieldIndex: fieldTarget.fieldIndex, energy: selected });
-                }
-            }
-
-            if (results.length === 0) {
-                return { type: 'no-valid-targets' };
-            }
-
-            return { type: 'resolved-multi', targets: results };
+    /**
+     * Gets the energy attached to the creature at `position` that matches `criteria`
+     * (empty when there's no creature there).
+     */
+    private static getMatchingAttachedEnergy(
+        position: { playerId: number; fieldIndex: number },
+        criteria: EnergyCriteria | undefined,
+        controllers: Controllers,
+    ): Partial<Record<EnergyRequirementType, number>> {
+        const creature = controllers.field.getRawCardByPosition(position.playerId, position.fieldIndex);
+        if (!creature) {
+            return {};
         }
-
-        return { type: 'no-valid-targets' };
+        const attachedEnergy = controllers.energy.getAttachedEnergyByInstance(getCurrentInstanceId(creature));
+        return this.filterEnergyByCriteria(attachedEnergy, criteria);
     }
 
     /**
@@ -491,11 +523,10 @@ export class EnergyTargetResolver {
     }
 
     /**
-     * Resolves random energy selection across all matching creatures (all-matching + random).
-     * Picks `count` energy randomly from the combined pool of all creatures' energy.
+     * Picks `count` energy randomly from the combined pool of every creature's matching energy.
      */
-    private static resolveAllMatchingRandomly(
-        fieldTargets: Array<{ playerId: number; fieldIndex: number }>,
+    private static resolveAcrossCreaturesRandomly(
+        positions: Array<{ playerId: number; fieldIndex: number }>,
         target: { count: number; criteria?: EnergyCriteria },
         controllers: Controllers,
     ): EnergyTargetResolutionResult {
@@ -503,18 +534,11 @@ export class EnergyTargetResolver {
         type EnergyCard = { playerId: number; fieldIndex: number; energyType: EnergyRequirementType };
         const pool: EnergyCard[] = [];
 
-        for (const fieldTarget of fieldTargets) {
-            const fieldInstanceId = controllers.field.getFieldInstanceId(fieldTarget.playerId, fieldTarget.fieldIndex);
-            if (!fieldInstanceId) {
-                continue;
-            }
-
-            const attachedEnergy = controllers.energy.getAttachedEnergyByInstance(fieldInstanceId);
-            const availableEnergy = this.filterEnergyByCriteria(attachedEnergy, target.criteria);
-
+        for (const position of positions) {
+            const availableEnergy = this.getMatchingAttachedEnergy(position, target.criteria, controllers);
             for (const [ type, qty ] of Object.entries(availableEnergy) as [EnergyRequirementType, number][]) {
                 for (let i = 0; i < (qty || 0); i++) {
-                    pool.push({ playerId: fieldTarget.playerId, fieldIndex: fieldTarget.fieldIndex, energyType: type });
+                    pool.push({ playerId: position.playerId, fieldIndex: position.fieldIndex, energyType: type });
                 }
             }
         }
@@ -572,8 +596,10 @@ export class EnergyTargetResolver {
             return false;
         }
 
-        if (target.type === 'discard') {
-            const discarded = handlerData.energy?.discardedEnergy?.[context.sourcePlayer];
+        const source = target.source;
+        if (source.location === 'discard') {
+            const playerId = getRelativePlayer(source.player, context.sourcePlayer);
+            const discarded = handlerData.energy?.discardedEnergy?.[playerId];
             if (!discarded) {
                 return false;
             }
@@ -582,7 +608,7 @@ export class EnergyTargetResolver {
         }
 
         // Check if field target has any creatures with matching energy
-        const fieldTarget = target.fieldTarget;
+        const fieldTarget = source.fieldTarget;
         
         // Use FieldTargetResolver to check if field target is available
         const isFieldAvailable = FieldTargetResolver.isTargetAvailable(

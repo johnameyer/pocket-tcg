@@ -89,8 +89,8 @@ const repository = new MockCardRepository({
             effects: [{
                 type: 'energy-discard',
                 energySource: {
-                    type: 'field',
-                    fieldTarget: { type: 'fixed', player: 'opponent', position: 'active' },
+                    type: 'fixed',
+                    source: { location: 'field', fieldTarget: { type: 'fixed', player: 'opponent', position: 'active' }},
                     criteria: { energyTypes: [ 'colorless' ] },
                     count: 1,
                 },
@@ -102,8 +102,8 @@ const repository = new MockCardRepository({
             effects: [{
                 type: 'energy-transfer',
                 source: {
-                    type: 'field',
-                    fieldTarget: { type: 'fixed', player: 'self', position: 'active' },
+                    type: 'fixed',
+                    source: { location: 'field', fieldTarget: { type: 'fixed', player: 'self', position: 'active' }},
                     criteria: { energyTypes: [ 'colorless' ] },
                     count: 1,
                 },
@@ -297,7 +297,7 @@ describe('Colorless Energy', () => {
                     name: 'Discard Attach Supporter',
                     effects: [{
                         type: 'energy-transfer',
-                        source: { type: 'discard', count: 1 },
+                        source: { type: 'single-choice', chooser: 'self', source: { location: 'discard', player: 'self' }, count: 1 },
                         target: { type: 'fixed', player: 'self', position: 'active' },
                     }],
                 },

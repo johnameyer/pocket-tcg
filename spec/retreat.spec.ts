@@ -259,8 +259,9 @@ describe('Creature Retreat System', () => {
                         effects: [{
                             type: 'energy-discard',
                             energySource: {
-                                type: 'field',
-                                fieldTarget: { type: 'fixed', player: 'self', position: 'active' },
+                                type: 'single-choice',
+                                chooser: 'self',
+                                source: { location: 'field', fieldTarget: { type: 'fixed', player: 'self', position: 'active' }},
                                 criteria: { energyTypes: [ 'fire' ] },
                                 count: 1,
                             },

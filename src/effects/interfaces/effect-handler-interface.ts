@@ -19,11 +19,12 @@ export type EffectHandlerMap = {
 };
 
 /**
- * Represents a requirement for resolving a target property in an effect.
- * This separates what needs resolution from how to resolve it.
+ * Distinguishes the `EnergyTarget` family from the other target families, whose
+ * 'fixed'/'single-choice'/'random' type discriminants otherwise collide with `EnergyTarget`'s.
+ * `EnergyTarget` always carries a `source` (where its energy comes from); no other target does.
  */
 export function isEnergyResolutionTarget(target: FieldTarget | EnergyTarget | CardTarget | ChoiceTarget): target is EnergyTarget {
-    return target.type === 'field' || target.type === 'discard';
+    return 'source' in target;
 }
 
 /**

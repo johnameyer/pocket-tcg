@@ -78,7 +78,7 @@ export type EnergyAttachEffect<TContextualRefs extends string = string> = {
  * Represents an effect that discards energy from creatures.
  * @property {string} type - Always 'energy-discard' to identify this effect type
  * @property {EnergyTarget} energySource - The energy to discard (includes field target, energy criteria, and count)
- * @example { type: 'energy-discard', energySource: { type: 'field', fieldTarget: { type: 'fixed', player: 'self', position: 'active' }, criteria: { energyTypes: ['psychic', 'darkness'] }, count: 2 } }
+ * @example { type: 'energy-discard', energySource: { type: 'fixed', source: { location: 'field', fieldTarget: { type: 'fixed', player: 'self', position: 'active' }}, criteria: { energyTypes: ['psychic', 'darkness'] }, count: 2 } }
  * // Discard a psychic and a dark energy from your active creature
  */
 export type EnergyDiscardEffect<TContextualRefs extends string = string> = {
@@ -177,7 +177,7 @@ export type SwitchEffect<TContextualRefs extends string = string> = {
  * @property {string} type - Always 'energy-transfer' to identify this effect type
  * @property {EnergyTarget} source - The source of the energy to transfer (specifies which energy and from where)
  * @property {FieldTarget} target - The destination creature to receive energy (where energy goes to)
- * @example { type: 'energy-transfer', source: { type: 'field', fieldTarget: { type: 'single-choice', chooser: 'self', criteria: { player: 'self', location: 'field' }}, criteria: { energyTypes: ['fire', 'grass'] }, count: 1 }, target: { type: 'fixed', player: 'self', position: 'active' } }
+ * @example { type: 'energy-transfer', source: { type: 'single-choice', chooser: 'self', source: { location: 'field', fieldTarget: { type: 'single-choice', chooser: 'self', criteria: { player: 'self', location: 'field' }}}, criteria: { energyTypes: ['fire', 'grass'] }, count: 1 }, target: { type: 'fixed', player: 'self', position: 'active' } }
  * // Transfer 1 fire or grass energy from a field creature to active creature
  */
 export type EnergyTransferEffect<TContextualRefs extends string = string> = {

@@ -28,8 +28,9 @@ describe('Energy Transfer Effect', () => {
             const effect: EnergyTransferEffect = {
                 type: 'energy-transfer',
                 source: {
-                    type: 'field',
-                    fieldTarget: { type: 'fixed', player: 'self', position: 'active' },
+                    type: 'single-choice',
+                    chooser: 'self',
+                    source: { location: 'field', fieldTarget: { type: 'fixed', player: 'self', position: 'active' }},
                     criteria: { energyTypes: [ 'fire' ] },
                     count: 1,
                 },
@@ -55,8 +56,9 @@ describe('Energy Transfer Effect', () => {
             const effect: EnergyTransferEffect = {
                 type: 'energy-transfer',
                 source: {
-                    type: 'field',
-                    fieldTarget: { type: 'fixed', player: 'self', position: 'active' },
+                    type: 'single-choice',
+                    chooser: 'self',
+                    source: { location: 'field', fieldTarget: { type: 'fixed', player: 'self', position: 'active' }},
                     criteria: { energyTypes: [ 'fire' ] },
                     count: 1,
                 },
@@ -81,8 +83,9 @@ describe('Energy Transfer Effect', () => {
             const effect: EnergyTransferEffect = {
                 type: 'energy-transfer',
                 source: {
-                    type: 'field',
-                    fieldTarget: { type: 'fixed', player: 'self', position: 'active' },
+                    type: 'single-choice',
+                    chooser: 'self',
+                    source: { location: 'field', fieldTarget: { type: 'fixed', player: 'self', position: 'active' }},
                     criteria: { energyTypes: [ 'fire' ] },
                     count: 1,
                 },
@@ -128,8 +131,9 @@ describe('Energy Transfer Effect', () => {
                 effects: [{
                     type: 'energy-transfer',
                     source: {
-                        type: 'field',
-                        fieldTarget: { type: 'fixed', player: 'self', position: 'active' },
+                        type: 'single-choice',
+                        chooser: 'self',
+                        source: { location: 'field', fieldTarget: { type: 'fixed', player: 'self', position: 'active' }},
                         criteria: { energyTypes: [ 'fire' ] },
                         count: 1,
                     },
@@ -142,8 +146,9 @@ describe('Energy Transfer Effect', () => {
                 effects: [{
                     type: 'energy-transfer',
                     source: {
-                        type: 'field',
-                        fieldTarget: { type: 'single-choice', chooser: 'self', criteria: { player: 'self', location: 'field' }},
+                        type: 'single-choice',
+                        chooser: 'self',
+                        source: { location: 'field', fieldTarget: { type: 'single-choice', chooser: 'self', criteria: { player: 'self', location: 'field' }}},
                         criteria: { energyTypes: [ 'fire', 'water' ] },
                         count: 1,
                     },
@@ -156,8 +161,9 @@ describe('Energy Transfer Effect', () => {
                 effects: [{
                     type: 'energy-transfer',
                     source: {
-                        type: 'field',
-                        fieldTarget: { type: 'fixed', player: 'self', position: 'active' },
+                        type: 'single-choice',
+                        chooser: 'self',
+                        source: { location: 'field', fieldTarget: { type: 'fixed', player: 'self', position: 'active' }},
                         criteria: { energyTypes: [ 'fire' ] },
                         count: 2,
                     },
@@ -170,8 +176,9 @@ describe('Energy Transfer Effect', () => {
                 effects: [{
                     type: 'energy-transfer',
                     source: {
-                        type: 'field',
-                        fieldTarget: { type: 'fixed', player: 'self', position: 'active' },
+                        type: 'single-choice',
+                        chooser: 'self',
+                        source: { location: 'field', fieldTarget: { type: 'fixed', player: 'self', position: 'active' }},
                         criteria: { energyTypes: [ 'water' ] },
                         count: 1,
                     },
@@ -184,8 +191,9 @@ describe('Energy Transfer Effect', () => {
                 effects: [{
                     type: 'energy-transfer',
                     source: {
-                        type: 'field',
-                        fieldTarget: { type: 'fixed', player: 'self', position: 'active' },
+                        type: 'single-choice',
+                        chooser: 'self',
+                        source: { location: 'field', fieldTarget: { type: 'fixed', player: 'self', position: 'active' }},
                         criteria: { energyTypes: [ 'fire', 'water', 'grass', 'lightning', 'psychic', 'fighting', 'darkness', 'metal' ] },
                         count: 1,
                     },
@@ -198,8 +206,9 @@ describe('Energy Transfer Effect', () => {
                 effects: [{
                     type: 'energy-transfer',
                     source: {
-                        type: 'field',
-                        fieldTarget: { type: 'fixed', player: 'self', position: 'active' },
+                        type: 'single-choice',
+                        chooser: 'self',
+                        source: { location: 'field', fieldTarget: { type: 'fixed', player: 'self', position: 'active' }},
                         criteria: { energyTypes: [ 'lightning' ] },
                         count: 2,
                     },
@@ -440,8 +449,9 @@ describe('Energy Transfer Effect', () => {
                     effects: [{
                         type: 'energy-transfer',
                         source: {
-                            type: 'field',
-                            fieldTarget: { type: 'fixed', player: 'self', position: 'active' },
+                            type: 'single-choice',
+                            chooser: 'self',
+                            source: { location: 'field', fieldTarget: { type: 'fixed', player: 'self', position: 'active' }},
                             criteria: { energyTypes: [ 'fire' ] },
                             count: 999, // Move all matching energy
                         },
@@ -454,8 +464,9 @@ describe('Energy Transfer Effect', () => {
                     effects: [{
                         type: 'energy-transfer',
                         source: {
-                            type: 'field',
-                            fieldTarget: { type: 'fixed', player: 'self', position: 'active' },
+                            type: 'single-choice',
+                            chooser: 'self',
+                            source: { location: 'field', fieldTarget: { type: 'fixed', player: 'self', position: 'active' }},
                             criteria: { energyTypes: [ 'fire', 'water', 'grass', 'lightning', 'psychic', 'fighting', 'darkness', 'metal' ] },
                             count: 1,
                         },
@@ -468,8 +479,9 @@ describe('Energy Transfer Effect', () => {
                     effects: [{
                         type: 'energy-transfer',
                         source: {
-                            type: 'field',
-                            fieldTarget: { type: 'fixed', player: 'self', position: 'active' },
+                            type: 'single-choice',
+                            chooser: 'self',
+                            source: { location: 'field', fieldTarget: { type: 'fixed', player: 'self', position: 'active' }},
                             criteria: { energyTypes: [ 'fire', 'water', 'grass', 'lightning', 'psychic', 'fighting', 'darkness', 'metal' ] },
                             count: 999,
                         },
@@ -582,7 +594,7 @@ describe('Energy Transfer from Discard Pile', () => {
                 name: 'Discard Energy Supporter',
                 effects: [{
                     type: 'energy-transfer',
-                    source: { type: 'discard', count: 1 },
+                    source: { type: 'single-choice', chooser: 'self', source: { location: 'discard', player: 'self' }, count: 1 },
                     target: { type: 'fixed', player: 'self', position: 'active' },
                 }],
             },
@@ -591,7 +603,16 @@ describe('Energy Transfer from Discard Pile', () => {
                 name: 'Discard Two Energy Supporter',
                 effects: [{
                     type: 'energy-transfer',
-                    source: { type: 'discard', count: 2 },
+                    source: { type: 'single-choice', chooser: 'self', source: { location: 'discard', player: 'self' }, count: 2 },
+                    target: { type: 'fixed', player: 'self', position: 'active' },
+                }],
+            },
+            'fixed-discard-energy-supporter': {
+                templateId: 'fixed-discard-energy-supporter',
+                name: 'Fixed Discard Energy Supporter',
+                effects: [{
+                    type: 'energy-transfer',
+                    source: { type: 'fixed', source: { location: 'discard', player: 'self' }, count: 1 },
                     target: { type: 'fixed', player: 'self', position: 'active' },
                 }],
             },
@@ -600,7 +621,7 @@ describe('Energy Transfer from Discard Pile', () => {
                 name: 'Random Discard Energy Supporter',
                 effects: [{
                     type: 'energy-transfer',
-                    source: { type: 'discard', count: 2, random: true },
+                    source: { type: 'random', source: { location: 'discard', player: 'self' }, count: 2 },
                     target: { type: 'fixed', player: 'self', position: 'active' },
                 }],
             },
@@ -609,7 +630,7 @@ describe('Energy Transfer from Discard Pile', () => {
                 name: 'Random Filtered Discard Energy Supporter',
                 effects: [{
                     type: 'energy-transfer',
-                    source: { type: 'discard', count: 2, random: true, criteria: { energyTypes: [ 'fire', 'water' ] }},
+                    source: { type: 'random', source: { location: 'discard', player: 'self' }, count: 2, criteria: { energyTypes: [ 'fire', 'water' ] }},
                     target: { type: 'fixed', player: 'self', position: 'active' },
                 }],
             },
@@ -618,6 +639,7 @@ describe('Energy Transfer from Discard Pile', () => {
     const discardEnergySupporter = { templateId: 'discard-energy-supporter', type: 'supporter' as const };
     const discardTwoEnergySupporter = { templateId: 'discard-two-energy-supporter', type: 'supporter' as const };
     const randomDiscardEnergySupporter = { templateId: 'random-discard-energy-supporter', type: 'supporter' as const };
+    const fixedDiscardEnergySupporter = { templateId: 'fixed-discard-energy-supporter', type: 'supporter' as const };
     const randomFilteredDiscardEnergySupporter = { templateId: 'random-filtered-discard-energy-supporter', type: 'supporter' as const };
 
     it('should auto-resolve and attach energy from discard when only one type is present', () => {
@@ -682,6 +704,25 @@ describe('Energy Transfer from Discard Pile', () => {
         expect(energyState.discardedEnergy[0].fire).to.equal(0, 'Discard pile should have no fire energy remaining');
         expect(energyState.discardedEnergy[0].water).to.equal(1, 'Discard pile should keep its water energy');
         expect(energyState.discardedEnergy[0].lightning).to.equal(1, 'Discard pile should keep its lightning energy');
+    });
+
+    it('should take energy without any prompt for a fixed discard source with multiple matching types', () => {
+        const { state, getExecutedCount } = runTestGame({
+            actions: [ new PlayCardResponseMessage('fixed-discard-energy-supporter', 'supporter') ],
+            customRepository: discardTestRepository,
+            stateCustomizer: StateBuilder.combine(
+                StateBuilder.withCreatures(0, 'basic-creature'),
+                StateBuilder.withHand(0, [ fixedDiscardEnergySupporter ]),
+                StateBuilder.withDiscardedEnergy(0, { fire: 1, water: 1 }),
+            ),
+        });
+
+        expect(getExecutedCount()).to.equal(1, 'A fixed energy target should not prompt for a type');
+
+        const energyState = state.energy;
+        const attached = energyState.attachedEnergyByInstance['basic-creature-0'];
+        expect(attached.fire + attached.water).to.equal(1, 'Active should have gained exactly 1 energy');
+        expect(energyState.discardedEnergy[0].fire + energyState.discardedEnergy[0].water).to.equal(1, 'Discard pile should have 1 energy remaining');
     });
 
     describe('random', () => {
@@ -784,8 +825,9 @@ describe('Energy Transfer from a Benched Creature of Choice', () => {
                 effects: [{
                     type: 'energy-transfer',
                     source: {
-                        type: 'field',
-                        fieldTarget: { type: 'single-choice', chooser: 'self', criteria: { player: 'self', location: 'field', position: 'bench' }},
+                        type: 'single-choice',
+                        chooser: 'self',
+                        source: { location: 'field', fieldTarget: { type: 'single-choice', chooser: 'self', criteria: { player: 'self', location: 'field', position: 'bench' }}},
                         criteria: { energyTypes: [ 'fire', 'water' ] },
                         count: 1,
                     },

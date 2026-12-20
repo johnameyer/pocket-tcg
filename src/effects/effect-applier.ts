@@ -4,7 +4,6 @@ import { ExecutableEffect } from '../repository/effect-types.js';
 import { ResolvedFieldTarget } from '../repository/targets/field-target.js';
 import { ResolvedCardTarget } from '../repository/targets/card-target.js';
 import { ResolvedChoiceTarget } from '../repository/targets/choice-target.js';
-import { EnergyTarget } from '../repository/targets/energy-target.js';
 import { EnergyRequirementType } from '../repository/energy-types.js';
 import { ControllerUtils } from '../utils/controller-utils.js';
 import { CardRepository } from '../repository/card-repository.js';
@@ -163,24 +162,19 @@ export class EffectApplier {
             let resolvedTarget: ResolvedFieldTarget | ResolvedMultiEnergyTarget | ResolvedCardTarget | ResolvedChoiceTarget | undefined;
 
             /*
-             * Check if this is an EnergyTarget (type 'field' or 'discard'), a CardTarget, or a
-             * FieldTarget. EnergyTarget's 'field'/'discard' discriminants never collide with the
-             * others'; CardTarget vs FieldTarget is distinguished structurally by isCardResolutionTarget.
+             * Check if this is an EnergyTarget, a ChoiceTarget, a CardTarget, or a FieldTarget. Their
+             * type discriminants collide, so each family is distinguished structurally (see the
+             * is*ResolutionTarget guards).
              */
             if (target && typeof target === 'object' && isEnergyResolutionTarget(target)) {
                 // This is an EnergyTarget - use EnergyTargetResolver
                 const energyTarget = target;
 
-                /*
-                 * Check if selection is needed (EnergyTargetResolver handles inner fieldTarget resolution)
-                 * TODO: Implement handleTargetSelection for EnergyTargetResolver if needed
-                 */
-
                 const resolution = EnergyTargetResolver.resolveTarget(energyTarget, controllers, context);
 
                 if (resolution.type === 'requires-selection') {
-                    // Prompt the player to choose which creature (or energy type) to take energy from
-                    this.setPendingEnergySelection(controllers, energyTarget, resolution.availableTargets, resolvedEffect, context, i);
+                    // Prompt the chooser to pick which creature (or energy type) to take energy from
+                    this.setPendingEnergySelection(controllers, resolution.chooser, resolution.availableTargets, resolvedEffect, context, i);
                     return null;
                 }
 
@@ -377,7 +371,7 @@ export class EffectApplier {
      */
     private static setPendingEnergySelection(
         controllers: Controllers,
-        energyTarget: EnergyTarget,
+        chooser: 'self' | 'opponent',
         availableEnergy: EnergyOption[],
         resolvedEffect: ExecutableEffect,
         context: EffectContext,
@@ -388,9 +382,7 @@ export class EffectApplier {
             effect: resolvedEffect,
             originalContext: context,
             continuationEffects: context.selectionContinuationEffects,
-            playerId: energyTarget.type === 'field' && 'chooser' in energyTarget.fieldTarget
-                ? getChoosingPlayer(energyTarget.fieldTarget.chooser, context)
-                : context.sourcePlayer,
+            playerId: getChoosingPlayer(chooser, context),
             count: 1,
             availableEnergy,
             resolutionIndex,
@@ -663,7 +655,7 @@ export class EffectApplier {
                 continue;
             }
             const innerTarget = isEnergyResolutionTarget(requirement.target)
-                ? (requirement.target.type === 'field' ? requirement.target.fieldTarget : undefined)
+                ? (requirement.target.source.location === 'field' ? requirement.target.source.fieldTarget : undefined)
                 : requirement.target;
             if (FieldTargetResolver.requiresTargetSelection(innerTarget, context)) {
                 return true;
@@ -808,7 +800,7 @@ export class EffectApplier {
             }
             const resolution = EnergyTargetResolver.resolveSelectedOption(energyTarget, option, controllers);
             if (resolution.type === 'requires-selection') {
-                this.setPendingEnergySelection(controllers, energyTarget, resolution.availableTargets, effect, context, pendingSelection.resolutionIndex);
+                this.setPendingEnergySelection(controllers, resolution.chooser, resolution.availableTargets, effect, context, pendingSelection.resolutionIndex);
                 return;
             }
             if (resolution.type === 'resolved-multi') {

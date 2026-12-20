@@ -294,7 +294,7 @@ describe('Effect value counts', () => {
     describe('energy discard count', () => {
         const discardFromDefender = (count: number | EffectValue) => [{
             type: 'energy-discard' as const,
-            energySource: { type: 'field' as const, fieldTarget: { type: 'fixed' as const, player: 'opponent' as const, position: 'active' as const }, count, random: true },
+            energySource: { type: 'random' as const, source: { location: 'field' as const, fieldTarget: { type: 'fixed' as const, player: 'opponent' as const, position: 'active' as const }}, count },
         }];
         const repository = new MockCardRepository({
             creatures: {
@@ -363,7 +363,7 @@ describe('Effect value counts', () => {
             name: templateId,
             effects: [{
                 type: 'energy-transfer' as const,
-                source: { type: 'discard' as const, count },
+                source: { type: 'fixed' as const, source: { location: 'discard' as const, player: 'self' as const }, count },
                 target: { type: 'fixed' as const, player: 'self' as const, position: 'active' as const },
             }],
         });

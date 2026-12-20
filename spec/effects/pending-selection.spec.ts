@@ -24,8 +24,9 @@ describe('Pending Target Selection', () => {
                         effects: [{
                             type: 'energy-transfer',
                             source: {
-                                type: 'field',
-                                fieldTarget: { type: 'single-choice', chooser: 'self', criteria: { player: 'self', location: 'field' }},
+                                type: 'single-choice',
+                                chooser: 'self',
+                                source: { location: 'field', fieldTarget: { type: 'single-choice', chooser: 'self', criteria: { player: 'self', location: 'field' }}},
                                 criteria: { energyTypes: [ 'fire' ] },
                                 count: 1,
                             },

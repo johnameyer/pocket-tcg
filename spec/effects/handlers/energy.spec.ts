@@ -109,7 +109,7 @@ describe('Energy Effect', () => {
         const context = { type: 'card-played' as const, sourcePlayer: 0, effectName: 'Test Energy', cardType: 'item' } as CardPlayedEffectContext;
         const discardFromOpponentActive: EnergyDiscardEffect = {
             type: 'energy-discard',
-            energySource: { type: 'field', fieldTarget: { type: 'fixed', player: 'opponent', position: 'active' }, count: 1 },
+            energySource: { type: 'fixed', source: { location: 'field', fieldTarget: { type: 'fixed', player: 'opponent', position: 'active' }}, count: 1 },
         };
 
         it('should allow attaching when a creature matches the target', () => {
@@ -201,8 +201,9 @@ describe('Energy Effect', () => {
                     effects: [{
                         type: 'energy-discard',
                         energySource: {
-                            type: 'field',
-                            fieldTarget: { type: 'fixed', player: 'opponent', position: 'active' },
+                            type: 'single-choice',
+                            chooser: 'self',
+                            source: { location: 'field', fieldTarget: { type: 'fixed', player: 'opponent', position: 'active' }},
                             criteria: { energyTypes: [ 'fire' ] },
                             count: 1,
                         },
@@ -359,8 +360,9 @@ describe('Energy Effect', () => {
                     effects: [{
                         type: 'energy-discard',
                         energySource: {
-                            type: 'field',
-                            fieldTarget: { type: 'fixed', player: 'opponent', position: 'active' },
+                            type: 'single-choice',
+                            chooser: 'self',
+                            source: { location: 'field', fieldTarget: { type: 'fixed', player: 'opponent', position: 'active' }},
                             criteria: { energyTypes: [ 'fire' ] },
                             count: 5,
                         },
@@ -395,8 +397,9 @@ describe('Energy Effect', () => {
                         effects: [{
                             type: 'energy-discard',
                             energySource: {
-                                type: 'field',
-                                fieldTarget: { type: 'fixed', player: 'opponent', position: 'active' },
+                                type: 'single-choice',
+                                chooser: 'self',
+                                source: { location: 'field', fieldTarget: { type: 'fixed', player: 'opponent', position: 'active' }},
                                 criteria: { energyTypes: [ 'fire' ] },
                                 count: 2,
                             },
@@ -488,10 +491,9 @@ describe('Energy Effect', () => {
                             effects: [{
                                 type: 'energy-discard',
                                 energySource: {
-                                    type: 'field',
-                                    fieldTarget: { type: 'fixed', player: 'self', position: 'active' },
+                                    type: 'random',
+                                    source: { location: 'field', fieldTarget: { type: 'fixed', player: 'self', position: 'active' }},
                                     count: 1,
-                                    random: true,
                                 },
                             }],
                         },
@@ -502,13 +504,12 @@ describe('Energy Effect', () => {
                             effects: [{
                                 type: 'energy-discard',
                                 energySource: {
-                                    type: 'field',
-                                    fieldTarget: {
-                                        type: 'all-matching',
-                                        criteria: { player: 'self', location: 'field' },
+                                    type: 'random',
+                                    source: {
+                                        location: 'field',
+                                        fieldTarget: { type: 'all-matching', criteria: { player: 'self', location: 'field' }},
                                     },
                                     count: 2,
-                                    random: true,
                                 },
                             }],
                         },
