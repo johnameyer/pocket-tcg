@@ -84,6 +84,8 @@ export class HandDiscardEffectHandler extends AbstractEffectHandler<HandDiscardE
                     location: 'hand',
                     ownerId: playerId,
                     count: actualDiscardAmount,
+                    minCount: actualDiscardAmount,
+                    maxCount: actualDiscardAmount,
                     availableCards: eligibleCards,
                     prompt: `Select ${actualDiscardAmount} card${actualDiscardAmount !== 1 ? 's' : ''} to discard:`,
                 });

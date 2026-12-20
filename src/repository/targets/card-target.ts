@@ -48,8 +48,18 @@ export type SingleChoiceCardTarget<TRef extends string = string> = {
 } & CardZone;
 
 /**
- * A card target requiring a choice of multiple (up to `count`) cards matching `criteria`.
- * `count` may be an EffectValue, evaluated when the effect resolves.
+ * How many cards a multi-choice picks: exactly `count`, or between `min` and `max`, where `max`
+ * defaults to every matching card. Each may be an EffectValue, evaluated when the effect resolves.
+ * Fewer cards are picked when fewer match.
+ */
+export type MultiChoiceCount =
+    | { count: number | EffectValue }
+    | { min: number | EffectValue; max?: number | EffectValue };
+
+/**
+ * A card target requiring a choice of several cards matching `criteria`.
+ * @example { type: 'multi-choice', chooser: 'self', player: 'self', location: 'hand', count: 2 } // Exactly 2 cards from your hand
+ * @example { type: 'multi-choice', chooser: 'self', player: 'opponent', location: 'hand', min: 0 } // Any number of cards from the opponent's hand
  */
 export type MultiChoiceCardTarget<TRef extends string = string> = {
     type: 'multi-choice';
@@ -57,8 +67,7 @@ export type MultiChoiceCardTarget<TRef extends string = string> = {
     /** Whose cards are chosen from, which can differ from the chooser */
     player: 'self' | 'opponent';
     criteria?: CardCriteria;
-    count: number | EffectValue;
-} & CardZone;
+} & MultiChoiceCount & CardZone;
 
 /**
  * Up to `count` cards picked at random from the cards matching `criteria`.

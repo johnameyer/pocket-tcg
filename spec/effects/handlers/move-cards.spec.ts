@@ -104,6 +104,15 @@ describe('Move Cards Effect', () => {
                     destination: { location: 'deck', placement: 'shuffle' },
                 }],
             },
+            'range-discard-supporter': {
+                templateId: 'range-discard-supporter',
+                name: 'Range Discard Supporter',
+                effects: [{
+                    type: 'move-cards',
+                    source: { type: 'multi-choice', chooser: 'self', player: 'self', location: 'hand', min: 1, max: 2 },
+                    destination: { location: 'discard' },
+                }],
+            },
             'hand-swap-supporter': {
                 templateId: 'hand-swap-supporter',
                 name: 'Hand Swap Supporter',
@@ -349,6 +358,50 @@ describe('Move Cards Effect', () => {
             expect(opponentView.availableCards).to.deep.equal([], 'The opponent should not see the top cards');
             expect(opponentView.count).to.equal(1, 'The opponent can still see that a card is being chosen');
         }
+    });
+
+    describe('choosing a range of cards', () => {
+        const run = (selected: string[] | undefined) => runTestGame({
+            actions: [
+                new PlayCardResponseMessage('range-discard-supporter', 'supporter'),
+                ...(selected ? [ new SelectCardResponseMessage(selected) ] : []),
+            ],
+            customRepository: testRepository,
+            stateCustomizer: StateBuilder.combine(
+                StateBuilder.withCreatures(0, 'basic-creature'),
+                StateBuilder.withHand(0, [ supporter('range-discard-supporter'), creature, item, item ]),
+            ),
+        });
+
+        it('asks for between the minimum and maximum', () => {
+            const { state } = run(undefined);
+
+            const pending = state.turnState.pendingSelection;
+            expect(pending && isPendingCardSelection(pending)).to.be.true;
+            if (pending && isPendingCardSelection(pending)) {
+                expect(pending.minCount).to.equal(1);
+                expect(pending.maxCount).to.equal(2);
+            }
+        });
+
+        it('accepts any number in the range', () => {
+            const { state } = run([ 'basic-item', 'basic-creature' ]);
+
+            expect(state.hand[0].map(card => card.templateId)).to.deep.equal([ 'basic-item' ], 'The two chosen cards should be discarded');
+            expect(state.discard[0].length).to.equal(3, 'The supporter and both chosen cards should be in the discard pile');
+        });
+
+        it('rejects fewer than the minimum', () => {
+            const { state } = run([]);
+
+            expect(state.hand[0].length).to.equal(3, 'No card should be discarded');
+        });
+
+        it('rejects more than the maximum', () => {
+            const { state } = run([ 'basic-item', 'basic-item', 'basic-creature' ]);
+
+            expect(state.hand[0].length).to.equal(3, 'No card should be discarded');
+        });
     });
 
     describe('counting the top of the deck', () => {

@@ -14,7 +14,7 @@ import { ResolutionRequirement, EffectHandler, isEnergyResolutionTarget, isCardR
 import { effectHandlers } from './handlers/effect-handlers-map.js';
 import { FieldTargetResolver, TargetResolutionResult } from './target-resolvers/field-target-resolver.js';
 import { EnergyTargetResolver, EnergyOption, ResolvedMultiEnergyTarget } from './target-resolvers/energy-target-resolver.js';
-import { CardTargetResolver } from './target-resolvers/card-target-resolver.js';
+import { CardTargetResolver, PromptedCardTarget } from './target-resolvers/card-target-resolver.js';
 import { ChoiceTargetResolver } from './target-resolvers/choice-target-resolver.js';
 import { EffectQueueProcessor } from './effect-queue-processor.js';
 import { getChoosingPlayer } from './chooser-utils.js';
@@ -232,6 +232,7 @@ export class EffectApplier {
 
                 if (result.type === 'requires-selection') {
                     const playerId = getChoosingPlayer(result.target.chooser, context);
+                    const { minCount, maxCount } = this.cardSelectionBounds(result.target);
                     const pendingCardSelection: PendingCardSelection = {
                         selectionType: 'card',
                         effect: resolvedEffect,
@@ -240,7 +241,9 @@ export class EffectApplier {
                         playerId,
                         location: target.location,
                         ownerId: CardTargetResolver.getZoneOwners(target, context.sourcePlayer)[0],
-                        count: result.target.type === 'multi-choice' ? result.target.count : 1,
+                        count: maxCount,
+                        minCount,
+                        maxCount,
                         availableCards: result.availableCards,
                         resolutionIndex: i,
                     };
@@ -339,6 +342,18 @@ export class EffectApplier {
         }
 
         return { effect: resolvedEffect, resolved };
+    }
+
+    /**
+     * How many cards a card choice may pick: exactly one, or between a multi-choice's evaluated bounds.
+     */
+    private static cardSelectionBounds(target: PromptedCardTarget): { minCount: number; maxCount: number } {
+        switch (target.type) {
+            case 'single-choice':
+                return { minCount: 1, maxCount: 1 };
+            case 'multi-choice':
+                return { minCount: target.min, maxCount: target.max };
+        }
     }
 
     /**

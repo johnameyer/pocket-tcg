@@ -9,9 +9,12 @@ import { CardCriteriaFilter } from '../filters/card-criteria-filter.js';
 import { getCountFromView, resolveCount } from '../effect-utils.js';
 
 /**
- * A choice card target as put to the player, with any multi-choice `count` evaluated to the number of cards to choose.
+ * A choice card target as put to the player, with a multi-choice's bounds evaluated to the fewest and most cards
+ * that may be chosen.
  */
-export type PromptedCardTarget = SingleChoiceCardTarget | (MultiChoiceCardTarget & { count: number });
+export type PromptedCardTarget =
+    | SingleChoiceCardTarget
+    | (MultiChoiceCardTarget & { min: number; max: number });
 
 /**
  * Result of resolving a `CardTarget` through the generic ResolutionRequirement pipeline.
@@ -95,17 +98,19 @@ export class CardTargetResolver {
         }
 
         if (target.type === 'multi-choice') {
-            // Evaluate the count once: the prompt reads it from the carried target
-            const counted = { ...target, count: resolveCount(target.count, controllers, context) };
-            const count = counted.count;
-            if (count === 0) {
+            // Evaluate the bounds once, never beyond the cards there are: the prompt reads them from the carried target
+            const bounds = this.getMultiChoiceBounds(target, controllers, context);
+            const max = Math.min(bounds.max, candidates.length);
+            const min = Math.min(bounds.min, max);
+            if (max === 0) {
                 // Choosing no cards needs no prompt
                 return toResolved([]);
             }
-            if (candidates.length <= count) {
+            if (min === candidates.length) {
+                // Every card must be chosen, so there is nothing to ask
                 return toResolved(candidates);
             }
-            return { type: 'requires-selection', availableCards: candidates.map(candidate => candidate.card), target: counted };
+            return { type: 'requires-selection', availableCards: candidates.map(candidate => candidate.card), target: { ...target, min, max }};
         }
 
         // single-choice
@@ -213,13 +218,30 @@ export class CardTargetResolver {
      */
     static getPickCountFromView(target: UnresolvedCardTarget, handlerData: HandlerData, cardRepository: CardRepository, sourcePlayer: number): number {
         const limits: number[] = [];
-        if (target.type === 'random' || target.type === 'multi-choice') {
+        if (target.type === 'random' || target.type === 'multi-choice' && 'count' in target) {
             limits.push(getCountFromView(target.count, handlerData, cardRepository, sourcePlayer));
+        }
+        if (target.type === 'multi-choice' && 'max' in target && target.max !== undefined) {
+            limits.push(getCountFromView(target.max, handlerData, cardRepository, sourcePlayer));
         }
         if (target.location === 'deck' && target.window) {
             limits.push(getCountFromView(target.window.n, handlerData, cardRepository, sourcePlayer));
         }
         return Math.min(Infinity, ...limits);
+    }
+
+    /**
+     * The fewest and most cards a multi-choice asks for; without a max, it may pick every matching card.
+     */
+    private static getMultiChoiceBounds(target: MultiChoiceCardTarget, controllers: Controllers, context: EffectContext): { min: number; max: number } {
+        if ('count' in target) {
+            const count = resolveCount(target.count, controllers, context);
+            return { min: count, max: count };
+        }
+        return {
+            min: resolveCount(target.min, controllers, context),
+            max: target.max === undefined ? Infinity : resolveCount(target.max, controllers, context),
+        };
     }
 
     /**

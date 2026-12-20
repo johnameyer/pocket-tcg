@@ -1071,10 +1071,8 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                         return true; // No pending card selection - validation fails
                     }
                     
-                    const expectedCount = pendingSelection.count || 1;
-                    
                     // Validate count
-                    if (message.cardTemplateIds.length !== expectedCount) {
+                    if (message.cardTemplateIds.length < pendingSelection.minCount || message.cardTemplateIds.length > pendingSelection.maxCount) {
                         return true; // Wrong number of cards selected
                     }
                     

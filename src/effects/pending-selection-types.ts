@@ -85,12 +85,12 @@ export type PendingCardSelection = BasePendingSelection & {
     location: CardLocation;
     /** The player whose cards these are, which can differ from the chooser (`playerId`) */
     ownerId: number;
-    /** Number of cards to select */
+    /** Number of cards to select; the most that may be selected */
     count: number;
-    /** Minimum number of cards (defaults to count) */
-    minCount?: number;
-    /** Maximum number of cards (defaults to count) */
-    maxCount?: number;
+    /** Fewest cards that may be selected */
+    minCount: number;
+    /** Most cards that may be selected */
+    maxCount: number;
     /** Optional: filter by card type */
     cardType?: 'creature' | 'item' | 'supporter' | 'tool';
     /** The cards available for selection, including their templateIds for display */

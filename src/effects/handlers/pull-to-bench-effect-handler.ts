@@ -7,10 +7,33 @@ import { HandlerData } from '../../game-handler.js';
 import { CardTargetResolver } from '../target-resolvers/card-target-resolver.js';
 import { removeCardFromZone } from '../card-zones.js';
 import { MAX_FIELD_SIZE } from '../../controllers/field-controller.js';
+import { EffectValue } from '../../repository/effect-value-types.js';
+
+/**
+ * How many more creatures a player's bench can take: the bench holds all but the active creature.
+ */
+function freeBenchSlots(player: 'self' | 'opponent'): EffectValue {
+    return {
+        type: 'addition',
+        values: [
+            { type: 'constant', value: MAX_FIELD_SIZE - 1 },
+            {
+                type: 'multiplication',
+                base: { type: 'constant', value: -1 },
+                multiplier: { type: 'count', countType: 'field', criteria: { player, position: 'bench' }},
+            },
+        ],
+    };
+}
 
 export class PullToBenchEffectHandler extends AbstractEffectHandler<PullToBenchEffect> {
     getResolutionRequirements(effect: PullToBenchEffect): ResolutionRequirement[] {
-        return [{ targetProperty: 'source', target: effect.source, required: true }];
+        const { source } = effect;
+        // A choice of a range of creatures can't offer more than there is room for on the bench they go to
+        const target = source.type === 'multi-choice' && 'min' in source && source.max === undefined
+            ? { ...source, max: freeBenchSlots(source.player) }
+            : source;
+        return [{ targetProperty: 'source', target, required: true }];
     }
 
     /**

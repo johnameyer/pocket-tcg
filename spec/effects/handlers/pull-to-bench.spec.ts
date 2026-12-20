@@ -3,8 +3,20 @@ import { StateBuilder } from '../../helpers/state-builder.js';
 import { runTestGame } from '../../helpers/test-helpers.js';
 import { MockCardRepository } from '../../mock-repository.js';
 import { AttackResponseMessage } from '../../../src/messages/response/attack-response-message.js';
+import { PlayCardResponseMessage } from '../../../src/messages/response/play-card-response-message.js';
+import { SelectCardResponseMessage } from '../../../src/messages/response/select-card-response-message.js';
+import { isPendingCardSelection } from '../../../src/effects/pending-selection-types.js';
 
 const testRepository = new MockCardRepository({
+    supporters: {
+        'bench-boss': {
+            templateId: 'bench-boss',
+            name: 'Bench Boss',
+            effects: [
+                { type: 'pull-to-bench', source: { type: 'multi-choice', chooser: 'self', player: 'opponent', location: 'hand', criteria: { cardType: 'creature', stage: 0 }, min: 0 }},
+            ],
+        },
+    },
     creatures: {
         'basic-creature': {
             templateId: 'basic-creature',
@@ -320,5 +332,79 @@ describe('Bench From Deck Effect', () => {
             'The stage 1 creature should be benched',
         );
         expect(state.deck[0].map(card => card.templateId)).to.deep.equal([ 'basic-creature' ], 'The basic creature should stay in the deck');
+    });
+
+    describe('choosing any number of creatures from the opponent\'s hand', () => {
+        const boss = { templateId: 'bench-boss', type: 'supporter' as const };
+        const opponentHand = [ c('basic-creature'), c('stage1-creature'), c('bench-puller'), { templateId: 'basic-item', type: 'item' as const }];
+        const run = (selected: string[] | undefined, opponentBench: string[] = []) => runTestGame({
+            actions: [
+                new PlayCardResponseMessage('bench-boss', 'supporter'),
+                ...(selected ? [ new SelectCardResponseMessage(selected) ] : []),
+            ],
+            customRepository: testRepository,
+            stateCustomizer: StateBuilder.combine(
+                StateBuilder.withCreatures(0, 'basic-creature'),
+                StateBuilder.withCreatures(1, 'basic-creature', opponentBench),
+                StateBuilder.withHand(0, [ boss ]),
+                StateBuilder.withHand(1, opponentHand),
+            ),
+        });
+        const benched = (state: ReturnType<typeof run>['state']) => state.field.creatures[1].slice(1).map(creature => creature.evolutionStack[0].templateId);
+
+        it('offers every basic creature, from none up to all of them', () => {
+            const { state } = run(undefined);
+
+            const pending = state.turnState.pendingSelection;
+            expect(pending && isPendingCardSelection(pending)).to.be.true;
+            if (pending && isPendingCardSelection(pending)) {
+                expect(pending.playerId).to.equal(0, 'You should choose');
+                expect(pending.availableCards.map(card => card.templateId)).to.deep.equal([ 'basic-creature', 'bench-puller' ], 'Only the basic creatures should be offered');
+                expect(pending.minCount).to.equal(0, 'You may choose none');
+                expect(pending.maxCount).to.equal(2, 'You may choose all of them');
+            }
+        });
+
+        it('benches nothing when you choose none', () => {
+            const { state } = run([]);
+
+            expect(benched(state)).to.deep.equal([], 'No creature should be benched');
+            expect(state.hand[1].length).to.equal(4, 'The opponent\'s hand should be unchanged');
+            expect(state.hand[0].length).to.equal(0, 'The supporter should still be played');
+        });
+
+        it('benches only the creatures you choose', () => {
+            const { state } = run([ 'bench-puller' ]);
+
+            expect(benched(state)).to.deep.equal([ 'bench-puller' ]);
+            expect(state.hand[1].map(card => card.templateId)).to.deep.equal([ 'basic-creature', 'stage1-creature', 'basic-item' ]);
+        });
+
+        it('benches all of them when you choose them all', () => {
+            const { state } = run([ 'basic-creature', 'bench-puller' ]);
+
+            expect(benched(state)).to.deep.equal([ 'basic-creature', 'bench-puller' ]);
+            expect(state.hand[1].map(card => card.templateId)).to.deep.equal([ 'stage1-creature', 'basic-item' ]);
+        });
+
+        it('offers no more than there is room for on the opponent\'s bench', () => {
+            const { state } = run(undefined, [ 'basic-creature', 'basic-creature' ]);
+
+            const pending = state.turnState.pendingSelection;
+            expect(pending && isPendingCardSelection(pending) && pending.maxCount).to.equal(1, 'Only one bench slot is free');
+        });
+
+        it('rejects choosing more than there is room for', () => {
+            const { state } = run([ 'basic-creature', 'bench-puller' ], [ 'basic-creature', 'basic-creature' ]);
+
+            expect(benched(state)).to.deep.equal([ 'basic-creature', 'basic-creature' ], 'The bench should be unchanged');
+            expect(state.hand[1].length).to.equal(4, 'The opponent\'s hand should be unchanged');
+        });
+
+        it('can\'t be played when the opponent\'s bench is full', () => {
+            const { state } = run(undefined, [ 'basic-creature', 'basic-creature', 'basic-creature' ]);
+
+            expect(state.hand[0].map(card => card.templateId)).to.deep.equal([ 'bench-boss' ], 'The supporter should stay in hand');
+        });
     });
 });

@@ -309,8 +309,8 @@ export class IntermediaryHandler extends GameHandler {
     }
     
     private async handleCardInHandSelection(handlerData: HandlerData, responsesQueue: HandlerResponsesQueue<ResponseMessage>, pendingSelection: PendingCardSelection): Promise<void> {
-        const { count, availableCards } = pendingSelection;
-        
+        const { count, minCount, maxCount, availableCards } = pendingSelection;
+
         if (availableCards.length === 0) {
             return;
         }
@@ -342,21 +342,18 @@ export class IntermediaryHandler extends GameHandler {
         
         const prompt = pendingSelection.prompt || `Select ${count} card(s):`;
         
-        if (count === 1) {
+        if (minCount === 1 && maxCount === 1) {
             // Single selection
             const [ sent, received ] = this.intermediary.form({
                 type: 'list',
                 message: [ prompt ],
                 choices: cardOptions,
             });
-            
+
             const selected = (await received)[0] as string;
             responsesQueue.push(new SelectCardResponseMessage([ selected ]));
         } else {
             // Multiple selection
-            const minCount = pendingSelection.minCount ?? count;
-            const maxCount = pendingSelection.maxCount ?? count;
-            
             const [ sent, received ] = this.intermediary.form({
                 type: 'checkbox',
                 message: [ prompt ],
