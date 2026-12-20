@@ -2,213 +2,115 @@
 
 <div align="center">
 
-![GitHub Latest Commit](https://img.shields.io/github/last-commit/johnameyer/pocket-tcg?label=Latest%20Commit)
-[![Documentation](https://img.shields.io/static/v1?label=docs&message=hosted&color=informational&logo=typescript)](https://johnameyer.github.io/pocket-tcg)
+[![Github CI](https://img.shields.io/github/actions/workflow/status/johnameyer/pocket-tcg/ci.yml?logo=github)](https://github.com/johnameyer/pocket-tcg/actions)
+[![GitHub Last Commit](https://img.shields.io/github/last-commit/johnameyer/pocket-tcg?logo=github)](https://github.com/johnameyer/pocket-tcg)
 </div>
 
-This is an implementation of a trading card game battle system in Typescript written on the [@cards-ts framework](https://github.com/johnameyer/cards-ts). It contains no actual game data and is intended for research purposes around gameplay strategization.
+A trading card game battle engine in TypeScript, built on the [cards-ts framework](https://github.com/johnameyer/cards-ts). It implements the rules of play (setup, turns, energy, attacks, evolution, abilities, tools, stadiums, special conditions, knockouts and points) and lets you describe cards as plain data. It is intended for research into gameplay strategy, such as bots and simulations.
 
-Developed mainly though generative AI so even with test coverage there is a chance of bugs.
+It deliberately contains **no card data**: no real card names or definitions. You supply cards through a `CardRepository`. Card data is kept in a separate game-data package.
 
-## Features
+Most of it was written with generative AI. It has test coverage, but bugs are still possible.
 
-### Core Battle System
-- ✅ Card battles with HP and damage tracking
-- ✅ Active card and bench management (max 3 benched cards)
-- ✅ Card evolution system (Basic → Stage 1 → Stage 2)
-- ✅ Attack system with damage calculation
-- ✅ Knockout detection and handling
-- ✅ Points-based winning system (3 points to win)
-- ✅ Turn-based gameplay with state machine architecture
+## Related projects
 
-### Card Management
-- ✅ Evolution chains (multiple evolution stages)
-- ✅ Card promotion from bench to active
-- ✅ Evolution restrictions (once per turn, not on first turn)
-- ✅ Individual card instance tracking for evolution logic
+- [cards-ts](https://github.com/johnameyer/cards-ts): the framework this engine is built on (state machine, controllers, handlers, CLI presenter). Its [wiki](https://github.com/johnameyer/cards-ts/tree/master/wiki) explains the architecture.
+- [pocket-tcg-deck-simulations](https://github.com/johnameyer/pocket-tcg-deck-simulations): runs many games between decks and reports win rates, using this engine plus a game-data export.
+- [ismcts](https://github.com/johnameyer/ismcts): an information set Monte Carlo tree search player for cards-ts games, used by the simulations.
 
-### Game Flow
-- ✅ Game setup with active card selection
-- ✅ Turn structure with Draw, Main, Attack, and Checkup phases
-- ✅ Hand and deck management
-- ✅ Bot opponents for single-player games
-- ✅ Turn counter and state tracking
-- ✅ Customizable game parameters (hand size, turn limits)
+## Quickstart
 
-### Energy System
-- ✅ Energy Zone with automatic generation
-- ✅ Energy attachment mechanics
-- ✅ Energy-based attack requirements
-- ✅ Multi-type Energy generation
-- ✅ Energy accelerator effects
-
-### Special Conditions
-- ✅ Asleep, Burned, Confused, Paralyzed, Poisoned
-- ✅ Special condition interactions and removal
-- ✅ Status effect damage between turns
-
-### Advanced Mechanics
-- ✅ Tool attachment system
-- ✅ Card abilities (passive effects)
-- ✅ Retreating with Energy costs
-- ✅ Weakness (+20 damage) system
-- ✅ First turn restrictions
-- ✅ Turn limits (default 30 turns, customizable)
-- ✅ Hand size limits (default 10 cards, customizable)
-- ✅ Stadium cards with persistent field effects
-
-### Passive Effects System
-- ✅ Damage prevention effects
-- ✅ Damage reduction effects
-- ✅ Damage boost effects
-- ✅ HP bonus effects
-- ✅ Retreat prevention effects
-- ✅ Retreat cost modifiers (increase/decrease)
-- ✅ Attack prevention effects
-- ✅ Card playing prevention (by card type)
-- ✅ Energy attachment prevention
-- ✅ Attack energy cost modifiers
-- ✅ Evolution flexibility effects
-
-### Battle Features
-- ✅ Special ex cards (2 points when knocked out)
-- ✅ Mega ex cards (3 points when knocked out)
-- ✅ Ex protection effects (prevent damage from ex/mega ex cards)
-- ✅ Coin flip mechanics for attacks/effects
-- ✅ Special condition checkup phase
-
-## Running
-
-After building, start the game:
+The package is not published to npm yet. Depend on it from git (`"@cards-ts/pocket-tcg": "github:johnameyer/pocket-tcg#<commit>"`), or clone and build it:
 
 ```bash
-node dist/start.js
-```
-
-The game supports customizable parameters via command line arguments. Use `--help` to see all available options:
-
-```bash
-node dist/start.js --help
-```
-
-## Using Custom Card Definitions
-
-This package exports all card type definitions, allowing you to create your own card repositories with custom creatures, supporters, items, tools, and stadiums.
-
-### Example Usage
-
-```typescript
-import { 
-  CardRepository, 
-  CreatureData, 
-  SupporterData, 
-  ItemData, 
-  ToolData,
-  StadiumData 
-} from '@cards-ts/pocket-tcg';
-
-// Define your custom creatures
-const myCreatures = new Map<string, CreatureData>();
-myCreatures.set('my-creature', {
-  templateId: 'my-creature',
-  name: 'My Creature',
-  maxHp: 100,
-  type: 'fire',
-  weakness: 'water',
-  retreatCost: 1,
-  attacks: [
-    { 
-      name: 'Fireball', 
-      damage: 30, 
-      energyRequirements: [{ type: 'fire', amount: 2 }] 
-    }
-  ]
-});
-
-// Define your custom supporters
-const mySupporters = new Map<string, SupporterData>();
-mySupporters.set('my-supporter', {
-  templateId: 'my-supporter',
-  name: 'My Supporter',
-  effects: [
-    { 
-      type: 'draw', 
-      amount: { type: 'constant', value: 3 } 
-    }
-  ]
-});
-
-// Create a card repository with your custom cards
-const cardRepository = new CardRepository(
-  myCreatures,
-  mySupporters,
-  new Map<string, ItemData>(),
-  new Map<string, ToolData>()
-);
-
-// Use the repository with the game factory
-// (see game-factory.ts for more details)
-```
-
-### Exported Types
-
-The package exports all necessary types for card definitions:
-
-- **Card Types**: `CreatureData`, `SupporterData`, `ItemData`, `ToolData`, `StadiumData`
-- **Effect Types**: `Effect`, `HpEffect`, `StatusEffect`, `DrawEffect`, `EnergyEffect`, and more
-- **Target Types**: `Target`, `FixedTarget`, `SingleChoiceTarget`, `MultiChoiceTarget`, `AllMatchingTarget`
-- **Condition Types**: `Condition` for conditional effects
-- **Energy Types**: `AttachableEnergyType`, `EnergyRequirementType`
-- **Effect Values**: `EffectValue`, `ConstantValue`, `ResolvedValue`, `ConditionalValue`, and more
-- **Repository**: `CardRepository` class for managing card data
-
-### Stadium Cards
-
-Stadium cards are a special trainer card type that provide persistent field-wide effects:
-
-- Only one stadium can be active at a time
-- Playing a new stadium replaces the current one (discarded to owner's pile)
-- Cannot play a stadium with the same name as the active stadium
-- Only one stadium can be played per turn (similar to supporters)
-- Stadium effects persist until replaced or removed
-- Support for passive effects like HP bonuses, damage modifiers, retreat cost changes, etc.
-
-## Development
-
-### Building
-
-```bash
+pnpm install
 pnpm run build
 ```
 
-### Testing
+Define a few cards, then run a game between two built-in bots:
 
-```bash
-# Run all tests
-pnpm test
+```typescript
+import { CardRepository, gameFactory, type CreatureData, type SupporterData } from '@cards-ts/pocket-tcg';
 
-# Run specific tests
-pnpm test -- --grep 'Target'
+const creatures: Record<string, CreatureData> = {
+    'ember-pup': {
+        templateId: 'ember-pup',
+        name: 'Ember Pup',
+        type: 'fire',
+        weakness: 'water',
+        maxHp: 60,
+        retreatCost: 1,
+        attacks: [{
+            name: 'Singe',
+            damage: 20,
+            energyRequirements: [{ type: 'fire', amount: 1 }],
+            effects: [{ type: 'status', condition: 'burn', target: { type: 'contextual', reference: 'defender' } }],
+        }],
+    },
+};
+
+const supporters: Record<string, SupporterData> = {
+    'field-notes': {
+        templateId: 'field-notes',
+        name: 'Field Notes',
+        effects: [{ type: 'draw', amount: { type: 'constant', value: 2 } }],
+    },
+};
+
+// CardRepository(creatures, supporters, items, tools, stadiums): each argument is a Record keyed by templateId
+const factory = gameFactory(new CardRepository(creatures, supporters));
+
+const deck = [ ...Array(16).fill('ember-pup'), ...Array(4).fill('field-notes') ];
+const driver = factory.getGameDriver(
+    [ factory.getDefaultBotHandlerChain(), factory.getDefaultBotHandlerChain() ],
+    { initialDecks: [ deck, deck ], playerEnergyTypes: [[ 'fire' ], [ 'fire' ]], maxHandSize: 10, maxTurns: 30 },
+    [ 'Alice', 'Bob' ],
+);
+
+await driver.start();
 ```
 
-## 📚 Documentation Links
+Use `factory.getIntermediaryHandlerChain(intermediary)` in place of a bot to seat a human player. [`src/start.ts`](src/start.ts) shows how to do that with the cards-ts command-line presenter.
 
-**Architecture & Framework:**
+### Command line
 
-- [Cards-TS Framework](https://github.com/johnameyer/cards-ts) - The core framework this implementation is built on
-- [Framework Documentation](https://johnameyer.github.io/cards-ts) - Hosted documentation for the Cards-TS framework
+`node dist/start.js --help` lists the CLI options (`--maxHandSize`, `--maxTurns`, `--name`). The CLI starts with an empty card repository and empty decks, so on its own it cannot get past setup. It is a template for wiring in your own cards, not a playable game.
 
-**Related Packages:**
+## Key concepts
 
-- [@cards-ts/core](https://github.com/johnameyer/cards-ts/tree/master/libs/core) - Core game mechanics and state management
-- [@cards-ts/state-machine](https://github.com/johnameyer/cards-ts/tree/master/libs/state-machine) - Turn-based state machine implementation
+Card definitions are plain, serializable data. The TypeScript types are the reference: each type in [`src/repository/`](src/repository/) has JSDoc with examples. The package root re-exports what [`src/repository/index.ts`](src/repository/index.ts) lists, plus `gameFactory`, `IntermediaryHandler` and a few handler-data types (see [`src/index.ts`](src/index.ts)).
 
-## 📝 Versioning
+- **Cards**: [`card-types.ts`](src/repository/card-types.ts) defines `CreatureData`, `SupporterData`, `ItemData`, `ToolData` and `StadiumData`. Creatures have HP, a type, an optional weakness, a retreat cost, attacks, an optional ability, and an evolution `stage` / `previousStageName`. They can also have `ex` / `mega` attributes, which award more points when the creature is knocked out.
+- **Effects**: [`effect-types.ts`](src/repository/effect-types.ts) defines what a card *does*, as a discriminated union on `type` (for example `hp`, `draw`, `status`, `energy-attach`, `search`, `switch`). Effects can be combined with `conditional-delegation`, `choice-delegation`, `try-then` and `delayed`.
+- **Passives**: a `{ type: 'passive', modifier }` effect registers a lasting modifier, such as damage reduction or boost, HP bonus, retreat cost change, or blocking attacks, card plays or energy attachment. Passives last for a [`Duration`](src/repository/duration-types.ts) (`until-end-of-turn`, `until-end-of-next-turn`, `while-in-play`). Tools and stadiums with no trigger hold passives only.
+- **Triggers**: the `Trigger` union in `card-types.ts` controls when an ability or tool fires (manual, passive, on-play, damaged, start or end of turn, and others). `TriggerContextualRefs` decides which contextual targets each trigger can use. For example, `'defender'` is valid in attack effects and `'attacker'` in `damaged` triggers. The compiler checks this.
+- **Targets**: [`targets/`](src/repository/targets/) says *what* an effect applies to. Targets can be fixed (`self`/`opponent` active), contextual, chosen by a player (`single-choice` / `multi-choice`), or `all-matching` some [criteria](src/repository/criteria/). Card, energy and choice targets follow the same pattern.
+- **Values**: [`effect-value-types.ts`](src/repository/effect-value-types.ts) covers every numeric amount. A value can be a constant, a coin flip, a count of cards, energy or damage, an arithmetic combination, or a conditional or comparison.
 
-We use [SemVer](http://semver.org/) for versioning. For the versions available, see the [tags on this repository](https://github.com/johnameyer/cards-ts/tags).
+Effects are carried out by the handlers in [`src/effects/handlers/`](src/effects/handlers/). Each effect type maps to one handler in a type-checked map in `effect-handlers-map.ts`. The `CardRepository` is in [`card-repository.ts`](src/repository/card-repository.ts).
+
+## Development
+
+```bash
+pnpm install
+pnpm run build   # compile to dist/
+pnpm run lint    # eslint
+pnpm test        # type-check specs, then run mocha
+pnpm test -- --grep 'Target'   # run matching tests only
+```
+
+CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs lint, build and test on Node 20. Before contributing, read [AGENTS.md](AGENTS.md), which covers the project layout, architecture rules (controllers, handlers, event handler), naming, and testing conventions.
+
+## Versioning
+
+We use [SemVer](http://semver.org/) for versioning. The package is pre-release (`0.0.x`) and has no tagged versions yet. See the [tags on this repository](https://github.com/johnameyer/pocket-tcg/tags).
+
+## License
+
+[MIT](LICENSE)
 
 ## Authors
 
 * **John Meyer** - *Initial work* - [johnameyer](https://github.com/johnameyer)
 
-See also the list of [contributors](https://github.com/johnameyer/cards-ts/contributors) who participated in this project.
+See also the list of [contributors](https://github.com/johnameyer/pocket-tcg/contributors) who participated in this project.
