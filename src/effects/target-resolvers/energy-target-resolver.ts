@@ -3,7 +3,7 @@ import { Controllers } from '../../controllers/controllers.js';
 import { EffectContext } from '../effect-context.js';
 import { EnergyRequirementType } from '../../repository/energy-types.js';
 import { EnergyDictionary } from '../../controllers/energy-controller.js';
-import { getCurrentInstanceId, getFieldInstanceId } from '../../utils/field-card-utils.js';
+import { getFieldInstanceId } from '../../utils/field-card-utils.js';
 import { HandlerData } from '../../game-handler.js';
 import { CardRepository } from '../../repository/card-repository.js';
 import { resolveCount } from '../effect-utils.js';
@@ -410,11 +410,12 @@ export class EnergyTargetResolver {
         criteria: EnergyCriteria | undefined,
         controllers: Controllers,
     ): Partial<Record<EnergyRequirementType, number>> {
-        const creature = controllers.field.getRawCardByPosition(position.playerId, position.fieldIndex);
-        if (!creature) {
+        // Energy is attached to the creature's stable field instance, which persists through evolution
+        const fieldInstanceId = controllers.field.getFieldInstanceId(position.playerId, position.fieldIndex);
+        if (!fieldInstanceId) {
             return {};
         }
-        const attachedEnergy = controllers.energy.getAttachedEnergyByInstance(getCurrentInstanceId(creature));
+        const attachedEnergy = controllers.energy.getAttachedEnergyByInstance(fieldInstanceId);
         return this.filterEnergyByCriteria(attachedEnergy, criteria);
     }
 

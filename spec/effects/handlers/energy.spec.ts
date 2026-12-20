@@ -11,6 +11,8 @@ import { EnergyDiscardEffectHandler } from '../../../src/effects/handlers/energy
 import { CardPlayedEffectContext } from '../../../src/effects/effect-context.js';
 import { EnergyAttachEffect, EnergyDiscardEffect } from '../../../src/repository/effect-types.js';
 import { HandlerDataBuilder } from '../../helpers/handler-data-builder.js';
+import { EvolveResponseMessage } from '../../../src/messages/response/evolve-response-message.js';
+import { getCurrentTemplateId } from '../../../src/utils/field-card-utils.js';
 
 // Helper to get total energy from an energy dictionary
 function getTotalEnergy(energyDict: EnergyDictionary): number {
@@ -791,6 +793,87 @@ describe('Energy Effect', () => {
             expect(getExecutedCount()).to.equal(1, 'The duplicate selection is invalid and discarded by the fallback');
             const energyState = state.energy;
             expect(energyState.attachedEnergyByInstance['basic-creature-distribution-0-0'].fire).to.equal(0);
+        });
+    });
+    describe('Energy on an evolved creature', () => {
+        const evolvedEnergyRepository = new MockCardRepository({
+            supporters: {
+                'discard-own-active-supporter': {
+                    templateId: 'discard-own-active-supporter',
+                    name: 'Discard Own Active Supporter',
+                    effects: [{
+                        type: 'energy-discard',
+                        energySource: {
+                            type: 'fixed',
+                            source: { location: 'field', fieldTarget: { type: 'fixed', player: 'self', position: 'active' }},
+                            criteria: { energyTypes: [ 'fire' ] },
+                            count: 1,
+                        },
+                    }],
+                },
+                'discard-chosen-energy-supporter': {
+                    templateId: 'discard-chosen-energy-supporter',
+                    name: 'Discard Chosen Energy Supporter',
+                    effects: [{
+                        type: 'energy-discard',
+                        energySource: {
+                            type: 'fixed',
+                            source: { location: 'field', fieldTarget: { type: 'single-choice', chooser: 'self', criteria: { player: 'self', location: 'field' }}},
+                            criteria: { energyTypes: [ 'water' ] },
+                            count: 1,
+                        },
+                    }],
+                },
+            },
+        });
+
+        it('discards energy attached before the creature evolved', () => {
+            const { state, getExecutedCount } = runTestGame({
+                actions: [
+                    new EvolveResponseMessage('evolution-creature', 0),
+                    new PlayCardResponseMessage('discard-own-active-supporter', 'supporter'),
+                ],
+                customRepository: evolvedEnergyRepository,
+                stateCustomizer: StateBuilder.combine(
+                    StateBuilder.withCreatures(0, 'basic-creature'),
+                    StateBuilder.withCreatures(1, 'basic-creature'),
+                    StateBuilder.withHand(0, [
+                        { templateId: 'evolution-creature', type: 'creature' },
+                        { templateId: 'discard-own-active-supporter', type: 'supporter' },
+                    ]),
+                    StateBuilder.withEnergy('basic-creature-0', { fire: 2, water: 1 }),
+                ),
+            });
+
+            expect(getExecutedCount()).to.equal(2, 'Evolution and supporter both executed');
+            expect(getCurrentTemplateId(state.field.creatures[0][0])).to.equal('evolution-creature');
+            expect(state.hand[0]).to.be.empty;
+            expect(state.energy.attachedEnergyByInstance['basic-creature-0'].fire).to.equal(1, 'One fire discarded from the evolved creature');
+            expect(state.energy.attachedEnergyByInstance['basic-creature-0'].water).to.equal(1, 'Water unaffected');
+        });
+
+        it('offers an evolved creature holding matching energy as a source to choose', () => {
+            const { state, getExecutedCount } = runTestGame({
+                actions: [
+                    new EvolveResponseMessage('evolution-creature', 1),
+                    new PlayCardResponseMessage('discard-chosen-energy-supporter', 'supporter'),
+                ],
+                customRepository: evolvedEnergyRepository,
+                stateCustomizer: StateBuilder.combine(
+                    StateBuilder.withCreatures(0, 'high-hp-creature', [ 'basic-creature' ]),
+                    StateBuilder.withCreatures(1, 'basic-creature'),
+                    StateBuilder.withHand(0, [
+                        { templateId: 'evolution-creature', type: 'creature' },
+                        { templateId: 'discard-chosen-energy-supporter', type: 'supporter' },
+                    ]),
+                    StateBuilder.withEnergy('basic-creature-0-0', { water: 2 }),
+                ),
+            });
+
+            expect(getExecutedCount()).to.equal(2, 'Evolution and supporter both executed');
+            expect(getCurrentTemplateId(state.field.creatures[0][1])).to.equal('evolution-creature');
+            expect(state.hand[0]).to.be.empty;
+            expect(state.energy.attachedEnergyByInstance['basic-creature-0-0'].water).to.equal(1, 'The only creature with water is picked automatically');
         });
     });
 });
