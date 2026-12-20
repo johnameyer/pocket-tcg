@@ -11,6 +11,7 @@ import { GameCard } from '../../controllers/card-types.js';
 import { FieldCard } from '../../controllers/field-controller.js';
 import { getCurrentTemplateId, toFieldCard } from '../../utils/field-card-utils.js';
 import { EvolutionMessage } from '../../messages/status/evolution-message.js';
+import { removeCardFromZone } from '../card-zones.js';
 
 /**
  * Handler for the "Rare Candy"-style evolution-skip effect: evolve a Basic creature
@@ -124,7 +125,7 @@ export class EvolutionSkipEffectHandler extends AbstractEffectHandler<EvolutionS
         }
         registerPassiveAbility(controllers, playerId, fieldIndex);
 
-        controllers.hand.removeCards(playerId, [ stage2Card ]);
+        removeCardFromZone(controllers, 'hand', playerId, stage2Card.instanceId);
 
         controllers.players.messageAll(new EvolutionMessage(
             currentData.name,

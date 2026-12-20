@@ -1,13 +1,15 @@
-import { EffectValue } from '../repository/effect-value-types.js';
+import { CountValue, EffectValue } from '../repository/effect-value-types.js';
 import { Controllers } from '../controllers/controllers.js';
 import { AttachableEnergyType } from '../repository/energy-types.js';
 import { FieldCriteria, FieldTargetCriteria } from '../repository/criteria/field-target-criteria.js';
 import { AllMatchingFieldTarget } from '../repository/targets/field-target.js';
+import { CardZone } from '../repository/targets/card-target.js';
 import { CardCriteria } from '../repository/criteria/card-criteria.js';
 import { HandlerData } from '../game-handler.js';
 import { CardRepository } from '../repository/card-repository.js';
 import { EnergyController } from '../controllers/energy-controller.js';
 import { toFieldCard, getFieldInstanceId, getCurrentInstanceId } from '../utils/field-card-utils.js';
+import { getRelativePlayer } from '../utils/player-target-utils.js';
 import { EffectContext, isTriggerContext } from './effect-context.js';
 import { FieldTargetResolver } from './target-resolvers/field-target-resolver.js';
 import { CardTargetResolver } from './target-resolvers/card-target-resolver.js';
@@ -36,7 +38,7 @@ export function getCreatureFromTarget(
  * Useful for effects that target the opponent by default.
  */
 export function getOpponentPlayerId(controllers: Controllers, context: EffectContext): number {
-    return (context.sourcePlayer + 1) % controllers.players.count;
+    return getRelativePlayer('opponent', context.sourcePlayer);
 }
 
 /**
@@ -60,11 +62,11 @@ export function getBenchIndexFromcreatureIndex(fieldIndex: number): number {
 export function getEffectValue(effectValue: EffectValue, controllers: Controllers, context: EffectContext): number {
     if (effectValue.type === 'constant') {
         return effectValue.value;
+    } else if (effectValue.type === 'moved-count') {
+        return context.movedCount ?? 0;
     } else if (effectValue.type === 'player-context-resolved') {
         // Determine player ID based on playerContext
-        const playerIdToUse = effectValue.playerContext === 'self' 
-            ? context.sourcePlayer 
-            : (context.sourcePlayer + 1) % controllers.players.count;
+        const playerIdToUse = getRelativePlayer(effectValue.playerContext, context.sourcePlayer);
         
         switch (effectValue.source) {
             case 'hand-size': {
@@ -154,7 +156,7 @@ function flipUntilTails(headsValue: number, controllers: Controllers): number {
 /**
  * Resolves a count value by counting matching cards/energy/damage based on criteria.
  */
-function getCountValue(countValue: EffectValue & { type: 'count' }, controllers: Controllers, context: EffectContext): number {
+function getCountValue(countValue: CountValue, controllers: Controllers, context: EffectContext): number {
     if (countValue.countType === 'field') {
         // Count field cards matching criteria using FieldTargetResolver
         return countFieldCards(countValue.criteria, controllers, context);
@@ -163,7 +165,7 @@ function getCountValue(countValue: EffectValue & { type: 'count' }, controllers:
         return countEnergy(countValue.fieldCriteria, countValue.energyCriteria, controllers, context);
     } else if (countValue.countType === 'card') {
         // Count cards in hand/deck/discard matching criteria using CardTargetResolver
-        return countCards(countValue.player, countValue.location, countValue.criteria, controllers, context);
+        return countCards(countValue.player, countValue, countValue.criteria, controllers, context);
     } else if (countValue.countType === 'damage') {
         // Count damage on a specific creature
         return countDamage(countValue.fieldCriteria, controllers, context);
@@ -239,15 +241,15 @@ function countEnergy(
  */
 function countCards(
     player: 'self' | 'opponent',
-    location: 'hand' | 'deck' | 'discard' | 'field',
+    zone: CardZone,
     criteria: CardCriteria | undefined,
     controllers: Controllers,
     context: EffectContext,
 ): number {
-    const playerId = player === 'self' ? context.sourcePlayer : (context.sourcePlayer + 1) % controllers.players.count;
+    const playerId = getRelativePlayer(player, context.sourcePlayer);
 
-    // Use CardTargetResolver to get cards at location
-    const cards = CardTargetResolver.getCardsAtLocation(playerId, location, controllers);
+    // Use CardTargetResolver to get the cards in the zone (narrowed to a deck window, if any)
+    const cards = CardTargetResolver.getCardsInZone(playerId, zone, controllers, context);
     
     // Filter by criteria if provided
     if (criteria) {
@@ -341,7 +343,7 @@ export function getEffectValueFromView(effectValue: EffectValue, handlerData: Ha
         if (criteria.player === 'self' && !isOwn || criteria.player === 'opponent' && isOwn) {
             return [];
         }
-        return creatures.filter((creature, fieldIndex) => FieldTargetResolver.creatureMatchesCriteria(toFieldCard(creature), criteria, handlerData, cardRepository, fieldIndex));
+        return creatures.filter((creature, fieldIndex) => FieldTargetResolver.creatureMatchesCriteria(toFieldCard(creature), criteria, handlerData, cardRepository, playerId, fieldIndex));
     });
 
     if (effectValue.type === 'constant') {
@@ -365,4 +367,64 @@ export function getEffectValueFromView(effectValue: EffectValue, handlerData: Ha
         }, 0);
     }
     throw new Error(`Cannot resolve ${effectValue.type} value from a handler view`);
+}
+
+/**
+ * Evaluates a count that card data gives either as a fixed number or as an EffectValue; counts never go below 0.
+ */
+export function resolveCount(count: number | EffectValue, controllers: Controllers, context: EffectContext): number {
+    return Math.max(0, typeof count === 'number' ? count : getEffectValue(count, controllers, context));
+}
+
+/**
+ * Whether a value depends on what earlier effects in the same sequence did, which a view taken before they
+ * happen can't know.
+ */
+export function dependsOnEarlierEffects(effectValue: number | EffectValue): boolean {
+    if (typeof effectValue === 'number') {
+        return false;
+    }
+    switch (effectValue.type) {
+        case 'moved-count':
+            return true;
+        case 'multiplication':
+            return dependsOnEarlierEffects(effectValue.base) || dependsOnEarlierEffects(effectValue.multiplier);
+        case 'addition':
+            return effectValue.values.some(dependsOnEarlierEffects);
+        case 'conditional':
+            return dependsOnEarlierEffects(effectValue.trueValue) || dependsOnEarlierEffects(effectValue.falseValue);
+        case 'comparison':
+            return [ effectValue.left, effectValue.right, effectValue.trueValue, effectValue.falseValue ].some(dependsOnEarlierEffects);
+        case 'coin-flip':
+            return effectValue.flipCount !== undefined && dependsOnEarlierEffects(effectValue.flipCount);
+        default:
+            return false;
+    }
+}
+
+/** Whether `getEffectValueFromView` can evaluate this value */
+function isResolvableFromView(effectValue: EffectValue): boolean {
+    switch (effectValue.type) {
+        case 'constant':
+            return true;
+        case 'comparison':
+            return [ effectValue.left, effectValue.right, effectValue.trueValue, effectValue.falseValue ].every(isResolvableFromView);
+        case 'count':
+            return effectValue.countType === 'field' || effectValue.countType === 'energy';
+        default:
+            return false;
+    }
+}
+
+/**
+ * Evaluates a count from a handler view, for deciding whether an effect can be applied.
+ * Counts the view can't evaluate (random values like coin flips, or hidden information) are taken as 1,
+ * the smallest count that still does something: playability stays optimistic, and should the count come out as 0
+ * when the effect resolves the effect does nothing.
+ */
+export function getCountFromView(count: number | EffectValue, handlerData: HandlerData, cardRepository: CardRepository, sourcePlayer: number): number {
+    if (typeof count === 'number') {
+        return count;
+    }
+    return isResolvableFromView(count) ? Math.max(0, getEffectValueFromView(count, handlerData, cardRepository, sourcePlayer)) : 1;
 }

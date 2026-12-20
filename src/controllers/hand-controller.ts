@@ -52,11 +52,8 @@ export class HandController extends AbstractController<GameCard[][], HandDepende
      * @returns The drawn card, or undefined if unable to draw
      */
     drawCard(playerId: number): GameCard | undefined {
-        const params = this.controllers.params.get();
-        const maxHandSize = params.maxHandSize;
-        
         // Check if hand is already at max size
-        if (this.state[playerId].length >= maxHandSize) {
+        if (!this.hasRoom(playerId)) {
             return undefined;
         }
         
@@ -148,6 +145,16 @@ export class HandController extends AbstractController<GameCard[][], HandDepende
         };
     }
     
+    // Whether a player's hand can take another card
+    hasRoom(playerId: number): boolean {
+        return this.state[playerId].length < this.controllers.params.get().maxHandSize;
+    }
+
+    // Add cards to a player's hand
+    addCards(playerId: number, cards: GameCard[]): void {
+        this.state[playerId].push(...cards);
+    }
+
     // Remove specific cards from hand; the caller decides where they go
     removeCards(playerId: number, cardsToRemove: GameCard[]): void {
         for (const cardToRemove of cardsToRemove) {

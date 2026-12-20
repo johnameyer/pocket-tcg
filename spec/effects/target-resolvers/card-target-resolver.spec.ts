@@ -3,14 +3,13 @@ import { runTestGame } from '../../helpers/test-helpers.js';
 import { StateBuilder } from '../../helpers/state-builder.js';
 import { PlayCardResponseMessage } from '../../../src/messages/response/play-card-response-message.js';
 import { MockCardRepository } from '../../mock-repository.js';
-import { SearchEffectHandler } from '../../../src/effects/handlers/search-effect-handler.js';
+import { EffectValidator } from '../../../src/effects/effect-validator.js';
 import { CardPlayedEffectContext } from '../../../src/effects/effect-context.js';
-import { SearchEffect } from '../../../src/repository/effect-types.js';
+import { MoveCardsEffect } from '../../../src/repository/effect-types.js';
 import { HandlerDataBuilder } from '../../helpers/handler-data-builder.js';
 
-describe('CardTargetResolver (via SearchEffectHandler)', () => {
+describe('CardTargetResolver (via move-cards)', () => {
     describe('canApply', () => {
-        const handler = new SearchEffectHandler();
         const mockRepository = new MockCardRepository();
 
         it('should return true when deck has cards for fixed deck search', () => {
@@ -18,15 +17,14 @@ describe('CardTargetResolver (via SearchEffectHandler)', () => {
                 HandlerDataBuilder.withDeck(10),
             );
 
-            const effect: SearchEffect = {
-                type: 'search',
-                source: { type: 'fixed', player: 'self', location: 'deck' },
-                amount: { type: 'constant', value: 1 },
-                destination: 'hand',
+            const effect: MoveCardsEffect = {
+                type: 'move-cards',
+                source: { type: 'random', player: 'self', location: 'deck', count: 1 },
+                destination: { location: 'hand' },
             };
 
             const context = { type: 'card-played' as const, sourcePlayer: 0, effectName: 'Test Search', cardType: 'item' } as CardPlayedEffectContext;
-            const result = handler.canApply(handlerData, effect, context, mockRepository);
+            const result = EffectValidator.canApplyEffect(effect, handlerData, context, mockRepository);
             
             expect(result).to.be.true;
         });
@@ -36,15 +34,14 @@ describe('CardTargetResolver (via SearchEffectHandler)', () => {
                 HandlerDataBuilder.withDeck(0),
             );
 
-            const effect: SearchEffect = {
-                type: 'search',
-                source: { type: 'fixed', player: 'self', location: 'deck' },
-                amount: { type: 'constant', value: 1 },
-                destination: 'hand',
+            const effect: MoveCardsEffect = {
+                type: 'move-cards',
+                source: { type: 'random', player: 'self', location: 'deck', count: 1 },
+                destination: { location: 'hand' },
             };
 
             const context = { type: 'card-played' as const, sourcePlayer: 0, effectName: 'Test Search', cardType: 'item' } as CardPlayedEffectContext;
-            const result = handler.canApply(handlerData, effect, context, mockRepository);
+            const result = EffectValidator.canApplyEffect(effect, handlerData, context, mockRepository);
             
             expect(result).to.be.false;
         });
@@ -54,15 +51,14 @@ describe('CardTargetResolver (via SearchEffectHandler)', () => {
                 HandlerDataBuilder.withDeck(0),
             );
 
-            const effect: SearchEffect = {
-                type: 'search',
-                source: { type: 'fixed', player: 'self', location: 'deck' },
-                amount: { type: 'constant', value: 1 },
-                destination: 'hand',
+            const effect: MoveCardsEffect = {
+                type: 'move-cards',
+                source: { type: 'random', player: 'self', location: 'deck', count: 1 },
+                destination: { location: 'hand' },
             };
 
             const context = { type: 'card-played' as const, sourcePlayer: 0, effectName: 'Test Search', cardType: 'supporter' } as CardPlayedEffectContext;
-            const result = handler.canApply(handlerData, effect, context, mockRepository);
+            const result = EffectValidator.canApplyEffect(effect, handlerData, context, mockRepository);
             
             expect(result).to.be.false;
         });
@@ -76,10 +72,9 @@ describe('CardTargetResolver (via SearchEffectHandler)', () => {
                         templateId: 'search-supporter',
                         name: 'Search Supporter',
                         effects: [{
-                            type: 'search',
-                            source: { type: 'fixed', player: 'self', location: 'deck' },
-                            amount: { type: 'constant', value: 1 },
-                            destination: 'hand',
+                            type: 'move-cards',
+                            source: { type: 'random', player: 'self', location: 'deck', count: 1 },
+                            destination: { location: 'hand' },
                         }],
                     },
                 },
@@ -105,10 +100,9 @@ describe('CardTargetResolver (via SearchEffectHandler)', () => {
                         templateId: 'multi-search-supporter',
                         name: 'Multi Search Supporter',
                         effects: [{
-                            type: 'search',
-                            source: { type: 'fixed', player: 'self', location: 'deck' },
-                            amount: { type: 'constant', value: 2 },
-                            destination: 'hand',
+                            type: 'move-cards',
+                            source: { type: 'random', player: 'self', location: 'deck', count: 2 },
+                            destination: { location: 'hand' },
                         }],
                     },
                 },
@@ -134,10 +128,9 @@ describe('CardTargetResolver (via SearchEffectHandler)', () => {
                         templateId: 'greedy-search',
                         name: 'Greedy Search',
                         effects: [{
-                            type: 'search',
-                            source: { type: 'fixed', player: 'self', location: 'deck' },
-                            amount: { type: 'constant', value: 10 },
-                            destination: 'hand',
+                            type: 'move-cards',
+                            source: { type: 'random', player: 'self', location: 'deck', count: 10 },
+                            destination: { location: 'hand' },
                         }],
                     },
                 },

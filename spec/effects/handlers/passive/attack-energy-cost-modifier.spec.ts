@@ -81,6 +81,27 @@ describe('Attack Energy Cost Modifier Effect', () => {
                     },
                 }],
             },
+            'reduce-if-opponent-benched': {
+                templateId: 'reduce-if-opponent-benched',
+                name: 'Reduce If Opponent Benched',
+                effects: [{
+                    type: 'passive',
+                    modifier: {
+                        type: 'attack-energy-cost-modifier',
+                        // 1 less energy while the opponent has a benched creature
+                        amount: {
+                            type: 'comparison',
+                            left: { type: 'count', countType: 'field', criteria: { player: 'opponent', position: 'bench' }},
+                            operator: '>=',
+                            right: { type: 'constant', value: 1 },
+                            trueValue: { type: 'constant', value: -1 },
+                            falseValue: { type: 'constant', value: 0 },
+                        },
+                        target: { player: 'self', location: 'field' },
+                        duration: { type: 'until-end-of-next-turn' },
+                    },
+                }],
+            },
             'reduce-active': {
                 templateId: 'reduce-active',
                 name: 'Reduce Active Energy',
@@ -348,6 +369,35 @@ describe('Attack Energy Cost Modifier Effect', () => {
 
         expect(getExecutedCount()).to.equal(2, 'Should have executed reduce item and attack');
         expect(state.field.creatures[1][0].damageTaken).to.equal(60, 'Should have dealt damage (previously too expensive)');
+    });
+
+    describe('with an amount that depends on the board', () => {
+        const reduceIfOpponentBenched = { templateId: 'reduce-if-opponent-benched', type: 'item' as const };
+        const run = (opponentBench: string[]) => runTestGame({
+            actions: [
+                new PlayCardResponseMessage('reduce-if-opponent-benched', 'item'),
+                new AttackResponseMessage(0),
+            ],
+            customRepository: testRepository,
+            stateCustomizer: StateBuilder.combine(
+                StateBuilder.withCreatures(0, 'basic-creature'), // Attack costs 2
+                StateBuilder.withCreatures(1, 'high-cost-creature', opponentBench),
+                StateBuilder.withHand(0, [ reduceIfOpponentBenched ]),
+                StateBuilder.withEnergy('basic-creature-0', { fire: 1 }), // Only enough if the cost is reduced
+            ),
+        });
+
+        it('reduces the cost when the comparison holds', () => {
+            const { state } = run([ 'basic-creature' ]);
+
+            expect(state.field.creatures[1][0].damageTaken).to.equal(20, 'The attack should go through for 1 energy');
+        });
+
+        it('leaves the cost alone when the comparison fails', () => {
+            const { state } = run([]);
+
+            expect(state.field.creatures[1][0].damageTaken).to.equal(0, 'The attack should still need 2 energy');
+        });
     });
 
     /*

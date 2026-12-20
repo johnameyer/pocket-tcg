@@ -3,77 +3,49 @@ import { PlayCardResponseMessage } from '../../../src/messages/response/play-car
 import { StateBuilder } from '../../helpers/state-builder.js';
 import { runTestGame } from '../../helpers/test-helpers.js';
 import { MockCardRepository } from '../../mock-repository.js';
-import { SearchEffectHandler } from '../../../src/effects/handlers/search-effect-handler.js';
+import { EffectValidator } from '../../../src/effects/effect-validator.js';
 import { CardPlayedEffectContext } from '../../../src/effects/effect-context.js';
-import { SearchEffect } from '../../../src/repository/effect-types.js';
+import { MoveCardsEffect } from '../../../src/repository/effect-types.js';
 import { HandlerDataBuilder } from '../../helpers/handler-data-builder.js';
 
-describe('Search Effect', () => {
-    describe('canApply', () => {
-        const handler = new SearchEffectHandler();
+/*
+ * Searching a deck or discard pile is a move-cards effect with a random source and the hand as destination.
+ */
+describe('Searching with move-cards', () => {
+    describe('whether it can be applied', () => {
         const mockRepository = new MockCardRepository();
+        const deckSearch: MoveCardsEffect = {
+            type: 'move-cards',
+            source: { type: 'random', player: 'self', location: 'deck', count: 1 },
+            destination: { location: 'hand' },
+        };
+        const context: CardPlayedEffectContext = { type: 'card-played', sourcePlayer: 0, effectName: 'Test Search', cardType: 'item' };
 
-        it('should return true when deck has cards', () => {
-            const handlerData = HandlerDataBuilder.default(
-                HandlerDataBuilder.withDeck(10),
-            );
+        it('can be applied when the deck has cards', () => {
+            const handlerData = HandlerDataBuilder.default(HandlerDataBuilder.withDeck(10));
 
-            const effect: SearchEffect = {
-                type: 'search',
-                source: { type: 'fixed', player: 'self', location: 'deck' },
-                amount: { type: 'constant', value: 1 },
-                destination: 'hand',
-            };
-
-            const context = { type: 'card-played' as const, sourcePlayer: 0, effectName: 'Test Search', cardType: 'item' } as CardPlayedEffectContext;
-            const result = handler.canApply(handlerData, effect, context, mockRepository);
-            
-            expect(result).to.be.true;
+            expect(EffectValidator.canApplyEffect(deckSearch, handlerData, context, mockRepository)).to.be.true;
         });
 
-        it('should return false for item when deck is empty', () => {
-            const handlerData = HandlerDataBuilder.default(
-                HandlerDataBuilder.withDeck(0),
-            );
+        it('can\'t be applied when the deck is empty', () => {
+            const handlerData = HandlerDataBuilder.default(HandlerDataBuilder.withDeck(0));
 
-            const effect: SearchEffect = {
-                type: 'search',
-                source: { type: 'fixed', player: 'self', location: 'deck' },
-                amount: { type: 'constant', value: 1 },
-                destination: 'hand',
-            };
-
-            const context = { type: 'card-played' as const, sourcePlayer: 0, effectName: 'Test Search', cardType: 'item' } as CardPlayedEffectContext;
-            const result = handler.canApply(handlerData, effect, context, mockRepository);
-            
-            expect(result).to.be.false;
-        });
-
-        it('should return false for supporter when deck is empty', () => {
-            const handlerData = HandlerDataBuilder.default(
-                HandlerDataBuilder.withDeck(0),
-            );
-
-            const effect: SearchEffect = {
-                type: 'search',
-                source: { type: 'fixed', player: 'self', location: 'deck' },
-                amount: { type: 'constant', value: 1 },
-                destination: 'hand',
-            };
-
-            const context = { type: 'card-played' as const, sourcePlayer: 0, effectName: 'Test Search', cardType: 'supporter' } as CardPlayedEffectContext;
-            const result = handler.canApply(handlerData, effect, context, mockRepository);
-            
-            // Search effect cannot be applied if deck is empty, regardless of card type
-            expect(result).to.be.false;
+            expect(EffectValidator.canApplyEffect(deckSearch, handlerData, context, mockRepository)).to.be.false;
         });
     });
 
     const basicCreature = { templateId: 'basic-creature', type: 'creature' as const };
     const evolutionCreature = { templateId: 'evolution-creature', type: 'creature' as const };
+    const waterCreature = { templateId: 'water-creature', type: 'creature' as const };
     const basicItem = { templateId: 'basic-item', type: 'item' as const };
     const researchSupporter = { templateId: 'research-supporter', type: 'supporter' as const };
-    const searchSupporter = { templateId: 'search-supporter', type: 'supporter' as const };
+    const supporter = (templateId: string) => ({ templateId, type: 'supporter' as const });
+
+    const deckSearch = (templateId: string, name: string, source: MoveCardsEffect['source']) => ({
+        templateId,
+        name,
+        effects: [{ type: 'move-cards' as const, source, destination: { location: 'hand' as const }}],
+    });
 
     const testRepository = new MockCardRepository({
         creatures: {
@@ -96,68 +68,34 @@ describe('Search Effect', () => {
                 previousStageName: 'Basic Creature',
                 attacks: [{ name: 'Evolution Attack', damage: 40, energyRequirements: [{ type: 'fire', amount: 2 }] }],
             },
+            'water-creature': {
+                templateId: 'water-creature',
+                name: 'Water Creature',
+                maxHp: 70,
+                type: 'water',
+                weakness: 'lightning',
+                retreatCost: 1,
+                attacks: [{ name: 'Splash', damage: 10, energyRequirements: [{ type: 'water', amount: 1 }] }],
+            },
         },
         supporters: {
-            'search-supporter': {
-                templateId: 'search-supporter',
-                name: 'Search Supporter',
-                effects: [{
-                    type: 'search',
-                    source: { type: 'single-choice', chooser: 'self', location: 'deck', criteria: { cardType: 'creature' }},
-                    amount: { type: 'constant', value: 1 },
-                    destination: 'hand',
-                }],
-            },
-            'multi-search-supporter': {
-                templateId: 'multi-search-supporter',
-                name: 'Multi Search Supporter',
-                effects: [{
-                    type: 'search',
-                    source: { type: 'multi-choice', chooser: 'self', location: 'deck', criteria: { cardType: 'creature' }, count: 2 },
-                    amount: { type: 'constant', value: 2 },
-                    destination: 'hand',
-                }],
-            },
-            'trainer-search-supporter': {
-                templateId: 'trainer-search-supporter',
-                name: 'Trainer Search Supporter',
-                effects: [{
-                    type: 'search',
-                    source: { type: 'single-choice', chooser: 'self', location: 'deck', criteria: { cardType: 'trainer' }},
-                    amount: { type: 'constant', value: 1 },
-                    destination: 'hand',
-                }],
-            },
-            'variable-search-supporter': {
-                templateId: 'variable-search-supporter',
-                name: 'Variable Search Supporter',
-                effects: [{
-                    type: 'search',
-                    source: { type: 'multi-choice', chooser: 'self', location: 'deck', criteria: { cardType: 'creature' }, count: 999 },
-                    amount: { type: 'player-context-resolved', source: 'hand-size', playerContext: 'self' },
-                    destination: 'hand',
-                }],
-            },
-            'until-tails-search-supporter': {
-                templateId: 'until-tails-search-supporter',
-                name: 'Until Tails Search Supporter',
-                effects: [{
-                    type: 'search',
-                    source: { type: 'multi-choice', chooser: 'self', location: 'deck', criteria: { cardType: 'creature' }, count: 999 },
-                    amount: { type: 'flip-until-tails', headsValue: 1 },
-                    destination: 'hand',
-                }],
-            },
-            'any-search-supporter': {
-                templateId: 'any-search-supporter',
-                name: 'Any Search Supporter',
-                effects: [{
-                    type: 'search',
-                    source: { type: 'single-choice', chooser: 'self', location: 'deck' },
-                    amount: { type: 'constant', value: 1 },
-                    destination: 'hand',
-                }],
-            },
+            'search-supporter': deckSearch('search-supporter', 'Search Supporter', { type: 'random', player: 'self', location: 'deck', criteria: { cardType: 'creature', stage: 0 }, count: 1 }),
+            'multi-search-supporter': deckSearch('multi-search-supporter', 'Multi Search Supporter', { type: 'random', player: 'self', location: 'deck', criteria: { cardType: 'creature' }, count: 2 }),
+            'trainer-search-supporter': deckSearch('trainer-search-supporter', 'Trainer Search Supporter', { type: 'random', player: 'self', location: 'deck', criteria: { cardType: 'trainer' }, count: 1 }),
+            'variable-search-supporter': deckSearch('variable-search-supporter', 'Variable Search Supporter', {
+                type: 'random', player: 'self', location: 'deck', criteria: { cardType: 'creature' },
+                count: { type: 'player-context-resolved', source: 'hand-size', playerContext: 'self' },
+            }),
+            'until-tails-search-supporter': deckSearch('until-tails-search-supporter', 'Until Tails Search Supporter', {
+                type: 'random', player: 'self', location: 'deck', criteria: { cardType: 'creature' },
+                count: { type: 'flip-until-tails', headsValue: 1 },
+            }),
+            'any-search-supporter': deckSearch('any-search-supporter', 'Any Search Supporter', { type: 'random', player: 'self', location: 'deck', count: 1 }),
+            // Fisher: flip 3 coins; for each heads, a random Water creature from your discard pile into your hand
+            'discard-fisher': deckSearch('discard-fisher', 'Discard Fisher', {
+                type: 'random', player: 'self', location: 'discard', criteria: { cardType: 'creature', isType: 'water' },
+                count: { type: 'coin-flip', headsValue: 1, tailsValue: 0, flipCount: 3 },
+            }),
             'research-supporter': {
                 templateId: 'research-supporter',
                 name: 'Research Supporter',
@@ -165,6 +103,8 @@ describe('Search Effect', () => {
             },
         },
         items: {
+            // Fishing Net: a random basic Water creature from your discard pile into your hand
+            'discard-net': deckSearch('discard-net', 'Discard Net', { type: 'random', player: 'self', location: 'discard', criteria: { cardType: 'creature', stage: 0, isType: 'water' }, count: 1 }),
             'basic-item': {
                 templateId: 'basic-item',
                 name: 'Basic Item',
@@ -173,163 +113,147 @@ describe('Search Effect', () => {
         },
     });
 
-    const multiSearchSupporter = { templateId: 'multi-search-supporter', type: 'supporter' as const };
-    const trainerSearchSupporter = { templateId: 'trainer-search-supporter', type: 'supporter' as const };
-    const variableSearchSupporter = { templateId: 'variable-search-supporter', type: 'supporter' as const };
-    const anySearchSupporter = { templateId: 'any-search-supporter', type: 'supporter' as const };
-    const untilTailsSearchSupporter = { templateId: 'until-tails-search-supporter', type: 'supporter' as const };
-
-    it('should search deck for 1 basic creature (basic operation)', () => {
-        const { state, getExecutedCount } = runTestGame({
-            actions: [ new PlayCardResponseMessage('search-supporter', 'supporter') ],
-            customRepository: testRepository,
-            stateCustomizer: StateBuilder.combine(
-                StateBuilder.withCreatures(0, 'basic-creature'),
-                StateBuilder.withHand(0, [ searchSupporter ]),
-                StateBuilder.withDeck(0, [ basicCreature, evolutionCreature, basicItem, researchSupporter ]),
-            ),
-        });
-
-        expect(getExecutedCount()).to.equal(1, 'Should have executed search supporter');
-        expect(state.hand[0].length).to.equal(1, 'Player 0 should have 1 card in hand (found basic creature)');
-        expect(state.deck[0].length).to.equal(3, 'Player 0 deck should have 3 cards remaining');
-        expect(state.hand[0][0].templateId).to.equal('basic-creature', 'Should have found basic creature');
+    const play = (templateId: string, type: 'supporter' | 'item', ...customizers: Parameters<typeof StateBuilder.combine>) => runTestGame({
+        actions: [ new PlayCardResponseMessage(templateId, type) ],
+        customRepository: testRepository,
+        stateCustomizer: StateBuilder.combine(StateBuilder.withCreatures(0, 'basic-creature'), ...customizers),
     });
 
-    it('should search for different card types (trainer)', () => {
-        const { state, getExecutedCount } = runTestGame({
-            actions: [ new PlayCardResponseMessage('trainer-search-supporter', 'supporter') ],
-            customRepository: testRepository,
-            stateCustomizer: StateBuilder.combine(
-                StateBuilder.withCreatures(0, 'basic-creature'),
-                StateBuilder.withHand(0, [ trainerSearchSupporter ]),
-                StateBuilder.withDeck(0, [ basicCreature, evolutionCreature, basicItem, researchSupporter ]),
-            ),
-        });
+    it('puts a matching card from the deck into hand', () => {
+        const { state, getExecutedCount } = play('search-supporter', 'supporter',
+            StateBuilder.withHand(0, [ supporter('search-supporter') ]),
+            StateBuilder.withDeck(0, [ basicCreature, evolutionCreature, basicItem, researchSupporter ]),
+        );
 
-        expect(getExecutedCount()).to.equal(1, 'Should have executed trainer search supporter');
-        expect(state.hand[0].length).to.equal(1, 'Player 0 should have 1 card in hand (found trainer)');
-        expect(state.deck[0].length).to.equal(3, 'Player 0 deck should have 3 cards remaining');
-        // Should find either the item or supporter (both are trainers)
+        expect(getExecutedCount()).to.equal(1, 'Should have played the supporter');
+        expect(state.hand[0].map(card => card.templateId)).to.deep.equal([ 'basic-creature' ], 'The only basic creature should be found');
+        expect(state.deck[0].length).to.equal(3);
+    });
+
+    it('finds trainer cards', () => {
+        const { state } = play('trainer-search-supporter', 'supporter',
+            StateBuilder.withHand(0, [ supporter('trainer-search-supporter') ]),
+            StateBuilder.withDeck(0, [ basicCreature, evolutionCreature, basicItem, researchSupporter ]),
+        );
+
+        expect(state.hand[0].length).to.equal(1);
         expect([ 'basic-item', 'research-supporter' ]).to.include(state.hand[0][0].templateId, 'Should have found a trainer card');
     });
 
-    it('should search for different amounts (2 cards)', () => {
-        const { state, getExecutedCount } = runTestGame({
-            actions: [ new PlayCardResponseMessage('multi-search-supporter', 'supporter') ],
-            customRepository: testRepository,
-            stateCustomizer: StateBuilder.combine(
-                StateBuilder.withCreatures(0, 'basic-creature'),
-                StateBuilder.withHand(0, [ multiSearchSupporter ]),
-                StateBuilder.withDeck(0, [ basicCreature, evolutionCreature, basicItem, researchSupporter ]),
-            ),
-        });
+    it('finds several cards', () => {
+        const { state } = play('multi-search-supporter', 'supporter',
+            StateBuilder.withHand(0, [ supporter('multi-search-supporter') ]),
+            StateBuilder.withDeck(0, [ basicCreature, evolutionCreature, basicItem, researchSupporter ]),
+        );
 
-        expect(getExecutedCount()).to.equal(1, 'Should have executed multi search supporter');
-        expect(state.hand[0].length).to.equal(2, 'Player 0 should have 2 cards in hand (found 2 creatures)');
-        expect(state.deck[0].length).to.equal(2, 'Player 0 deck should have 2 cards remaining');
-        // Should find the 2 creature cards
-        expect(state.hand[0].map(c => c.templateId).sort()).to.deep.equal([ 'basic-creature', 'evolution-creature' ], 'Should have found both creatures');
+        expect(state.hand[0].map(card => card.templateId).sort()).to.deep.equal([ 'basic-creature', 'evolution-creature' ]);
+        expect(state.deck[0].length).to.equal(2);
     });
 
-    it('should search for variable amounts (based on hand size)', () => {
-        const { state, getExecutedCount } = runTestGame({
-            actions: [ new PlayCardResponseMessage('variable-search-supporter', 'supporter') ],
-            customRepository: testRepository,
-            stateCustomizer: StateBuilder.combine(
-                StateBuilder.withCreatures(0, 'basic-creature'),
-                StateBuilder.withHand(0, [ variableSearchSupporter, basicItem, researchSupporter ]), // 3 cards total, so search for 3
-                StateBuilder.withDeck(0, [ basicCreature, basicCreature, basicCreature, evolutionCreature ]),
-            ),
-        });
+    it('finds as many cards as a value gives (hand size)', () => {
+        const { state } = play('variable-search-supporter', 'supporter',
+            StateBuilder.withHand(0, [ supporter('variable-search-supporter'), basicItem, researchSupporter ]),
+            StateBuilder.withDeck(0, [ basicCreature, basicCreature, basicCreature, evolutionCreature ]),
+        );
 
-        expect(getExecutedCount()).to.equal(1, 'Should have executed variable search supporter');
-        expect(state.hand[0].length).to.equal(4, 'Player 0 should have 4 cards in hand (2 remaining + 2 found)');
-        expect(state.deck[0].length).to.equal(2, 'Player 0 deck should have 2 cards remaining');
+        expect(state.hand[0].length).to.equal(4, '2 cards left in hand and 2 found');
+        expect(state.deck[0].length).to.equal(2);
     });
 
-    it('should search one card for each heads when flipping until tails', () => {
-        const { state, getExecutedCount } = runTestGame({
-            actions: [ new PlayCardResponseMessage('until-tails-search-supporter', 'supporter') ],
-            customRepository: testRepository,
-            stateCustomizer: StateBuilder.combine(
-                StateBuilder.withCreatures(0, 'basic-creature'),
-                StateBuilder.withHand(0, [ untilTailsSearchSupporter ]),
-                StateBuilder.withDeck(0, [ basicCreature, basicCreature, basicCreature, evolutionCreature, basicItem ]),
-                StateBuilder.withMockedCoinFlips([ true, true, false ]),
-            ),
-        });
+    it('finds one card for each heads when flipping until tails', () => {
+        const { state, getExecutedCount } = play('until-tails-search-supporter', 'supporter',
+            StateBuilder.withHand(0, [ supporter('until-tails-search-supporter') ]),
+            StateBuilder.withDeck(0, [ basicCreature, basicCreature, basicCreature, evolutionCreature, basicItem ]),
+            StateBuilder.withMockedCoinFlips([ true, true, false ]),
+        );
 
-        expect(getExecutedCount()).to.equal(1, 'Should have executed until tails search supporter');
-        expect(state.hand[0].length).to.equal(2, 'Player 0 should have 2 cards in hand (one per heads)');
-        expect(state.deck[0].length).to.equal(3, 'Player 0 deck should have 3 cards remaining');
+        expect(getExecutedCount()).to.equal(1, 'Should have played the supporter');
+        expect(state.hand[0].length).to.equal(2, 'One card found per heads');
+        expect(state.deck[0].length).to.equal(3);
         expect(state.hand[0].every(card => card.type === 'creature')).to.be.true;
     });
 
-    it('should search without card type filter (any card)', () => {
-        const { state, getExecutedCount } = runTestGame({
-            actions: [ new PlayCardResponseMessage('any-search-supporter', 'supporter') ],
-            customRepository: testRepository,
-            stateCustomizer: StateBuilder.combine(
-                StateBuilder.withCreatures(0, 'basic-creature'),
-                StateBuilder.withHand(0, [ anySearchSupporter ]),
-                StateBuilder.withDeck(0, [ basicCreature, evolutionCreature, basicItem, researchSupporter ]),
-            ),
-        });
+    it('picks at random from every card when there are no criteria', () => {
+        const { state } = play('any-search-supporter', 'supporter',
+            StateBuilder.withHand(0, [ supporter('any-search-supporter') ]),
+            StateBuilder.withDeck(0, [ basicCreature, evolutionCreature, basicItem, researchSupporter ]),
+            StateBuilder.withMockedRandomSelections([ 2 ]),
+        );
 
-        expect(getExecutedCount()).to.equal(1, 'Should have executed any search supporter');
-        expect(state.hand[0].length).to.equal(1, 'Player 0 should have 1 card in hand (found any card)');
-        expect(state.deck[0].length).to.equal(3, 'Player 0 deck should have 3 cards remaining');
-        // Should find the first card in deck
-        expect(state.hand[0][0].templateId).to.equal('basic-creature', 'Should have found first card in deck');
+        expect(state.hand[0].map(card => card.templateId)).to.deep.equal([ 'basic-item' ], 'Should take the randomly picked card');
+        expect(state.deck[0].length).to.equal(3);
     });
 
-    it('should cap search at available matching cards', () => {
-        const { state, getExecutedCount } = runTestGame({
-            actions: [ new PlayCardResponseMessage('multi-search-supporter', 'supporter') ],
-            customRepository: testRepository,
-            stateCustomizer: StateBuilder.combine(
-                StateBuilder.withCreatures(0, 'basic-creature'),
-                StateBuilder.withHand(0, [ multiSearchSupporter ]),
-                StateBuilder.withDeck(0, [ basicCreature, basicItem, researchSupporter ]), // Only 1 creature, but effect wants 2
-            ),
-        });
+    it('finds only as many as match', () => {
+        const { state } = play('multi-search-supporter', 'supporter',
+            StateBuilder.withHand(0, [ supporter('multi-search-supporter') ]),
+            StateBuilder.withDeck(0, [ basicCreature, basicItem, researchSupporter ]),
+        );
 
-        expect(getExecutedCount()).to.equal(1, 'Should have executed multi search supporter');
-        expect(state.hand[0].length).to.equal(1, 'Player 0 should have 1 card in hand (only 1 creature available)');
-        expect(state.deck[0].length).to.equal(2, 'Player 0 deck should have 2 cards remaining');
-        expect(state.hand[0][0].templateId).to.equal('basic-creature', 'Should have found the only creature');
+        expect(state.hand[0].map(card => card.templateId)).to.deep.equal([ 'basic-creature' ]);
+        expect(state.deck[0].length).to.equal(2);
     });
 
-    it('should not allow playing supporter when deck is empty', () => {
-        const { state, getExecutedCount } = runTestGame({
-            actions: [ new PlayCardResponseMessage('search-supporter', 'supporter') ],
-            customRepository: testRepository,
-            stateCustomizer: StateBuilder.combine(
-                StateBuilder.withCreatures(0, 'basic-creature'),
-                StateBuilder.withHand(0, [ searchSupporter ]),
-                StateBuilder.withDeck(0, []), // Empty deck
-            ),
-        });
+    it('can\'t be played when the deck is empty', () => {
+        const { state, getExecutedCount } = play('search-supporter', 'supporter',
+            StateBuilder.withHand(0, [ supporter('search-supporter') ]),
+            StateBuilder.withDeck(0, []),
+        );
 
-        expect(getExecutedCount()).to.equal(0, 'Should not execute search supporter when deck is empty');
-        expect(state.hand[0].length).to.equal(1, 'Player 0 should still have the supporter in hand');
-        expect(state.deck[0].length).to.equal(0, 'Player 0 deck should remain empty');
+        expect(getExecutedCount()).to.equal(0);
+        expect(state.hand[0].length).to.equal(1, 'The supporter should stay in hand');
     });
 
-    it('should handle no matching cards gracefully', () => {
-        const { state, getExecutedCount } = runTestGame({
-            actions: [ new PlayCardResponseMessage('search-supporter', 'supporter') ],
-            customRepository: testRepository,
-            stateCustomizer: StateBuilder.combine(
-                StateBuilder.withCreatures(0, 'basic-creature'),
-                StateBuilder.withHand(0, [ searchSupporter ]),
-                StateBuilder.withDeck(0, [ basicItem, researchSupporter ]), // No basic creatures
-            ),
+    it('finds nothing when nothing in the deck matches', () => {
+        const { state, getExecutedCount } = play('search-supporter', 'supporter',
+            StateBuilder.withHand(0, [ supporter('search-supporter') ]),
+            StateBuilder.withDeck(0, [ basicItem, researchSupporter ]),
+        );
+
+        expect(getExecutedCount()).to.equal(1, 'The deck is hidden, so the supporter can still be played');
+        expect(state.hand[0].length).to.equal(0);
+        expect(state.deck[0].length).to.equal(2);
+    });
+
+    describe('searching the discard pile', () => {
+        it('puts a matching card from the discard pile into hand', () => {
+            const { state } = play('discard-net', 'item',
+                StateBuilder.withHand(0, [{ templateId: 'discard-net', type: 'item' }]),
+                StateBuilder.withDiscard(0, [ basicCreature, waterCreature ]),
+            );
+
+            expect(state.hand[0].map(card => card.templateId)).to.deep.equal([ 'water-creature' ]);
+            expect(state.discard[0].map(card => card.templateId)).to.deep.equal([ 'basic-creature', 'discard-net' ]);
         });
 
-        expect(getExecutedCount()).to.equal(1, 'Should have executed search supporter');
-        expect(state.hand[0].length).to.equal(0, 'Player 0 should have no cards in hand (no matching cards)');
-        expect(state.deck[0].length).to.equal(2, 'Player 0 deck should remain unchanged');
+        it('can\'t be played when nothing in the discard pile matches', () => {
+            const { state, getExecutedCount } = play('discard-net', 'item',
+                StateBuilder.withHand(0, [{ templateId: 'discard-net', type: 'item' }]),
+                StateBuilder.withDiscard(0, [ basicCreature, basicItem ]),
+            );
+
+            expect(getExecutedCount()).to.equal(0, 'The discard pile is public, so a search that would find nothing is not allowed');
+            expect(state.hand[0].map(card => card.templateId)).to.deep.equal([ 'discard-net' ]);
+        });
+
+        it('finds one matching card for each heads', () => {
+            const { state } = play('discard-fisher', 'supporter',
+                StateBuilder.withHand(0, [ supporter('discard-fisher') ]),
+                StateBuilder.withDiscard(0, [ waterCreature, basicCreature, waterCreature, waterCreature ]),
+                StateBuilder.withMockedCoinFlips([ true, false, true ]),
+            );
+
+            expect(state.hand[0].map(card => card.templateId)).to.deep.equal([ 'water-creature', 'water-creature' ], 'Two heads find two Water creatures');
+        });
+
+        it('can\'t be played when no Water creature is in the discard pile', () => {
+            const { state, getExecutedCount } = play('discard-fisher', 'supporter',
+                StateBuilder.withHand(0, [ supporter('discard-fisher') ]),
+                StateBuilder.withDiscard(0, [ basicCreature ]),
+            );
+
+            expect(getExecutedCount()).to.equal(0);
+            expect(state.hand[0].length).to.equal(1);
+        });
     });
 });

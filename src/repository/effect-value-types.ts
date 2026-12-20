@@ -1,7 +1,7 @@
 import { FieldCriteria, FieldTargetCriteria } from './criteria/field-target-criteria.js';
 import { CardCriteria } from './criteria/card-criteria.js';
 import { EnergyCriteria } from './targets/energy-target.js';
-import { CardLocation } from './targets/card-target.js';
+import { CardZone } from './targets/card-target.js';
 
 /**
  * Represents a constant numeric value.
@@ -9,6 +9,15 @@ import { CardLocation } from './targets/card-target.js';
 export type ConstantValue = {
     type: 'constant';
     value: number;
+};
+
+/**
+ * How many cards the latest earlier move-cards effect of the same card (or ability, attack, ...) moved, for effects
+ * that happen once per card moved; 0 when none has.
+ * @example { type: 'moved-count' }
+ */
+export type MovedCountValue = {
+    type: 'moved-count';
 };
 
 /**
@@ -115,14 +124,14 @@ export type EnergyCountValue = {
  * Represents counting cards matching criteria in hand, deck, or discard.
  * @example { type: 'count', countType: 'card', player: 'opponent', location: 'hand' } // Count opponent's hand
  * @example { type: 'count', countType: 'card', player: 'self', location: 'discard', criteria: { cardType: 'supporter' } } // Count supporters in discard
+ * @example { type: 'count', countType: 'card', player: 'self', location: 'deck', window: { from: 'top', n: 3 }, criteria: { cardType: 'item' } } // Count items among the top 3 cards of the deck
  */
 export type CardCountValue = {
     type: 'count';
     countType: 'card';
     player: 'self' | 'opponent';
-    location: CardLocation;
     criteria?: CardCriteria;
-};
+} & CardZone;
 
 /**
  * Represents counting damage on a specific creature.
@@ -143,4 +152,4 @@ export type CountValue = FieldCountValue | EnergyCountValue | CardCountValue | D
  * Union type representing all possible effect values.
  * Used to define dynamic values in effects that can be resolved at runtime.
  */
-export type EffectValue = ConstantValue | PlayerContextResolvedValue | MultiplicationValue | CoinFlipValue | FlipUntilTailsValue | AdditionValue | ConditionalValue | ComparisonValue | CountValue;
+export type EffectValue = ConstantValue | PlayerContextResolvedValue | MovedCountValue | MultiplicationValue | CoinFlipValue | FlipUntilTailsValue | AdditionValue | ConditionalValue | ComparisonValue | CountValue;

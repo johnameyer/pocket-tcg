@@ -37,7 +37,7 @@ export type BasePendingSelection = {
      * requirement's targetProperty and continuing the generic resolution loop from the next
      * requirement (handling any `dependsOn`/`filter` on it) instead of the legacy per-selection-type
      * resume logic. Only set by the generic ResolutionRequirement pipeline (see effect-applier.ts);
-     * pending selections built by hand (e.g. hand-discard, choice-delegation) leave this unset.
+     * pending selections built by hand (e.g. choice-delegation) leave this unset.
      */
     resolutionIndex?: number;
 };
@@ -83,12 +83,14 @@ export type PendingCardSelection = BasePendingSelection & {
     selectionType: 'card';
     /** Location of the cards to select from */
     location: CardLocation;
-    /** Number of cards to select */
+    /** The player whose cards these are, which can differ from the chooser (`playerId`) */
+    ownerId: number;
+    /** Number of cards to select; the most that may be selected */
     count: number;
-    /** Minimum number of cards (defaults to count) */
-    minCount?: number;
-    /** Maximum number of cards (defaults to count) */
-    maxCount?: number;
+    /** Fewest cards that may be selected */
+    minCount: number;
+    /** Most cards that may be selected */
+    maxCount: number;
     /** Optional: filter by card type */
     cardType?: 'creature' | 'item' | 'supporter' | 'tool';
     /** The cards available for selection, including their templateIds for display */

@@ -5,7 +5,7 @@ import { FieldTarget } from '../../repository/targets/field-target.js';
 import { EnergyTarget } from '../../repository/targets/energy-target.js';
 import { CardTarget } from '../../repository/targets/card-target.js';
 import { ChoiceOption, ChoiceTarget } from '../../repository/targets/choice-target.js';
-import { EffectContext } from '../effect-context.js';
+import { EffectContext, EffectOutcome } from '../effect-context.js';
 import { CardRepository } from '../../repository/card-repository.js';
 import { GameCard } from '../../controllers/card-types.js';
 import { FieldCard } from '../../controllers/field-controller.js';
@@ -114,8 +114,9 @@ export interface EffectHandler<T extends Effect | ModifierEffect> {
      * @param controllers Game controllers
      * @param effect The effect to apply (with resolved targets)
      * @param context Effect context
+     * @returns What the effects after it in the same sequence need to know of what it did, if anything
      */
-    apply(controllers: Controllers, effect: T, context: EffectContext): void;
+    apply(controllers: Controllers, effect: T, context: EffectContext): EffectOutcome | void;
     
     /**
      * Optional validation method to check if an effect can be applied.
@@ -127,17 +128,6 @@ export interface EffectHandler<T extends Effect | ModifierEffect> {
      * @returns True if the effect can be applied, false otherwise
      */
     canApply?(handlerData: HandlerData, effect: T, context: EffectContext, cardRepository: CardRepository): boolean;
-
-    /**
-     * Optional method to resume an effect after a card selection has been made.
-     * Implement this when the effect's apply() method creates a PendingCardSelection.
-     * 
-     * @param controllers Game controllers
-     * @param effect The effect being resumed
-     * @param selectedCards The cards selected by the player
-     * @param context Effect context
-     */
-    resumeWithCardSelection?(controllers: Controllers, effect: T, selectedCards: GameCard[], context: EffectContext): void;
 }
 
 /**
@@ -146,6 +136,6 @@ export interface EffectHandler<T extends Effect | ModifierEffect> {
  */
 export abstract class AbstractEffectHandler<T extends Effect | ModifierEffect> implements EffectHandler<T> {
     abstract getResolutionRequirements(effect: T): ResolutionRequirement[];
-    abstract apply(controllers: Controllers, effect: T, context: EffectContext): void;
+    abstract apply(controllers: Controllers, effect: T, context: EffectContext): EffectOutcome | void;
     
 }

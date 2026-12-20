@@ -6,6 +6,7 @@ import { getFieldInstanceId } from '../../utils/field-card-utils.js';
 import { AttachableEnergyType } from '../../repository/energy-types.js';
 import { FieldCriteria } from '../../repository/criteria/field-target-criteria.js';
 import { PassiveEffect } from '../../controllers/effect-controller.js';
+import { getRelativePlayer } from '../../utils/player-target-utils.js';
 import { CardCriteriaFilter } from './card-criteria-filter.js';
 
 /**
@@ -147,7 +148,7 @@ export class FieldTargetCriteriaFilter {
         const effectSourcePlayer = passiveEffect.sourcePlayer;
 
         if (criteria.player !== undefined) {
-            const expectedPlayerId = criteria.player === 'self' ? effectSourcePlayer : 1 - effectSourcePlayer;
+            const expectedPlayerId = getRelativePlayer(criteria.player, effectSourcePlayer);
             if (expectedPlayerId !== creaturePlayerId) {
                 return false;
             }

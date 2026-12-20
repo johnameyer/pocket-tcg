@@ -8,13 +8,13 @@ import { AttachableEnergyType } from '../repository/energy-types.js';
 import { ControllerUtils } from '../utils/controller-utils.js';
 import { CardRepository } from '../repository/card-repository.js';
 import { GameCard } from '../controllers/card-types.js';
-import { EffectContext } from './effect-context.js';
+import { EffectContext, withOutcome } from './effect-context.js';
 import { PendingCardSelection, PendingChoiceSelection, PendingEnergySelection, PendingFieldSelection } from './pending-selection-types.js';
 import { ResolutionRequirement, EffectHandler, isEnergyResolutionTarget, isCardResolutionTarget, isChoiceResolutionTarget } from './interfaces/effect-handler-interface.js';
 import { effectHandlers } from './handlers/effect-handlers-map.js';
-import { FieldTargetResolver, SingleTargetResolutionResult, TargetResolutionResult } from './target-resolvers/field-target-resolver.js';
+import { FieldTargetResolver, TargetResolutionResult } from './target-resolvers/field-target-resolver.js';
 import { EnergyTargetResolver, EnergyOption, ResolvedMultiEnergyTarget } from './target-resolvers/energy-target-resolver.js';
-import { CardTargetResolver } from './target-resolvers/card-target-resolver.js';
+import { CardTargetResolver, PromptedCardTarget } from './target-resolvers/card-target-resolver.js';
 import { ChoiceTargetResolver } from './target-resolvers/choice-target-resolver.js';
 import { EffectQueueProcessor } from './effect-queue-processor.js';
 import { getChoosingPlayer } from './chooser-utils.js';
@@ -29,11 +29,14 @@ export class EffectApplier {
      * @param controllers Game controllers
      * @param context Effect context
      */
-    static applyEffects(effects: Effect[], controllers: Controllers, context: EffectContext): void {
+    static applyEffects(effects: Effect[], controllers: Controllers, sequenceContext: EffectContext): void {
         // Guard against undefined/null effects
         if (!effects || !Array.isArray(effects)) {
             return;
         }
+
+        // Carries what each applied effect reports on to the effects after it
+        let context = sequenceContext;
 
 
         // Create HandlerData view for validation
@@ -80,12 +83,16 @@ export class EffectApplier {
                 : context;
             const resolvedEffect = this.resolveEffectRequirements(effect, requirements, controllers, effectContext);
             if (!resolvedEffect) {
-                // Pending selection or no valid targets
-                return;
+                if (controllers.turnState.getPendingSelection()) {
+                    // The rest of the effects resume once the player has chosen
+                    return;
+                }
+                // Nothing to apply this effect to; the effects after it still happen
+                continue;
             }
 
             // Apply effect directly - handlers are responsible for their own multi-target logic
-            handler.apply(controllers, resolvedEffect, effectContext);
+            context = withOutcome(context, handler.apply(controllers, resolvedEffect, effectContext));
 
             /*
              * Stop processing further effects if a pending selection was set up by the handler.
@@ -231,9 +238,8 @@ export class EffectApplier {
                 const result = CardTargetResolver.resolveTarget(target, controllers, context, requirement.filter, resolved);
 
                 if (result.type === 'requires-selection') {
-                    const playerId = target.type === 'fixed'
-                        ? (target.player === 'self' ? context.sourcePlayer : 1 - context.sourcePlayer)
-                        : (target.chooser === 'self' ? context.sourcePlayer : 1 - context.sourcePlayer);
+                    const playerId = getChoosingPlayer(result.target.chooser, context);
+                    const { minCount, maxCount } = this.cardSelectionBounds(result.target);
                     const pendingCardSelection: PendingCardSelection = {
                         selectionType: 'card',
                         effect: resolvedEffect,
@@ -241,7 +247,10 @@ export class EffectApplier {
                         continuationEffects: context.selectionContinuationEffects,
                         playerId,
                         location: target.location,
-                        count: target.type === 'multi-choice' ? target.count : 1,
+                        ownerId: CardTargetResolver.getZoneOwners(target, context.sourcePlayer)[0],
+                        count: maxCount,
+                        minCount,
+                        maxCount,
                         availableCards: result.availableCards,
                         resolutionIndex: i,
                     };
@@ -299,12 +308,15 @@ export class EffectApplier {
                 }
             } else {
                 /*
-                 * This is a FieldTarget - use FieldTargetResolver
-                 * Check if this target needs selection. Pass resolvedEffect (not the raw effect) so
-                 * that any earlier requirement already resolved in this loop (e.g. a source that
-                 * auto-resolved before this destination needed a player choice) isn't discarded.
+                 * This is a FieldTarget - use FieldTargetResolver, resolving it once so a dynamic count is
+                 * only evaluated once. A choice with options left pauses on a player selection that stores
+                 * resolvedEffect (not the raw effect) so that any earlier requirement already resolved in
+                 * this loop (e.g. a source that auto-resolved before this destination needed a player
+                 * choice) isn't discarded.
                  */
-                if (FieldTargetResolver.handleTargetSelection(controllers, resolvedEffect, context, target)) {
+                const resolution = FieldTargetResolver.resolveTarget(target, controllers, context);
+                if (resolution.type === 'requires-selection') {
+                    controllers.turnState.setPendingSelection(this.pendingFieldSelection(resolvedEffect, resolution, context, context.selectionContinuationEffects));
                     return null; // Pending selection
                 }
 
@@ -313,12 +325,10 @@ export class EffectApplier {
                     // No target specified
                     resolvedTarget = undefined;
                 } else if (target.type === 'all-matching' || target.type === 'multi-choice') {
-                    // Multi-target: use resolveTarget and convert to array
-                    const resolution = FieldTargetResolver.resolveTarget(target, controllers, context);
+                    // Multi-target: convert to array
                     resolvedTarget = this.convertResolutionToResolvedTargets(resolution, context);
                 } else {
-                    // Single target (fixed, single-choice, or resolved): use resolveSingleTarget
-                    const resolution = FieldTargetResolver.resolveSingleTarget(target, controllers, context);
+                    // Single target (fixed, single-choice, contextual or resolved)
                     resolvedTarget = this.convertSingleResolutionToResolvedTarget(resolution, context);
                 }
 
@@ -342,6 +352,41 @@ export class EffectApplier {
     }
 
     /**
+     * How many cards a card choice may pick: exactly one, or between a multi-choice's evaluated bounds.
+     */
+    private static cardSelectionBounds(target: PromptedCardTarget): { minCount: number; maxCount: number } {
+        switch (target.type) {
+            case 'single-choice':
+                return { minCount: 1, maxCount: 1 };
+            case 'multi-choice':
+                return { minCount: target.min, maxCount: target.max };
+        }
+    }
+
+    /**
+     * Builds the player prompt for a field target that requires selection, reading the count from the
+     * prompted target so it is the number the resolver decided on.
+     */
+    private static pendingFieldSelection(
+        effect: Effect,
+        resolution: Extract<TargetResolutionResult, { type: 'requires-selection' }>,
+        originalContext: EffectContext,
+        continuationEffects: Effect[] | undefined,
+    ): PendingFieldSelection {
+        const { target, availableTargets } = resolution;
+        return {
+            selectionType: 'field',
+            effect,
+            originalContext,
+            continuationEffects,
+            playerId: getChoosingPlayer(target.chooser, originalContext),
+            count: target.type === 'multi-choice' ? target.count : 1,
+            availableTargets,
+            allowRepeats: target.type === 'multi-choice' ? target.allowRepeats : undefined,
+        };
+    }
+
+    /**
      * Converts a single target resolution result to a ResolvedTarget.
      * 
      * @param resolution The single target resolution result
@@ -349,7 +394,7 @@ export class EffectApplier {
      * @returns A ResolvedTarget or undefined if no valid target
      */
     private static convertSingleResolutionToResolvedTarget(
-        resolution: SingleTargetResolutionResult,
+        resolution: TargetResolutionResult,
         _context: EffectContext,
     ): ResolvedFieldTarget | undefined {
         switch (resolution.type) {
@@ -517,38 +562,24 @@ export class EffectApplier {
                  * don't have to re-run resolution themselves.
                  */
                 const nextResolution = FieldTargetResolver.resolveTarget(target, controllers, originalContext);
-                const nextAvailableTargets = nextResolution.type === 'requires-selection'
-                    ? nextResolution.availableTargets
-                    : [];
-                const pendingSelection: PendingFieldSelection = {
-                    selectionType: 'field',
-                    effect: resolvedEffect,
-                    originalContext,
-                    continuationEffects: originalContext.selectionContinuationEffects,
-                    playerId: getChoosingPlayer(target.chooser, originalContext),
-                    count: target.type === 'multi-choice' ? target.count : 1,
-                    availableTargets: nextAvailableTargets,
-                    allowRepeats: target.type === 'multi-choice' ? target.allowRepeats : undefined,
-                };
-                controllers.turnState.setPendingSelection(pendingSelection);
+                const nextPendingSelection: PendingFieldSelection = nextResolution.type === 'requires-selection'
+                    ? this.pendingFieldSelection(resolvedEffect, nextResolution, originalContext, originalContext.selectionContinuationEffects)
+                    : {
+                        selectionType: 'field',
+                        effect: resolvedEffect,
+                        originalContext,
+                        continuationEffects: originalContext.selectionContinuationEffects,
+                        playerId: getChoosingPlayer(target.chooser, originalContext),
+                        count: 1,
+                        availableTargets: [],
+                    };
+                controllers.turnState.setPendingSelection(nextPendingSelection);
                 return true; // Indicate that a new pending selection was set up
             }
         }
         
         // All targets are resolved, apply the effect
-        handler.apply(controllers, resolvedEffect, context);
-
-        if (controllers.turnState.getPendingSelection()) {
-            return true;
-        }
-
-        if (pendingSelection.continuationEffects && pendingSelection.continuationEffects.length > 0) {
-            controllers.effects.pushPendingEffect(pendingSelection.continuationEffects, originalContext);
-            EffectQueueProcessor.processQueue(controllers);
-            return !!controllers.turnState.getPendingSelection();
-        }
-
-        return false; // Indicate that no new pending selection was set up
+        return this.applyThenContinue(controllers, handler, resolvedEffect, context, originalContext, pendingSelection.continuationEffects);
     }
 
     /**
@@ -590,14 +621,32 @@ export class EffectApplier {
             return true; // A new pending selection was set up inside resolveFrom
         }
 
-        handler.apply(controllers, result.effect, context);
+        return this.applyThenContinue(controllers, handler, result.effect, context, originalContext, continuationEffects);
+    }
+
+    /**
+     * Applies an effect resolved once a paused selection was made, then the effects after it in the
+     * paused sequence - seeing what the effect reported - unless it paused on another selection.
+     *
+     * @returns Whether a new pending selection was set up
+     */
+    private static applyThenContinue(
+        controllers: Controllers,
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- handler is keyed generically across all effect types here
+        handler: EffectHandler<any>,
+        resolvedEffect: Effect,
+        context: EffectContext,
+        originalContext: EffectContext,
+        continuationEffects: Effect[] | undefined,
+    ): boolean {
+        const outcome = handler.apply(controllers, resolvedEffect, context);
 
         if (controllers.turnState.getPendingSelection()) {
             return true;
         }
 
         if (continuationEffects && continuationEffects.length > 0) {
-            controllers.effects.pushPendingEffect(continuationEffects, originalContext);
+            controllers.effects.pushPendingEffect(continuationEffects, withOutcome(originalContext, outcome));
             EffectQueueProcessor.processQueue(controllers);
             return !!controllers.turnState.getPendingSelection();
         }
@@ -732,27 +781,17 @@ export class EffectApplier {
             return remaining.splice(idx, 1)[0];
         }).filter((card): card is GameCard => card !== undefined);
 
-        if (pendingSelection.resolutionIndex !== undefined) {
-            const requirements = handler.getResolutionRequirements(effect);
-            const resolvedCardTarget: ResolvedCardTarget = {
-                type: 'resolved',
-                cards: selectedCards.map(card => ({ instanceId: card.instanceId })),
-            };
-            this.resumeFromResolutionIndex(controllers, handler, requirements, effect, resolvedCardTarget, pendingSelection.resolutionIndex, context, originalContext, pendingSelection.continuationEffects);
-            return;
+        // Card selections are only ever set up by the requirement pipeline, so they always know which requirement they resolve
+        if (pendingSelection.resolutionIndex === undefined) {
+            throw new Error(`Card selection for effect type '${effect.type}' was not set up by the requirement pipeline`);
         }
-
-        if (!handler.resumeWithCardSelection) {
-            console.warn(`Handler for effect type '${effect.type}' does not support card selection resume`);
-            return;
-        }
-
-        handler.resumeWithCardSelection(controllers, effect, selectedCards, context);
-
-        if (!controllers.turnState.getPendingSelection() && pendingSelection.continuationEffects && pendingSelection.continuationEffects.length > 0) {
-            controllers.effects.pushPendingEffect(pendingSelection.continuationEffects, originalContext);
-            EffectQueueProcessor.processQueue(controllers);
-        }
+        const requirements = handler.getResolutionRequirements(effect);
+        const resolvedCardTarget: ResolvedCardTarget = {
+            type: 'resolved',
+            location: pendingSelection.location,
+            cards: selectedCards.map(card => ({ instanceId: card.instanceId, playerId: pendingSelection.ownerId })),
+        };
+        this.resumeFromResolutionIndex(controllers, handler, requirements, effect, resolvedCardTarget, pendingSelection.resolutionIndex, context, originalContext, pendingSelection.continuationEffects);
     }
 
     /**
@@ -847,7 +886,7 @@ export class EffectApplier {
         let resolvedEffect = JSON.parse(JSON.stringify(effect));
         // Set when another requirement (e.g. the destination field target) also needs player input;
         // resolution is deferred to a follow-up PendingFieldSelection instead of applying immediately.
-        let pendingFieldRequirement: { targetProperty: string; target: FieldTarget } | undefined;
+        let pendingFieldResolution: Extract<TargetResolutionResult, { type: 'requires-selection' }> | undefined;
 
         for (const requirement of requirements) {
             const target = requirement.target;
@@ -870,7 +909,7 @@ export class EffectApplier {
                 // Another (destination) target also needs resolving now that the source is known
                 const resolution = FieldTargetResolver.resolveTarget(target as FieldTarget, controllers, context);
                 if (resolution.type === 'requires-selection') {
-                    pendingFieldRequirement = { targetProperty: requirement.targetProperty, target: target as FieldTarget };
+                    pendingFieldResolution = resolution;
                 } else {
                     resolvedEffect = {
                         ...resolvedEffect,
@@ -880,32 +919,11 @@ export class EffectApplier {
             }
         }
 
-        if (pendingFieldRequirement) {
-            const resolution = FieldTargetResolver.resolveTarget(pendingFieldRequirement.target, controllers, context);
-            const nextAvailableTargets = resolution.type === 'requires-selection' ? resolution.availableTargets : [];
-            const nextCount = pendingFieldRequirement.target.type === 'multi-choice' ? pendingFieldRequirement.target.count : 1;
-            const nextAllowRepeats = pendingFieldRequirement.target.type === 'multi-choice' ? pendingFieldRequirement.target.allowRepeats : undefined;
-            const nextPendingSelection: PendingFieldSelection = {
-                selectionType: 'field',
-                effect: resolvedEffect,
-                originalContext,
-                continuationEffects: pendingSelection.continuationEffects,
-                playerId: 'chooser' in pendingFieldRequirement.target
-                    ? getChoosingPlayer(pendingFieldRequirement.target.chooser, originalContext)
-                    : originalContext.sourcePlayer,
-                count: nextCount,
-                availableTargets: nextAvailableTargets,
-                allowRepeats: nextAllowRepeats,
-            };
-            controllers.turnState.setPendingSelection(nextPendingSelection);
+        if (pendingFieldResolution) {
+            controllers.turnState.setPendingSelection(this.pendingFieldSelection(resolvedEffect, pendingFieldResolution, originalContext, pendingSelection.continuationEffects));
             return;
         }
 
-        handler.apply(controllers, resolvedEffect, context);
-
-        if (!controllers.turnState.getPendingSelection() && pendingSelection.continuationEffects && pendingSelection.continuationEffects.length > 0) {
-            controllers.effects.pushPendingEffect(pendingSelection.continuationEffects, originalContext);
-            EffectQueueProcessor.processQueue(controllers);
-        }
+        this.applyThenContinue(controllers, handler, resolvedEffect, context, originalContext, pendingSelection.continuationEffects);
     }
 }

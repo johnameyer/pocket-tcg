@@ -6,6 +6,7 @@ import { getEffectValue } from '../effect-utils.js';
 import { CardRepository } from '../../repository/card-repository.js';
 import { HandlerData } from '../../game-handler.js';
 import { SwapCardsMessage } from '../../messages/status/swap-cards-message.js';
+import { moveCards } from '../card-zones.js';
 
 /**
  * Handler for swap cards effects that discard cards and draw new ones.
@@ -63,9 +64,9 @@ export class SwapCardsEffectHandler extends AbstractEffectHandler<SwapCardsEffec
         
         // Discard cards from hand
         const hand = controllers.hand.getHand(playerId);
-        const cardsToDiscard = hand.slice(0, Math.min(discardAmount, hand.length));
-        controllers.hand.removeCards(playerId, cardsToDiscard);
-        controllers.discard.discardCards(playerId, cardsToDiscard);
+        const discardMoves = hand.slice(0, Math.min(discardAmount, hand.length))
+            .map(card => ({ location: 'hand' as const, playerId, instanceId: card.instanceId, toPlayer: playerId }));
+        const cardsToDiscard = moveCards(controllers, discardMoves, { location: 'discard' }, context.effectName);
         
         // Draw cards
         for (let i = 0; i < actualDrawAmount; i++) {

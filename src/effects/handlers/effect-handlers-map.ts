@@ -4,9 +4,8 @@ import { statusEffectHandler } from './status-effect-handler.js';
 import { drawEffectHandler } from './draw-effect-handler.js';
 import { energyAttachEffectHandler } from './energy-attach-effect-handler.js';
 import { energyDiscardEffectHandler } from './energy-discard-effect-handler.js';
-import { searchEffectHandler } from './search-effect-handler.js';
+import { moveCardsEffectHandler } from './move-cards-effect-handler.js';
 import { shuffleEffectHandler } from './shuffle-effect-handler.js';
-import { handDiscardEffectHandler } from './hand-discard-effect-handler.js';
 import { switchEffectHandler } from './switch-effect-handler.js';
 import { energyTransferEffectHandler } from './energy-transfer-effect-handler.js';
 import { evolutionSkipEffectHandler } from './evolution-skip-effect-handler.js';
@@ -23,7 +22,6 @@ import { choiceDelegationEffectHandler } from './choice-delegation-effect-handle
 import { passiveEffectHandler } from './passive-effect-handler.js';
 import { delayedEffectHandler } from './delayed-effect-handler.js';
 import { tryThenEffectHandler } from './try-then-effect-handler.js';
-import { peekAndPullEffectHandler } from './peek-and-pull-effect-handler.js';
 import { moveDamageEffectHandler } from './move-damage-effect-handler.js';
 import { pullToBenchEffectHandler } from './pull-to-bench-effect-handler.js';
 
@@ -33,11 +31,9 @@ export const effectHandlers: EffectHandlerMap = {
     draw: drawEffectHandler,
     'energy-attach': energyAttachEffectHandler,
     'energy-discard': energyDiscardEffectHandler,
-    search: searchEffectHandler,
-    'peek-and-pull': peekAndPullEffectHandler,
+    'move-cards': moveCardsEffectHandler,
     'move-damage': moveDamageEffectHandler,
     shuffle: shuffleEffectHandler,
-    'hand-discard': handDiscardEffectHandler,
     switch: switchEffectHandler,
     'energy-transfer': energyTransferEffectHandler,
     'evolution-skip': evolutionSkipEffectHandler,

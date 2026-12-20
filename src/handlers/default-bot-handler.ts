@@ -7,6 +7,7 @@ import { getCurrentTemplateId } from '../utils/field-card-utils.js';
 import { isPendingEnergySelection, isPendingCardSelection, isPendingChoiceSelection, isPendingFieldSelection } from '../effects/pending-selection-types.js';
 import { ActionValidator } from '../effects/action-validator.js';
 import { isBasicCreature } from '../utils/creature-utils.js';
+import { MAX_BENCH_SIZE } from '../controllers/field-controller.js';
 import { DefaultBotStrategy } from './default-bot-strategy.js';
 
 export class DefaultBotHandler extends GameHandler {
@@ -124,10 +125,10 @@ export class DefaultBotHandler extends GameHandler {
         // The opening hand always holds at least one basic creature
         const [ activeCard, ...benchCards ] = hand.filter(card => card.type === 'creature' && isBasicCreature(this.cardRepository, card.templateId));
         
-        // Bot selects first basic creature as active, others for bench (max 3 bench)
+        // Bot selects first basic creature as active, others for bench as far as it holds
         responsesQueue.push(new SetupCompleteResponseMessage(
             activeCard.templateId,
-            benchCards.slice(0, 3).map(card => card.templateId),
+            benchCards.slice(0, MAX_BENCH_SIZE).map(card => card.templateId),
         ));
     }
     
@@ -174,7 +175,7 @@ export class DefaultBotHandler extends GameHandler {
             return;
         }
         
-        const cardCount = pendingSelection.count || 1;
+        const cardCount = pendingSelection.maxCount;
         // Select the first N available cards from the pending selection's available cards
         const selectedTemplateIds = pendingSelection.availableCards.slice(0, cardCount).map((card) => card.templateId);
         responsesQueue.push(new SelectCardResponseMessage(selectedTemplateIds));

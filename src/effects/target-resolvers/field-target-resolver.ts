@@ -1,7 +1,7 @@
-import { getChoosingPlayer } from '../chooser-utils.js';
 import { Controllers } from '../../controllers/controllers.js';
-import { Effect } from '../../repository/effect-types.js';
-import { FieldTarget, FixedFieldTarget, FieldTargetCriteria, SingleFieldTarget, ResolvedFieldTarget, ContextualFieldTarget } from '../../repository/targets/field-target.js';
+import { getChoosingPlayer } from '../chooser-utils.js';
+import { getRelativePlayer } from '../../utils/player-target-utils.js';
+import { FieldTarget, FixedFieldTarget, FieldTargetCriteria, SingleFieldTarget, ResolvedFieldTarget, ContextualFieldTarget, SingleChoiceFieldTarget, MultiChoiceFieldTarget } from '../../repository/targets/field-target.js';
 import { CardRepository } from '../../repository/card-repository.js';
 import { HandlerData } from '../../game-handler.js';
 import { FieldCard } from '../../controllers/field-controller.js';
@@ -9,6 +9,12 @@ import { ControllerUtils } from '../../utils/controller-utils.js';
 import { toFieldCard, getCurrentInstanceId } from '../../utils/field-card-utils.js';
 import { EffectContext, isTriggerContext } from '../effect-context.js';
 import { FieldTargetCriteriaFilter } from '../filters/field-target-criteria-filter.js';
+import { resolveCount } from '../effect-utils.js';
+
+/**
+ * A choice target as put to the player, with any multi-choice `count` evaluated to the number of targets to choose.
+ */
+export type PromptedFieldTarget = SingleChoiceFieldTarget | (MultiChoiceFieldTarget & { count: number });
 
 /**
  * Result of target resolution, indicating whether a target was resolved,
@@ -16,7 +22,7 @@ import { FieldTargetCriteriaFilter } from '../filters/field-target-criteria-filt
  */
 export type TargetResolutionResult =
     | ResolvedFieldTarget // Using the new ResolvedTarget interface
-    | { type: 'requires-selection', availableTargets: TargetOption[] }
+    | { type: 'requires-selection', availableTargets: TargetOption[], target: PromptedFieldTarget }
     | { type: 'no-valid-targets' }
     | { type: 'auto-resolved', playerId: number, fieldIndex: number } // For source-creature targeting cases
     | { type: 'all-matching', targets: { playerId: number, fieldIndex: number }[] }; // For all-matching targets
@@ -37,7 +43,7 @@ export type TargetOption = {
  */
 export type SingleTargetResolutionResult =
     | ResolvedFieldTarget // Using the new ResolvedTarget interface
-    | { type: 'requires-selection', availableTargets: TargetOption[] }
+    | { type: 'requires-selection', availableTargets: TargetOption[], target: PromptedFieldTarget }
     | { type: 'no-valid-targets' }
     | { type: 'auto-resolved', playerId: number, fieldIndex: number };
 
@@ -82,7 +88,7 @@ export class FieldTargetResolver {
                 playerIds.push(context.sourcePlayer);
             }
             if (!criteria.player || criteria.player === 'opponent') {
-                playerIds.push(1 - context.sourcePlayer);
+                playerIds.push(getRelativePlayer('opponent', context.sourcePlayer));
             }
             
             // Find all matching creature
@@ -105,7 +111,7 @@ export class FieldTargetResolver {
 
             // When random: true, pick `count` times at random (with replacement)
             if (target.random) {
-                return this.resolveRandomPickTarget(criteria, target.count, matchingTargets, controllers);
+                return this.resolveRandomPickTarget(criteria, resolveCount(target.count, controllers, context), matchingTargets, controllers);
             }
             
             return { type: 'all-matching', targets: matchingTargets };
@@ -128,7 +134,7 @@ export class FieldTargetResolver {
             }
             
             // Resolve based on player and position
-            const playerId = target.player === 'self' ? context.sourcePlayer : 1 - context.sourcePlayer;
+            const playerId = getRelativePlayer(target.player, context.sourcePlayer);
             let fieldIndex: number;
             
             if (target.position === 'active') {
@@ -163,6 +169,10 @@ export class FieldTargetResolver {
             };
         }
         
+        if (target.type === 'resolved') {
+            return target;
+        }
+
         // For choice targets, check if there are valid targets
         const availableTargets = this.getAvailableTargets(target, controllers, context);
         
@@ -185,6 +195,7 @@ export class FieldTargetResolver {
                 return {
                     type: 'requires-selection',
                     availableTargets,
+                    target,
                 };
             }
             
@@ -199,6 +210,13 @@ export class FieldTargetResolver {
 
         // For multi-choice targets, auto-resolve when there is exactly one possible combination
         if (target.type === 'multi-choice') {
+            // Evaluate the count once: the prompt and the validation of its answer read it from the carried target
+            const counted = { ...target, count: resolveCount(target.count, controllers, context) };
+            const count = counted.count;
+            if (count === 0) {
+                // Choosing nothing needs no prompt
+                return { type: 'resolved', targets: [] };
+            }
             if (target.allowRepeats) {
                 // With repeats allowed, the only case with no real choice is a single available option:
                 // however many units are being placed, they all have to go to that one option.
@@ -206,20 +224,20 @@ export class FieldTargetResolver {
                     const only = availableTargets[0];
                     return {
                         type: 'resolved',
-                        targets: Array.from({ length: target.count }, () => ({
+                        targets: Array.from({ length: count }, () => ({
                             playerId: only.playerId,
                             fieldIndex: only.fieldIndex,
                         })),
                     };
                 }
             } else {
-                if (availableTargets.length < target.count) {
+                if (availableTargets.length < count) {
                     // Not enough distinct options to satisfy the required count without repeats
                     return { type: 'no-valid-targets' };
                 }
                 // Without repeats, the only case with no real choice is needing exactly as many
                 // targets as are available - there's only one way to pick all of them.
-                if (availableTargets.length === target.count) {
+                if (availableTargets.length === count) {
                     return {
                         type: 'resolved',
                         targets: availableTargets.map(t => ({
@@ -229,12 +247,14 @@ export class FieldTargetResolver {
                     };
                 }
             }
+            return { type: 'requires-selection', availableTargets, target: counted };
         }
 
         // Otherwise, requires selection
         return {
             type: 'requires-selection',
             availableTargets,
+            target,
         };
     }
 
@@ -292,7 +312,7 @@ export class FieldTargetResolver {
         
         // Handle single-choice and multi-choice targets
         if (target.type === 'single-choice' || target.type === 'multi-choice') {
-            const chooserId = target.chooser === 'self' ? context.sourcePlayer : 1 - context.sourcePlayer;
+            const chooserId = getChoosingPlayer(target.chooser, context);
             const criteria = target.criteria;
             
             if (criteria.location === 'field') {
@@ -303,7 +323,7 @@ export class FieldTargetResolver {
                 }
                 
                 if (!criteria.player || criteria.player === 'opponent') {
-                    playerIds.push(1 - context.sourcePlayer);
+                    playerIds.push(getRelativePlayer('opponent', context.sourcePlayer));
                 }
                 
                 // Create HandlerData view for accessing creature
@@ -400,7 +420,7 @@ export class FieldTargetResolver {
                 playerIds.push(context.sourcePlayer);
             }
             if (!criteria.player || criteria.player === 'opponent') {
-                playerIds.push(1 - context.sourcePlayer);
+                playerIds.push(getRelativePlayer('opponent', context.sourcePlayer));
             }
             
             // Check if any creature matches criteria AND passes validation
@@ -469,7 +489,7 @@ export class FieldTargetResolver {
                 playerIds.push(context.sourcePlayer);
             }
             if (!criteria.player || criteria.player === 'opponent') {
-                playerIds.push(1 - context.sourcePlayer);
+                playerIds.push(getRelativePlayer('opponent', context.sourcePlayer));
             }
             
             // Check if any creature matches the criteria
@@ -525,7 +545,7 @@ export class FieldTargetResolver {
         context: EffectContext,
     ): FieldCard | undefined {
         // Determine player and position from new target structure
-        const playerId = target.player === 'self' ? context.sourcePlayer : (1 - context.sourcePlayer);
+        const playerId = getRelativePlayer(target.player, context.sourcePlayer);
         let fieldIndex: number;
         
         if (target.position === 'active') {
@@ -742,65 +762,6 @@ export class FieldTargetResolver {
         return { type: 'resolved', targets: picks };
     }
     
-    /**
-     * Handles the common pattern of checking if target selection is needed and setting up pending target selection.
-     * This centralizes the logic that was previously duplicated across effect implementations.
-     * 
-     * @param controllers Game controllers
-     * @param effect The effect that may require target selection
-     * @param context Effect context
-     * @param target Optional explicit target (if not included in the effect)
-     * @returns true if pending target selection was set up, false if no selection is needed
-     */
-    static handleTargetSelection(
-        controllers: Controllers,
-        effect: Effect,
-        context: EffectContext,
-        target?: FieldTarget,
-    ): boolean {
-        // Use the target from the effect if not explicitly provided
-        const targetToUse = target || ('target' in effect ? effect.target as FieldTarget : undefined);
-        
-        // If no target, no selection needed
-        if (!targetToUse) {
-            return false;
-        }
-        
-        // For single-choice and multi-choice targets, we need to check if there are multiple options
-        if (targetToUse.type === 'single-choice' || targetToUse.type === 'multi-choice') {
-            // Resolve target using the TargetResolver
-            const resolution = this.resolveTarget(targetToUse, controllers, context);
-            
-            // If target resolution requires selection, set up pending target selection
-            if (resolution.type === 'requires-selection') {
-                controllers.turnState.setPendingSelection({
-                    selectionType: 'field',
-                    effect: effect,
-                    originalContext: context,
-                    continuationEffects: context.selectionContinuationEffects,
-                    playerId: getChoosingPlayer(targetToUse.chooser, context),
-                    count: targetToUse.type === 'multi-choice' ? targetToUse.count : 1,
-                    availableTargets: resolution.availableTargets,
-                    allowRepeats: targetToUse.type === 'multi-choice' ? targetToUse.allowRepeats : undefined,
-                });
-                return true;
-            }
-            
-            // If target is resolved or auto-resolved, no selection needed
-            if (resolution.type === 'resolved' || resolution.type === 'auto-resolved') {
-                return false;
-            }
-        }
-        
-        // For fixed targets, no selection needed
-        if (targetToUse.type === 'fixed') {
-            return false;
-        }
-        
-        // No target selection needed
-        return false;
-    }
-
     /**
      * Validates if a selected target matches the target criteria.
      * 

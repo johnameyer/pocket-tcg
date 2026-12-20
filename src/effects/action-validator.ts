@@ -3,6 +3,7 @@ import { CardRepository } from '../repository/card-repository.js';
 import { EnergyController, AttachableEnergyType } from '../controllers/energy-controller.js';
 import { StatusEffect } from '../controllers/status-effect-controller.js';
 import { getCurrentTemplateId, getFieldInstanceId, getCurrentInstanceId } from '../utils/field-card-utils.js';
+import { fieldHasBenchSpace } from '../controllers/field-controller.js';
 import { EffectValidator } from './effect-validator.js';
 import { AbilityEffectContext } from './effect-context.js';
 import { PassiveEffectMatcher } from './passive-effect-matcher.js';
@@ -190,10 +191,23 @@ export class ActionValidator {
             return false; 
         }
         
-        const benchSize = handlerData.field.creatures[playerId].length - 1;
-        return benchSize < 3;
+        return fieldHasBenchSpace(handlerData.field.creatures[playerId]);
     }
     
+    /**
+     * The view a played card's effects see: the card has left its player's hand by the time they resolve.
+     */
+    private static withoutPlayedCard(handlerData: HandlerData, cardId: string, playerId: number): HandlerData {
+        const hand = [ ...handlerData.hand.hand ];
+        const index = hand.findIndex(card => card.templateId === cardId);
+        if (index === -1) {
+            return handlerData;
+        }
+        hand.splice(index, 1);
+        const sizes = handlerData.hand.sizes.map((size, player) => player === playerId ? size - 1 : size);
+        return { ...handlerData, hand: { hand, sizes }};
+    }
+
     /**
      * Checks if an item card can be played.
      */
@@ -204,7 +218,7 @@ export class ActionValidator {
         }
         
         if (itemData.effects && itemData.effects.length > 0) {
-            return EffectValidator.canApplyCardEffects(itemData.effects, handlerData, playerId, itemData.name, 'item', cardRepository);
+            return EffectValidator.canApplyCardEffects(itemData.effects, this.withoutPlayedCard(handlerData, cardId, playerId), playerId, itemData.name, 'item', cardRepository);
         }
         
         return true;
@@ -224,7 +238,7 @@ export class ActionValidator {
         }
         
         if (supporterData.effects && supporterData.effects.length > 0) {
-            return EffectValidator.canApplyCardEffects(supporterData.effects, handlerData, playerId, supporterData.name, 'supporter', cardRepository);
+            return EffectValidator.canApplyCardEffects(supporterData.effects, this.withoutPlayedCard(handlerData, cardId, playerId), playerId, supporterData.name, 'supporter', cardRepository);
         }
         
         return true;

@@ -18,6 +18,7 @@ import { getCurrentTemplateId } from './utils/field-card-utils.js';
 import { isPendingEnergySelection, isPendingCardSelection, isPendingChoiceSelection, isPendingFieldSelection } from './effects/pending-selection-types.js';
 import { PassiveEffectMatcher } from './effects/passive-effect-matcher.js';
 import { isBasicCreature } from './utils/creature-utils.js';
+import { MAX_BENCH_SIZE } from './controllers/field-controller.js';
 
 // Template ids of the cards in hand that can be placed during setup
 const getSetupCreatureIds = (controllers: Controllers, playerId: number): string[] => controllers.hand.getHand(playerId)
@@ -247,8 +248,7 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                     return false;
                 }),
                 EventHandler.validate('Bench is full', (controllers: Controllers, source: number, message: PlayCardResponseMessage) => {
-                    const benchSize = controllers.field.getCards(source).slice(1).length;
-                    return message.cardType === 'creature' && benchSize >= 3;
+                    return message.cardType === 'creature' && !controllers.field.hasBenchSpace(source);
                 }),
                 EventHandler.validate('Cannot attach tool when creature already has one', (controllers: Controllers, source: number, message: PlayCardResponseMessage) => {
                     if (message.cardType !== 'tool') {
@@ -487,7 +487,7 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                 
                 if (creatureIds.length > 0) {
                     const activeCardId = creatureIds[0];
-                    const benchCardIds = creatureIds.slice(1, 4);
+                    const benchCardIds = creatureIds.slice(1, 1 + MAX_BENCH_SIZE);
                     return new SetupCompleteResponseMessage(activeCardId, benchCardIds);
                 }
                 
@@ -1071,10 +1071,8 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                         return true; // No pending card selection - validation fails
                     }
                     
-                    const expectedCount = pendingSelection.count || 1;
-                    
                     // Validate count
-                    if (message.cardTemplateIds.length !== expectedCount) {
+                    if (message.cardTemplateIds.length < pendingSelection.minCount || message.cardTemplateIds.length > pendingSelection.maxCount) {
                         return true; // Wrong number of cards selected
                     }
                     

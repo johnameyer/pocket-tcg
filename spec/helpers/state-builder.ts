@@ -296,6 +296,16 @@ export class StateBuilder {
         };
     }
 
+    static withDiscard(player: number, cards: Array<{ templateId: string, type?: GameCard['type'] }>) {
+        return (state: ControllerState<Controllers>) => {
+            state.discard[player] = cards.map((card, index) => ({
+                instanceId: `${card.templateId}-discard-${index}`,
+                templateId: card.templateId,
+                type: card.type || 'creature',
+            }));
+        };
+    }
+
     static withDeck(player: number, cards: Array<{ templateId: string, type?: GameCard['type'] }>) {
         return (state: ControllerState<Controllers>) => {
             state.deck[player] = cards.map((card, index) => ({

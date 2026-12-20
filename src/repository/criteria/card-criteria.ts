@@ -8,6 +8,8 @@ import { NumberFilter } from './number-filter.js';
 export type BaseCardCriteria = {
     /** Specific card names (exact match) */
     names?: string[];
+    /** Card names that never match (exact match), e.g. a card excluding copies of itself */
+    excludeNames?: string[];
 };
 
 /**
@@ -29,6 +31,13 @@ export type SupporterCardCriteria = BaseCardCriteria & {
  */
 export type ItemCardCriteria = BaseCardCriteria & {
     cardType: 'item';
+};
+
+/**
+ * Criteria for stadium cards.
+ */
+export type StadiumCardCriteria = BaseCardCriteria & {
+    cardType: 'stadium';
 };
 
 /**
@@ -77,4 +86,4 @@ export type TrainerCardCriteria = BaseCardCriteria & {
  * Represents criteria for targeting cards in hand, deck, or discard.
  * Used to filter which cards can be selected.
  */
-export type CardCriteria = CreatureCardTypeCriteria | CreatureCardCriteria | ToolCardCriteria | SupporterCardCriteria | ItemCardCriteria | TrainerCardCriteria;
+export type CardCriteria = CreatureCardTypeCriteria | CreatureCardCriteria | ToolCardCriteria | SupporterCardCriteria | ItemCardCriteria | StadiumCardCriteria | TrainerCardCriteria;

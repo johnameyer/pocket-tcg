@@ -6,3 +6,4 @@ export { EffectHandlerMap } from '../interfaces/effect-handler-interface.js';
 export { hpEffectHandler } from './hp-effect-handler.js';
 export { statusEffectHandler } from './status-effect-handler.js';
 export { delayedEffectHandler } from './delayed-effect-handler.js';
+export { moveCardsEffectHandler } from './move-cards-effect-handler.js';

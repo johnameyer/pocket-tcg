@@ -3,40 +3,32 @@
  */
 
 /**
- * Resolves a relative player target ('self' or 'opponent') to an absolute player ID.
- * 
- * @param relativeTarget The relative player target ('self' or 'opponent')
+ * The player meant by 'self' or 'opponent', relative to the player whose effect it is.
+ *
+ * @param player The relative player ('self' or 'opponent')
  * @param sourcePlayer The player ID that the effect originates from
- * @param playerCount Total number of players in the game
  * @returns The absolute player ID
  */
-export function resolvePlayerTarget(
-    relativeTarget: 'self' | 'opponent',
-    sourcePlayer: number,
-    playerCount: number,
-): number {
-    return relativeTarget === 'self' ? sourcePlayer : (sourcePlayer + 1) % playerCount;
+export function getRelativePlayer(player: 'self' | 'opponent', sourcePlayer: number): number {
+    return player === 'self' ? sourcePlayer : 1 - sourcePlayer;
 }
 
 /**
  * Checks if a player matches a player target specification.
- * 
+ *
  * @param playerId The player ID to check
  * @param target The target specification ('self', 'opponent', or 'both')
  * @param sourcePlayer The player ID that the effect originates from
- * @param playerCount Total number of players in the game
  * @returns True if the player matches the target specification
  */
 export function matchesPlayerTarget(
     playerId: number,
     target: 'self' | 'opponent' | 'both',
     sourcePlayer: number,
-    playerCount: number,
 ): boolean {
     if (target === 'both') {
         return true;
     }
-    
-    const targetPlayerId = resolvePlayerTarget(target, sourcePlayer, playerCount);
-    return playerId === targetPlayerId;
+
+    return playerId === getRelativePlayer(target, sourcePlayer);
 }

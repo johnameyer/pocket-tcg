@@ -1,4 +1,4 @@
-import { GlobalController, GenericControllerProvider } from '@cards-ts/core';
+import { AbstractController, GenericControllerProvider } from '@cards-ts/core';
 import { PendingSelection } from '../effects/pending-selection-types.js';
 
 export type TurnStateData = {
@@ -35,9 +35,21 @@ export class TurnStateControllerProvider implements GenericControllerProvider<Tu
     }
 }
 
-export class TurnStateController extends GlobalController<TurnStateData, TurnStateDependencies> {
+export class TurnStateController extends AbstractController<TurnStateData, TurnStateDependencies> {
     validate() {
         return true;
+    }
+
+    /**
+     * Only the chooser sees the cards on offer in a card selection: they may come from a hidden zone,
+     * such as a hand or the top of a deck.
+     */
+    getFor(position: number): TurnStateData {
+        const selection = this.state.pendingSelection;
+        if (!selection || selection.selectionType !== 'card' || selection.playerId === position) {
+            return this.state;
+        }
+        return { ...this.state, pendingSelection: { ...selection, availableCards: [] }};
     }
 
     public setShouldEndTurn(value: boolean): void {

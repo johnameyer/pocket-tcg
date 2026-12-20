@@ -6,6 +6,8 @@ type BaseEffectContext = {
     effectName: string; // TODO: consider removing from trigger contexts (name varies per source; two .includes() flag checks in attack-damage-resolver/field-target-resolver need replacing first)
     /** Optional effects to resume after a wrapped choice/selection chain completes */
     selectionContinuationEffects?: Effect[];
+    /** How many cards the latest move-cards effect earlier in this sequence of effects moved; absent until one has */
+    movedCount?: number;
     // sourceInstanceId and sourceToolInstanceId are NOT on the base type — each context type
     // that needs them declares them directly
 };
@@ -112,4 +114,18 @@ export type EffectContext =
 
 export function isTriggerContext(context: EffectContext): context is TriggerEffectContext {
     return context.type.endsWith('-trigger');
+}
+
+/**
+ * What an applied effect reports to the effects after it in the same sequence (e.g. one card's effects).
+ */
+export type EffectOutcome = {
+    movedCount: number;
+};
+
+/**
+ * The context the effects after an applied effect see: the sequence's context with the effect's outcome recorded.
+ */
+export function withOutcome(context: EffectContext, outcome: EffectOutcome | void): EffectContext {
+    return outcome ? { ...context, ...outcome } : context;
 }

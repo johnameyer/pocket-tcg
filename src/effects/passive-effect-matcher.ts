@@ -2,7 +2,7 @@ import { Controllers } from '../controllers/controllers.js';
 import { PassiveEffect } from '../controllers/effect-controller.js';
 import { PreventDamageEffect } from '../repository/effect-types.js';
 import { ControllerUtils } from '../utils/controller-utils.js';
-import { matchesPlayerTarget } from '../utils/player-target-utils.js';
+import { getRelativePlayer, matchesPlayerTarget } from '../utils/player-target-utils.js';
 import { HandlerData } from '../game-handler.js';
 import { CardRepository } from '../repository/card-repository.js';
 import { GameCard } from '../controllers/card-types.js';
@@ -38,9 +38,7 @@ export class PassiveEffectMatcher {
         
         // Check player criteria
         if (retreatEffect.target.player) {
-            const targetPlayer = retreatEffect.target.player === 'self'
-                ? effect.sourcePlayer
-                : (effect.sourcePlayer + 1) % 2;
+            const targetPlayer = getRelativePlayer(retreatEffect.target.player, effect.sourcePlayer);
             if (targetPlayer !== playerId) {
                 return false;
             }
@@ -279,7 +277,7 @@ export class PassiveEffectMatcher {
         cardType: GameCard['type'],
     ): boolean {
         return handlerData.effects.activePassiveEffects.some(({ effect, sourcePlayer }) => effect.type === 'prevent-playing'
-            && matchesPlayerTarget(playerId, effect.target, sourcePlayer, handlerData.field.creatures.length)
+            && matchesPlayerTarget(playerId, effect.target, sourcePlayer)
             && effect.cardTypes.some(prevented => prevented === cardType));
     }
 
@@ -319,7 +317,7 @@ export class PassiveEffectMatcher {
             
             // Check player targeting
             if (effect.target.player
-                && !matchesPlayerTarget(playerId, effect.target.player, passiveEffect.sourcePlayer, handlerData.field.creatures.length)) {
+                && !matchesPlayerTarget(playerId, effect.target.player, passiveEffect.sourcePlayer)) {
                 continue;
             }
             
@@ -335,7 +333,7 @@ export class PassiveEffectMatcher {
             }
             
             // Extract the modifier amount
-            totalModifier += typeof effect.amount === 'object' && 'value' in effect.amount ? effect.amount.value : 0;
+            totalModifier += getEffectValueFromView(effect.amount, handlerData, cardRepository, passiveEffect.sourcePlayer);
         }
         
         // Apply modifiers to each requirement
@@ -381,9 +379,7 @@ export class PassiveEffectMatcher {
             const eff = passiveEffect.effect;
             // Check player criteria
             if (eff.target.player) {
-                const expectedPlayerId = eff.target.player === 'self'
-                    ? passiveEffect.sourcePlayer
-                    : (passiveEffect.sourcePlayer + 1) % controllers.players.count;
+                const expectedPlayerId = getRelativePlayer(eff.target.player, passiveEffect.sourcePlayer);
                 if (expectedPlayerId !== playerId) {
                     return false;
                 }
