@@ -65,6 +65,14 @@ describe('Abilities gated by the position of their creature', () => {
             'checkup-active': creature('checkup-active', healing({ type: 'on-checkup' }, 'active')),
             'damaged-active': creature('damaged-active', healing({ type: 'damaged' }, 'active')),
             'damaged-bench': creature('damaged-bench', healing({ type: 'damaged' }, 'bench')),
+            'damaged-anywhere': creature('damaged-anywhere', healing({ type: 'damaged' })),
+            // Its attack does 20 damage to each of the opponent's benched creatures
+            'bench-sniper': creature('bench-sniper', undefined, { attacks: [{
+                name: 'Bench Snipe',
+                damage: 0,
+                energyRequirements: [{ type: 'water', amount: 1 }],
+                effects: [{ type: 'hp', operation: 'damage', amount: { type: 'constant', value: 20 }, target: { type: 'all-matching', criteria: { player: 'opponent', location: 'field', position: 'bench' }}}],
+            }] }),
             'attachment-active': creature('attachment-active', healing({ type: 'energy-attachment' }, 'active')),
             'on-play-bench': creature('on-play-bench', healing({ type: 'on-play' }, 'bench')),
             'on-play-active': creature('on-play-active', healing({ type: 'on-play' }, 'active')),
@@ -373,6 +381,31 @@ describe('Abilities gated by the position of their creature', () => {
         it('should trigger only in the required position', () => {
             expect(damageOn(attacked('damaged-active'), 1, 'damaged-active')).to.equal(50, 'Should take 20 and heal 20');
             expect(damageOn(attacked('damaged-bench'), 1, 'damaged-bench')).to.equal(70, 'Should take 20 without healing');
+        });
+
+        describe('when damaged on the bench', () => {
+            const sniped = (benched: string) => runTestGame({
+                actions: [ new AttackResponseMessage(0) ],
+                customRepository: repository,
+                stateCustomizer: StateBuilder.combine(
+                    StateBuilder.withCreatures(0, 'bench-sniper'),
+                    StateBuilder.withCreatures(1, 'plain', [ benched ]),
+                    StateBuilder.withEnergy('bench-sniper-0', { water: 1 }),
+                    StateBuilder.withDamage(`${benched}-1-0`, 50),
+                ),
+            }).state;
+
+            it('should not trigger an ability that requires the active spot', () => {
+                expect(damageOn(sniped('damaged-active'), 1, 'damaged-active')).to.equal(70, 'Should take 20 without healing');
+            });
+
+            it('should trigger an ability without a required position', () => {
+                expect(damageOn(sniped('damaged-anywhere'), 1, 'damaged-anywhere')).to.equal(50, 'Should take 20 and heal 20');
+            });
+
+            it('should trigger an ability that requires the bench', () => {
+                expect(damageOn(sniped('damaged-bench'), 1, 'damaged-bench')).to.equal(50, 'Should take 20 and heal 20');
+            });
         });
     });
 

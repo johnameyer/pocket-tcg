@@ -15,7 +15,7 @@ export type Trigger =
     | { type: 'manual', unlimited: boolean }
     /** `firstTurnOnly`: only at the end of the owner's own first turn, whether they went first or second */
     | { type: 'end-of-turn', ownTurnOnly?: boolean, firstTurnOnly?: boolean }
-    | { type: 'damaged', position?: string }
+    | { type: 'damaged' }
     | { type: 'passive' }
     | { type: 'energy-attachment', energyType?: string }
     | { type: 'on-evolution' }
