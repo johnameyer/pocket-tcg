@@ -80,44 +80,22 @@ export class FieldTargetResolver {
         
         // Handle all-matching targets
         if (target.type === 'all-matching') {
-            const matchingTargets: { playerId: number, fieldIndex: number }[] = [];
-            const criteria = target.criteria;
-            
-            // Determine which players to check based on criteria
-            const playerIds: number[] = [];
-            if (!criteria.player || criteria.player === 'self') {
-                playerIds.push(context.sourcePlayer);
-            }
-            if (!criteria.player || criteria.player === 'opponent') {
-                playerIds.push(getRelativePlayer('opponent', context.sourcePlayer));
-            }
-            
-            // Find all matching creature
-            for (const playerId of playerIds) {
-                // Get all creature (active and benched)
-                const handlerData = ControllerUtils.createPlayerView(controllers, context.sourcePlayer);
-                const allCreatures = controllers.field.getCards(playerId) || [];
-                
-                for (let fieldIndex = 0; fieldIndex < allCreatures.length; fieldIndex++) {
-                    const creature = allCreatures[fieldIndex];
-                    if (creature && FieldTargetResolver.creatureMatchesCriteria(creature, criteria, handlerData, controllers.cardRepository.cardRepository, playerId, fieldIndex)) {
-                        matchingTargets.push({ playerId, fieldIndex });
-                    }
-                }
-            }
-            
+            const matchingTargets = this.findMatchingTargets(target.criteria, controllers, context);
             if (matchingTargets.length === 0) {
                 return { type: 'no-valid-targets' };
             }
-
-            // When random: true, pick `count` times at random (with replacement)
-            if (target.random) {
-                return this.resolveRandomPickTarget(criteria, resolveCount(target.count, controllers, context), matchingTargets, controllers);
-            }
-            
             return { type: 'all-matching', targets: matchingTargets };
         }
-        
+
+        // Handle random targets: pick `count` times at random (with replacement)
+        if (target.type === 'random') {
+            const matchingTargets = this.findMatchingTargets(target.criteria, controllers, context);
+            if (matchingTargets.length === 0) {
+                return { type: 'no-valid-targets' };
+            }
+            return this.resolveRandomPickTarget(resolveCount(target.count, controllers, context), matchingTargets, controllers);
+        }
+
         // Handle fixed targets
         if (target.type === 'fixed') {
             // If playerId and fieldIndex are already set, use them directly
@@ -411,7 +389,7 @@ export class FieldTargetResolver {
         validationFn: (creature: InstancedFieldCard, handlerData: HandlerData) => boolean,
     ): boolean {
         // Handle different target types
-        if (target.type === 'all-matching' || target.type === 'single-choice') {
+        if (target.type === 'all-matching' || target.type === 'random' || target.type === 'single-choice') {
             const criteria = target.criteria;
             
             // Determine which players to check based on criteria
@@ -480,7 +458,7 @@ export class FieldTargetResolver {
     ): boolean {
         
         // For most targets, just check if there are any matching creature
-        if (target.type === 'all-matching' || target.type === 'single-choice') {
+        if (target.type === 'all-matching' || target.type === 'random' || target.type === 'single-choice') {
             const criteria = target.criteria;
             
             // Determine which players to check based on criteria
@@ -743,11 +721,40 @@ export class FieldTargetResolver {
     }
 
     /**
+     * Finds every creature (active and benched) on the field matching `criteria`.
+     */
+    private static findMatchingTargets(
+        criteria: FieldTargetCriteria,
+        controllers: Controllers,
+        context: EffectContext,
+    ): Array<{ playerId: number; fieldIndex: number }> {
+        const playerIds: number[] = [];
+        if (!criteria.player || criteria.player === 'self') {
+            playerIds.push(context.sourcePlayer);
+        }
+        if (!criteria.player || criteria.player === 'opponent') {
+            playerIds.push(getRelativePlayer('opponent', context.sourcePlayer));
+        }
+
+        const handlerData = ControllerUtils.createPlayerView(controllers, context.sourcePlayer);
+        const matchingTargets: Array<{ playerId: number; fieldIndex: number }> = [];
+        for (const playerId of playerIds) {
+            const allCreatures = controllers.field.getCards(playerId) || [];
+            for (let fieldIndex = 0; fieldIndex < allCreatures.length; fieldIndex++) {
+                const creature = allCreatures[fieldIndex];
+                if (creature && FieldTargetResolver.creatureMatchesCriteria(creature, criteria, handlerData, controllers.cardRepository.cardRepository, playerId, fieldIndex)) {
+                    matchingTargets.push({ playerId, fieldIndex });
+                }
+            }
+        }
+        return matchingTargets;
+    }
+
+    /**
      * Resolves a random-pick target by picking `count` times from `matchingTargets`.
      * The same creature may be picked multiple times; HP effect handlers aggregate damage.
      */
     private static resolveRandomPickTarget(
-        criteria: FieldTargetCriteria,
         count: number,
         matchingTargets: Array<{ playerId: number; fieldIndex: number }>,
         controllers: Controllers,

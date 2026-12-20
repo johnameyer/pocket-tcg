@@ -308,8 +308,7 @@ describe('Effect Targeting', () => {
                                 operation: 'damage',
                                 amount: { type: 'constant', value: 20 },
                                 target: {
-                                    type: 'all-matching',
-                                    random: true,
+                                    type: 'random',
                                     count: 3,
                                     criteria: { player: 'opponent', location: 'field', position: 'bench' },
                                 },
@@ -324,8 +323,7 @@ describe('Effect Targeting', () => {
                                 operation: 'damage',
                                 amount: { type: 'constant', value: 10 },
                                 target: {
-                                    type: 'all-matching',
-                                    random: true,
+                                    type: 'random',
                                     count: 3,
                                     criteria: { player: 'opponent', location: 'field' },
                                 },
@@ -383,8 +381,7 @@ describe('Effect Targeting', () => {
                                 operation: 'damage',
                                 amount: { type: 'constant', value: 10 },
                                 target: {
-                                    type: 'all-matching',
-                                    random: true,
+                                    type: 'random',
                                     count: 3,
                                     criteria: { player: 'opponent', location: 'field', position: 'bench' },
                                 },

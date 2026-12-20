@@ -307,7 +307,7 @@ export class EffectApplier {
                 if (!target) {
                     // No target specified
                     resolvedTarget = undefined;
-                } else if (target.type === 'all-matching' || target.type === 'multi-choice') {
+                } else if (target.type === 'all-matching' || target.type === 'random' || target.type === 'multi-choice') {
                     // Multi-target: convert to array
                     resolvedTarget = this.convertResolutionToResolvedTargets(resolution, context);
                 } else {

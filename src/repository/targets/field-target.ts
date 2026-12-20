@@ -82,23 +82,28 @@ export type MultiChoiceFieldTarget = {
 
 /**
  * Represents a target that matches all creature meeting certain criteria.
- *
- * When `random: true` and `count` are provided, picks `count` times randomly
- * (with replacement) instead of returning all matching creatures.  The same
- * creature can be picked multiple times; HP effect handlers aggregate hits per
- * creature so on-damage triggers fire only once.  `count` may be an EffectValue,
- * evaluated when the effect resolves.
- *
- * @example { type: 'all-matching', criteria: { player: 'opponent', location: 'field' }, random: true, count: { type: 'count', countType: 'energy', fieldCriteria: { player: 'self', position: 'active' }, energyCriteria: { energyTypes: ['metal'] } } }
- * // One random opposing creature is picked for each metal energy on the own active creature
  */
 export type AllMatchingFieldTarget = {
     type: 'all-matching';
     criteria: FieldTargetCriteria;
-} & (
-    | { random?: false; count?: never }
-    | { random: true; count: number | EffectValue }
-);
+};
+
+/**
+ * Represents a target picked at random from the creatures meeting certain criteria.
+ *
+ * Picks `count` times randomly (with replacement). The same creature can be picked
+ * multiple times; HP effect handlers aggregate hits per creature so on-damage triggers
+ * fire only once. `count` may be an EffectValue, evaluated when the effect resolves.
+ *
+ * @example { type: 'random', criteria: { player: 'opponent', location: 'field' }, count: { type: 'count', countType: 'energy', fieldCriteria: { player: 'self', position: 'active' }, energyCriteria: { energyTypes: ['metal'] } } }
+ * // One random opposing creature is picked for each metal energy on the own active creature
+ */
+export type RandomFieldTarget = {
+    type: 'random';
+    criteria: FieldTargetCriteria;
+    /** Number of times to pick; a fixed number or an EffectValue evaluated when the effect resolves */
+    count: number | EffectValue;
+};
 
 /**
  * Union type for single targets (fixed, resolved, or choice-based).
@@ -108,9 +113,9 @@ export type AllMatchingFieldTarget = {
 export type SingleFieldTarget = FixedFieldTarget | SingleChoiceFieldTarget | ResolvedFieldTarget | ContextualFieldTarget<string>;
 
 /**
- * Union type for multi-targets (choice-based or all-matching).
+ * Union type for multi-targets (choice-based, all-matching or random).
  */
-export type MultiFieldTarget = MultiChoiceFieldTarget | AllMatchingFieldTarget;
+export type MultiFieldTarget = MultiChoiceFieldTarget | AllMatchingFieldTarget | RandomFieldTarget;
 
 /**
  * Union type representing all possible field target specifications.
@@ -130,4 +135,5 @@ export type FieldTarget<TContextualRefs extends string = string> =
     | ResolvedFieldTarget
     | MultiChoiceFieldTarget
     | AllMatchingFieldTarget
+    | RandomFieldTarget
     | ([TContextualRefs] extends [never] ? never : ContextualFieldTarget<TContextualRefs>);

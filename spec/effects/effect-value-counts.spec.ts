@@ -213,7 +213,7 @@ describe('Effect value counts', () => {
             type: 'hp' as const,
             operation: 'damage' as const,
             amount: { type: 'constant' as const, value: 40 },
-            target: { type: 'all-matching' as const, random: true as const, count, criteria: { player: 'opponent' as const, location: 'field' as const }},
+            target: { type: 'random' as const, count, criteria: { player: 'opponent' as const, location: 'field' as const }},
         }];
         const repository = new MockCardRepository({
             creatures: {
