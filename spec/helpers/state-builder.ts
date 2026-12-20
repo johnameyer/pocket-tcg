@@ -192,6 +192,16 @@ export class StateBuilder {
         };
     }
 
+    /**
+     * Evolve a field creature in place, keeping its field instance ID (and so its attachments).
+     */
+    static withEvolution(fieldInstanceId: string, evolutionTemplateId: string) {
+        return (state: ControllerState<Controllers>) => {
+            const creature = state.field.creatures.flat().find(card => card.fieldInstanceId === fieldInstanceId)!;
+            creature.evolutionStack.push({ templateId: evolutionTemplateId, instanceId: `${evolutionTemplateId}-${fieldInstanceId}` });
+        };
+    }
+
     static withEnergy(creatureInstanceId: string, energyTypes: PartialEnergyDict) {
         return (state: ControllerState<Controllers>) => {
             StateBuilder.validateInstanceIdWithError(state, creatureInstanceId);

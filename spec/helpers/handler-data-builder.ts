@@ -166,6 +166,29 @@ export class HandlerDataBuilder {
     }
 
     /**
+     * Set the energy attached to a field creature, by its field instance ID.
+     * @param fieldInstanceId Field instance ID of the creature
+     * @param energy Energy attached to it
+     */
+    static withAttachedEnergy(fieldInstanceId: string, energy: PartialEnergyDict): HandlerDataCustomizer {
+        return (data: HandlerData) => {
+            data.energy.attachedEnergyByInstance[fieldInstanceId] = { ...createEmptyEnergyDict(), ...energy };
+        };
+    }
+
+    /**
+     * Evolve a field creature in place, keeping its field instance ID (and so its attachments).
+     * @param fieldInstanceId Field instance ID of the creature
+     * @param evolutionTemplateId Template ID of the evolution
+     */
+    static withEvolution(fieldInstanceId: string, evolutionTemplateId: string): HandlerDataCustomizer {
+        return (data: HandlerData) => {
+            const creature = data.field.creatures.flat().find(card => card.fieldInstanceId === fieldInstanceId)!;
+            creature.evolutionStack.push({ templateId: evolutionTemplateId, instanceId: `${evolutionTemplateId}-${fieldInstanceId}` });
+        };
+    }
+
+    /**
      * Set the turn number.
      * @param turnNumber The current turn number
      */

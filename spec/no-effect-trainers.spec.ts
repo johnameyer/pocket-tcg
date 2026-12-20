@@ -95,6 +95,24 @@ describe('Trainers known to have no effect', () => {
                     falseEffects: [],
                 }],
             },
+            'opponent-energy-discard-supporter': {
+                templateId: 'opponent-energy-discard-supporter',
+                name: 'Opponent Energy Discard Supporter',
+                effects: [{
+                    type: 'energy-discard',
+                    energySource: { type: 'field', fieldTarget: { type: 'fixed', player: 'opponent', position: 'active' }, count: 2, random: true },
+                }],
+            },
+            'water-energy-attach-supporter': {
+                templateId: 'water-energy-attach-supporter',
+                name: 'Water Energy Attach Supporter',
+                effects: [{
+                    type: 'energy-attach',
+                    energyType: 'water',
+                    amount: { type: 'constant', value: 1 },
+                    target: { type: 'single-choice', chooser: 'self', criteria: { player: 'self', location: 'field', fieldCriteria: { cardCriteria: { isType: 'water' }}}},
+                }],
+            },
             'water-pull-evolution-supporter': {
                 templateId: 'water-pull-evolution-supporter',
                 name: 'Water Pull Evolution Supporter',
@@ -242,6 +260,71 @@ describe('Trainers known to have no effect', () => {
             expect(getExecutedCount()).to.equal(1, 'Should play the supporter even though the flip may come up tails');
             expect(state.hand[0].length).to.equal(0, 'Supporter should be used and nothing drawn on tails');
             expect(state.deck[0].length).to.equal(1, 'Nothing should be drawn on tails');
+        });
+    });
+
+    describe('energy discard', () => {
+        it('cannot be played when the target has no energy', () => {
+            const { state, getExecutedCount } = runTestGame({
+                actions: [ expectRejected(new PlayCardResponseMessage('opponent-energy-discard-supporter', 'supporter'), 'Supporter effects cannot be applied') ],
+                customRepository: testRepository,
+                stateCustomizer: StateBuilder.combine(
+                    StateBuilder.withCreatures(0, 'basic-creature'),
+                    StateBuilder.withCreatures(1, 'basic-creature'),
+                    StateBuilder.withHand(0, [{ templateId: 'opponent-energy-discard-supporter', type: 'supporter' }]),
+                ),
+            });
+
+            expect(getExecutedCount()).to.equal(0, 'Should not play the supporter against an active without energy');
+            expect(state.hand[0].length).to.equal(1, 'Supporter should stay in hand');
+        });
+
+        it('discards energy from an evolved target', () => {
+            const { state, getExecutedCount } = runTestGame({
+                actions: [ new PlayCardResponseMessage('opponent-energy-discard-supporter', 'supporter') ],
+                customRepository: testRepository,
+                stateCustomizer: StateBuilder.combine(
+                    StateBuilder.withCreatures(0, 'basic-creature'),
+                    StateBuilder.withCreatures(1, 'basic-creature'),
+                    StateBuilder.withEvolution('basic-creature-1', 'evolution-creature'),
+                    StateBuilder.withEnergy('basic-creature-1', { fire: 2 }),
+                    StateBuilder.withHand(0, [{ templateId: 'opponent-energy-discard-supporter', type: 'supporter' }]),
+                ),
+            });
+
+            expect(getExecutedCount()).to.equal(1, 'Should play the supporter against an evolved active with energy');
+            expect(state.hand[0].length).to.equal(0, 'Supporter should be used');
+            expect(state.energy.attachedEnergyByInstance['basic-creature-1'].fire).to.equal(0, 'Energy should be discarded from the evolved active');
+        });
+    });
+
+    describe('energy attach', () => {
+        it('cannot be played when no creature matches the target', () => {
+            const { state, getExecutedCount } = runTestGame({
+                actions: [ expectRejected(new PlayCardResponseMessage('water-energy-attach-supporter', 'supporter'), 'Supporter effects cannot be applied') ],
+                customRepository: testRepository,
+                stateCustomizer: StateBuilder.combine(
+                    StateBuilder.withCreatures(0, 'basic-creature'),
+                    StateBuilder.withHand(0, [{ templateId: 'water-energy-attach-supporter', type: 'supporter' }]),
+                ),
+            });
+
+            expect(getExecutedCount()).to.equal(0, 'Should not play the supporter without a water creature in play');
+            expect(state.hand[0].length).to.equal(1, 'Supporter should stay in hand');
+        });
+
+        it('attaches energy to the matching creature', () => {
+            const { state, getExecutedCount } = runTestGame({
+                actions: [ new PlayCardResponseMessage('water-energy-attach-supporter', 'supporter') ],
+                customRepository: testRepository,
+                stateCustomizer: StateBuilder.combine(
+                    StateBuilder.withCreatures(0, 'basic-creature', [ 'small-water-creature' ]),
+                    StateBuilder.withHand(0, [{ templateId: 'water-energy-attach-supporter', type: 'supporter' }]),
+                ),
+            });
+
+            expect(getExecutedCount()).to.equal(1, 'Should play the supporter with a water creature in play');
+            expect(state.energy.attachedEnergyByInstance['small-water-creature-0-0'].water).to.equal(1, 'Water creature should get the energy');
         });
     });
 
