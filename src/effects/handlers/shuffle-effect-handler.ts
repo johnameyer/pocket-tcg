@@ -1,5 +1,5 @@
 import { Controllers } from '../../controllers/controllers.js';
-import { getRelativePlayer } from '../chooser-utils.js';
+import { getRelativePlayer } from '../../utils/player-target-utils.js';
 import { ShuffleEffect } from '../../repository/effect-types.js';
 import { PlayerTarget } from '../../repository/targets/player-target.js';
 import { EffectContext } from '../effect-context.js';

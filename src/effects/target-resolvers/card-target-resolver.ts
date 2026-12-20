@@ -1,5 +1,5 @@
 import { CardTarget, CardLocation, CardZone, ResolvedCardTarget, SingleChoiceCardTarget, MultiChoiceCardTarget } from '../../repository/targets/card-target.js';
-import { getRelativePlayer } from '../chooser-utils.js';
+import { getRelativePlayer } from '../../utils/player-target-utils.js';
 import { Controllers } from '../../controllers/controllers.js';
 import { EffectContext } from '../effect-context.js';
 import { GameCard } from '../../controllers/card-types.js';

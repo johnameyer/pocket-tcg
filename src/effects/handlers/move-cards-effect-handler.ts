@@ -1,5 +1,5 @@
 import { Controllers } from '../../controllers/controllers.js';
-import { getRelativePlayer } from '../chooser-utils.js';
+import { getRelativePlayer } from '../../utils/player-target-utils.js';
 import { MoveCardsEffect } from '../../repository/effect-types.js';
 import { EffectContext } from '../effect-context.js';
 import { AbstractEffectHandler, ResolutionRequirement } from '../interfaces/effect-handler-interface.js';

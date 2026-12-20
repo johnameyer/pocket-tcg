@@ -4,7 +4,7 @@ import { GameHandler, HandlerData } from '../game-handler.js';
 import { ResponseMessage } from '../messages/response-message.js';
 import { SelectActiveCardResponseMessage, SelectTargetResponseMessage, SelectEnergyResponseMessage, SelectCardResponseMessage, SelectChoiceResponseMessage } from '../messages/response/index.js';
 import { SetupCompleteResponseMessage } from '../messages/response/index.js';
-import { FieldCard } from '../controllers/field-controller.js';
+import { FieldCard, MAX_BENCH_SIZE, MAX_FIELD_SIZE } from '../controllers/field-controller.js';
 import { CardRepository } from '../repository/card-repository.js';
 import { toFieldCard } from '../utils/field-card-utils.js';
 import { isPendingFieldSelection, isPendingEnergySelection, isPendingCardSelection, isPendingChoiceSelection, PendingFieldSelection, PendingEnergySelection, PendingCardSelection, PendingChoiceSelection } from '../effects/pending-selection-types.js';
@@ -96,14 +96,14 @@ export class IntermediaryHandler extends GameHandler {
         
         const [ checkboxSent, checkboxReceived ] = this.intermediary.form({
             type: 'checkbox',
-            message: [ 'Select creatures for your team (1 active + up to 3 bench):' ],
+            message: [ `Select creatures for your team (1 active + up to ${MAX_BENCH_SIZE} bench):` ],
             choices: creatureOptions,
             validate: (selected: number[]) => {
                 if (selected.length === 0) {
                     return 'Must select at least one creature'; 
                 }
-                if (selected.length > 4) {
-                    return 'Can select maximum 4 creatures (1 active + 3 bench)'; 
+                if (selected.length > MAX_FIELD_SIZE) {
+                    return `Can select maximum ${MAX_FIELD_SIZE} creatures (1 active + ${MAX_BENCH_SIZE} bench)`;
                 }
                 return true;
             },

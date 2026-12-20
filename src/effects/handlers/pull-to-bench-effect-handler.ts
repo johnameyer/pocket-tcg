@@ -6,7 +6,7 @@ import { AbstractEffectHandler, ResolutionRequirement } from '../interfaces/effe
 import { HandlerData } from '../../game-handler.js';
 import { CardTargetResolver } from '../target-resolvers/card-target-resolver.js';
 import { removeCardFromZone } from '../card-zones.js';
-import { MAX_FIELD_SIZE } from '../../controllers/field-controller.js';
+import { MAX_BENCH_SIZE, fieldHasBenchSpace } from '../../controllers/field-controller.js';
 import { EffectValue } from '../../repository/effect-value-types.js';
 
 /**
@@ -16,7 +16,7 @@ function freeBenchSlots(player: 'self' | 'opponent'): EffectValue {
     return {
         type: 'addition',
         values: [
-            { type: 'constant', value: MAX_FIELD_SIZE - 1 },
+            { type: 'constant', value: MAX_BENCH_SIZE },
             {
                 type: 'multiplication',
                 base: { type: 'constant', value: -1 },
@@ -45,7 +45,7 @@ export class PullToBenchEffectHandler extends AbstractEffectHandler<PullToBenchE
             return true;
         }
         return CardTargetResolver.getZoneOwners(source, context.sourcePlayer)
-            .some(playerId => (handlerData.field.creatures[playerId]?.length ?? 0) < MAX_FIELD_SIZE);
+            .some(playerId => fieldHasBenchSpace(handlerData.field.creatures[playerId]));
     }
 
     apply(controllers: Controllers, effect: PullToBenchEffect, context: EffectContext): void {

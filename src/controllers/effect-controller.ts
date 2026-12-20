@@ -2,6 +2,7 @@ import { GlobalController, GenericControllerProvider } from '@cards-ts/core';
 import { Effect, ModifierEffect } from '../repository/effect-types.js';
 import { EffectContext } from '../effects/effect-context.js';
 import { Duration } from '../repository/duration-types.js';
+import { getRelativePlayer } from '../utils/player-target-utils.js';
 import type { Controllers } from './controllers.js';
 
 /**
@@ -234,9 +235,7 @@ export class EffectController extends GlobalController<EffectState, EffectContro
         const currentTurn = controllers.turnCounter.getTurnNumber();
         const currentPlayer = controllers.turn.get();
         const readyEffects = this.state.scheduledDelayedEffects.filter(effect => {
-            const targetPlayer = effect.targetPlayer === 'self'
-                ? effect.sourcePlayer
-                : (effect.sourcePlayer + 1) % controllers.players.count;
+            const targetPlayer = getRelativePlayer(effect.targetPlayer, effect.sourcePlayer);
 
             return effect.phase === phase
                 && effect.dueTurn <= currentTurn

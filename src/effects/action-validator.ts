@@ -3,6 +3,7 @@ import { CardRepository } from '../repository/card-repository.js';
 import { EnergyController, AttachableEnergyType } from '../controllers/energy-controller.js';
 import { StatusEffect } from '../controllers/status-effect-controller.js';
 import { getCurrentTemplateId, getFieldInstanceId, getCurrentInstanceId } from '../utils/field-card-utils.js';
+import { fieldHasBenchSpace } from '../controllers/field-controller.js';
 import { EffectValidator } from './effect-validator.js';
 import { AbilityEffectContext } from './effect-context.js';
 import { PassiveEffectMatcher } from './passive-effect-matcher.js';
@@ -190,8 +191,7 @@ export class ActionValidator {
             return false; 
         }
         
-        const benchSize = handlerData.field.creatures[playerId].length - 1;
-        return benchSize < 3;
+        return fieldHasBenchSpace(handlerData.field.creatures[playerId]);
     }
     
     /**

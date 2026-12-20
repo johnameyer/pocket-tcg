@@ -9,6 +9,7 @@ import { HandlerData } from '../game-handler.js';
 import { CardRepository } from '../repository/card-repository.js';
 import { EnergyController } from '../controllers/energy-controller.js';
 import { toFieldCard, getFieldInstanceId, getCurrentInstanceId } from '../utils/field-card-utils.js';
+import { getRelativePlayer } from '../utils/player-target-utils.js';
 import { EffectContext, isTriggerContext } from './effect-context.js';
 import { FieldTargetResolver } from './target-resolvers/field-target-resolver.js';
 import { CardTargetResolver } from './target-resolvers/card-target-resolver.js';
@@ -37,7 +38,7 @@ export function getCreatureFromTarget(
  * Useful for effects that target the opponent by default.
  */
 export function getOpponentPlayerId(controllers: Controllers, context: EffectContext): number {
-    return (context.sourcePlayer + 1) % controllers.players.count;
+    return getRelativePlayer('opponent', context.sourcePlayer);
 }
 
 /**
@@ -65,9 +66,7 @@ export function getEffectValue(effectValue: EffectValue, controllers: Controller
         return controllers.effects.getLastMovedCount();
     } else if (effectValue.type === 'player-context-resolved') {
         // Determine player ID based on playerContext
-        const playerIdToUse = effectValue.playerContext === 'self' 
-            ? context.sourcePlayer 
-            : (context.sourcePlayer + 1) % controllers.players.count;
+        const playerIdToUse = getRelativePlayer(effectValue.playerContext, context.sourcePlayer);
         
         switch (effectValue.source) {
             case 'hand-size': {
@@ -247,7 +246,7 @@ function countCards(
     controllers: Controllers,
     context: EffectContext,
 ): number {
-    const playerId = player === 'self' ? context.sourcePlayer : (context.sourcePlayer + 1) % controllers.players.count;
+    const playerId = getRelativePlayer(player, context.sourcePlayer);
 
     // Use CardTargetResolver to get the cards in the zone (narrowed to a deck window, if any)
     const cards = CardTargetResolver.getCardsInZone(playerId, zone, controllers, context);

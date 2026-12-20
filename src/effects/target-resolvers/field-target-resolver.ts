@@ -1,5 +1,6 @@
 import { Controllers } from '../../controllers/controllers.js';
-import { getChoosingPlayer, getRelativePlayer } from '../chooser-utils.js';
+import { getChoosingPlayer } from '../chooser-utils.js';
+import { getRelativePlayer } from '../../utils/player-target-utils.js';
 import { FieldTarget, FixedFieldTarget, FieldTargetCriteria, SingleFieldTarget, ResolvedFieldTarget, ContextualFieldTarget, SingleChoiceFieldTarget, MultiChoiceFieldTarget } from '../../repository/targets/field-target.js';
 import { CardRepository } from '../../repository/card-repository.js';
 import { HandlerData } from '../../game-handler.js';
@@ -87,7 +88,7 @@ export class FieldTargetResolver {
                 playerIds.push(context.sourcePlayer);
             }
             if (!criteria.player || criteria.player === 'opponent') {
-                playerIds.push(1 - context.sourcePlayer);
+                playerIds.push(getRelativePlayer('opponent', context.sourcePlayer));
             }
             
             // Find all matching creature
@@ -322,7 +323,7 @@ export class FieldTargetResolver {
                 }
                 
                 if (!criteria.player || criteria.player === 'opponent') {
-                    playerIds.push(1 - context.sourcePlayer);
+                    playerIds.push(getRelativePlayer('opponent', context.sourcePlayer));
                 }
                 
                 // Create HandlerData view for accessing creature
@@ -419,7 +420,7 @@ export class FieldTargetResolver {
                 playerIds.push(context.sourcePlayer);
             }
             if (!criteria.player || criteria.player === 'opponent') {
-                playerIds.push(1 - context.sourcePlayer);
+                playerIds.push(getRelativePlayer('opponent', context.sourcePlayer));
             }
             
             // Check if any creature matches criteria AND passes validation
@@ -488,7 +489,7 @@ export class FieldTargetResolver {
                 playerIds.push(context.sourcePlayer);
             }
             if (!criteria.player || criteria.player === 'opponent') {
-                playerIds.push(1 - context.sourcePlayer);
+                playerIds.push(getRelativePlayer('opponent', context.sourcePlayer));
             }
             
             // Check if any creature matches the criteria
@@ -544,7 +545,7 @@ export class FieldTargetResolver {
         context: EffectContext,
     ): FieldCard | undefined {
         // Determine player and position from new target structure
-        const playerId = target.player === 'self' ? context.sourcePlayer : (1 - context.sourcePlayer);
+        const playerId = getRelativePlayer(target.player, context.sourcePlayer);
         let fieldIndex: number;
         
         if (target.position === 'active') {

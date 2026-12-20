@@ -15,8 +15,19 @@ import { TurnCounterController } from './turn-counter-controller.js';
 import { HandController } from './hand-controller.js';
 import { DeckController } from './deck-controller.js';
 
-/** A field holds the active creature and up to 3 benched ones */
-export const MAX_FIELD_SIZE = 4;
+/** The most creatures a player can have on their bench */
+export const MAX_BENCH_SIZE = 3;
+
+/** A field holds the active creature and up to MAX_BENCH_SIZE benched ones */
+export const MAX_FIELD_SIZE = 1 + MAX_BENCH_SIZE;
+
+/**
+ * Whether a field, given as its creatures with the active one first, has room on the bench for another.
+ * Works on the controller's state and on a handler's view of the field alike.
+ */
+export function fieldHasBenchSpace(fieldCreatures: readonly unknown[] | undefined): boolean {
+    return (fieldCreatures?.length ?? 0) < MAX_FIELD_SIZE;
+}
 
 export type FieldCard = {
     instanceId: string; // Unique instance ID for this specific card copy
@@ -473,7 +484,7 @@ export class FieldController extends GlobalController<FieldState, FieldDependenc
     // Add a card to a player's bench
     /** Whether a player has room on their bench */
     public hasBenchSpace(playerId: number): boolean {
-        return (this.state.creatures[playerId]?.length ?? 0) < MAX_FIELD_SIZE;
+        return fieldHasBenchSpace(this.state.creatures[playerId]);
     }
 
     public addToBench(playerId: number, templateId: string, instanceId?: string): boolean {
