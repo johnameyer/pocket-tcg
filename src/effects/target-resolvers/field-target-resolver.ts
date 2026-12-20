@@ -5,6 +5,7 @@ import { FieldTarget, FixedFieldTarget, FieldTargetCriteria, SingleFieldTarget, 
 import { CardRepository } from '../../repository/card-repository.js';
 import { HandlerData } from '../../game-handler.js';
 import { FieldCard } from '../../controllers/field-controller.js';
+import { InstancedFieldCard } from '../../repository/card-types.js';
 import { ControllerUtils } from '../../utils/controller-utils.js';
 import { toFieldCard, getCurrentInstanceId } from '../../utils/field-card-utils.js';
 import { EffectContext, isTriggerContext } from '../effect-context.js';
@@ -383,7 +384,7 @@ export class FieldTargetResolver {
         handlerData: HandlerData,
         context: EffectContext,
         cardRepository: CardRepository,
-        validationFn?: (creature: FieldCard, handlerData: HandlerData) => boolean,
+        validationFn?: (creature: InstancedFieldCard, handlerData: HandlerData) => boolean,
     ): boolean {
         // Check if the target exists
         if (!target) {
@@ -407,7 +408,7 @@ export class FieldTargetResolver {
         handlerData: HandlerData,
         context: EffectContext,
         cardRepository: CardRepository,
-        validationFn: (creature: FieldCard, handlerData: HandlerData) => boolean,
+        validationFn: (creature: InstancedFieldCard, handlerData: HandlerData) => boolean,
     ): boolean {
         // Handle different target types
         if (target.type === 'all-matching' || target.type === 'single-choice') {
@@ -430,7 +431,7 @@ export class FieldTargetResolver {
                     const creature = allCreatures[fieldIndex];
                     if (creature 
                         && FieldTargetResolver.creatureMatchesCriteria(toFieldCard(creature), criteria, handlerData, cardRepository, playerId, fieldIndex)
-                        && validationFn(toFieldCard(creature), handlerData)) {
+                        && validationFn(creature, handlerData)) {
                         return true;
                     }
                 }
@@ -542,7 +543,7 @@ export class FieldTargetResolver {
         target: FixedFieldTarget,
         handlerData: HandlerData,
         context: EffectContext,
-    ): FieldCard | undefined {
+    ): InstancedFieldCard | undefined {
         // Determine player and position from new target structure
         const playerId = getRelativePlayer(target.player, context.sourcePlayer);
         let fieldIndex: number;
@@ -570,8 +571,7 @@ export class FieldTargetResolver {
             fieldIndex = 0; // Default to active
         }
         
-        const card = handlerData.field?.creatures?.[playerId]?.[fieldIndex];
-        return card ? toFieldCard(card) : undefined;
+        return handlerData.field?.creatures?.[playerId]?.[fieldIndex];
     }
     
     /**
