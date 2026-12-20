@@ -37,7 +37,7 @@ export type FieldEnergyTarget<TContextualRefs extends string = string> = {
 /**
  * Represents an energy target sourced from a player's discard pile (no field creature involved).
  * If the matching energy in the discard pile spans more than one type, the resolver will
- * prompt the player to choose which type to take (see EnergyTargetResolver).
+ * prompt the player to choose which type to take (see EnergyTargetResolver), unless `random` is set.
  */
 export type DiscardEnergyTarget = {
     type: 'discard';
@@ -45,6 +45,11 @@ export type DiscardEnergyTarget = {
     criteria?: EnergyCriteria;
     /** Number of energy to target; a fixed number or an EffectValue evaluated when the effect resolves */
     count: number | EffectValue;
+    /**
+     * If true, select energy randomly from the pool rather than deterministically.
+     * Picks `count` energy randomly across all matching discarded energy, with no type choice.
+     */
+    random?: boolean;
 };
 
 /**

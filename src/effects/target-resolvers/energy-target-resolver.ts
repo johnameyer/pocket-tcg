@@ -115,9 +115,9 @@ export class EnergyTargetResolver {
     }
 
     /**
-     * Resolves an energy target sourced from the player's discard pile.
-     * If the matching energy spans more than one type, this surfaces a type-choice
-     * `requires-selection` result instead of silently auto-picking a type.
+     * Resolves an energy target sourced from the player's discard pile, as a single known pool.
+     * Unless `random` is set, if the matching energy spans more than one type this surfaces a
+     * type-choice `requires-selection` result instead of silently auto-picking a type.
      */
     private static resolveDiscardEnergyTarget(
         target: DiscardEnergyTarget,
@@ -133,14 +133,15 @@ export class EnergyTargetResolver {
             return { type: 'no-valid-targets' };
         }
 
-        return this.resolvePoolWithTypeChoice(
+        const discardOption: EnergyOption = {
             playerId,
-            DISCARD_FIELD_INDEX,
-            'discard',
-            'Discard pile',
+            fieldIndex: DISCARD_FIELD_INDEX,
+            location: 'discard',
             availableEnergy,
             count,
-        );
+            displayName: 'Discard pile',
+        };
+        return this.resolveSelectedOption(target, discardOption, controllers);
     }
 
     /**
@@ -219,15 +220,15 @@ export class EnergyTargetResolver {
     }
 
     /**
-     * Resolves the energy to take once the player has picked one of the options of a
-     * `requires-selection` result.
+     * Resolves the energy to take from a single known pool: an option the player picked from a
+     * `requires-selection` result, or a pool the resolver already knows (one creature, or the
+     * discard pile).
      *  - A type-choice option already holds the chosen type capped at `count`.
-     *  - A source-choice option only fixes which creature to take from; its energy is resolved
-     *    exactly as an auto-picked single source would be (honoring the option's `count` and `random`, and
-     *    surfacing a type choice when the creature holds 2+ matching types).
+     *  - Any other pool is narrowed to the option's `count`: picked randomly when `random` is set, otherwise
+     *    deterministically, surfacing a type choice when the pool holds 2+ matching types.
      *
-     * @param target The energy target the selection was made for
-     * @param option The option the player picked
+     * @param target The energy target being resolved
+     * @param option The pool to take energy from
      * @param controllers Game controllers
      * @returns Resolution result for the picked option
      */
@@ -237,25 +238,28 @@ export class EnergyTargetResolver {
         controllers: Controllers,
     ): EnergyTargetResolutionResult {
         if (option.energyType !== undefined) {
-            return {
-                type: 'resolved-multi',
-                targets: [{ playerId: option.playerId, fieldIndex: option.fieldIndex, location: option.location, energy: option.availableEnergy }],
-            };
+            return this.resolveOptionWithEnergy(option, option.availableEnergy);
         }
 
-        if (target.type === 'field' && target.random) {
-            return {
-                type: 'resolved-multi',
-                targets: [{
-                    playerId: option.playerId,
-                    fieldIndex: option.fieldIndex,
-                    location: option.location,
-                    energy: this.selectEnergyRandomly(option.availableEnergy, option.count, controllers),
-                }],
-            };
+        // Random selection bypasses type choice by design (the whole point is non-determinism)
+        if (target.random) {
+            return this.resolveOptionWithEnergy(option, this.selectEnergyRandomly(option.availableEnergy, option.count, controllers));
         }
 
         return this.resolvePoolWithTypeChoice(option.playerId, option.fieldIndex, option.location, option.displayName, option.availableEnergy, option.count);
+    }
+
+    /**
+     * Builds the resolved target taking `energy` from the pool `option` refers to.
+     */
+    private static resolveOptionWithEnergy(
+        option: EnergyOption,
+        energy: Partial<Record<EnergyRequirementType, number>>,
+    ): ResolvedMultiEnergyTarget {
+        return {
+            type: 'resolved-multi',
+            targets: [{ playerId: option.playerId, fieldIndex: option.fieldIndex, location: option.location, energy }],
+        };
     }
 
     /**
@@ -333,21 +337,15 @@ export class EnergyTargetResolver {
                 return { type: 'no-valid-targets' };
             }
 
-            // Random selection bypasses type choice by design (the whole point is non-determinism)
-            if (target.random) {
-                const selectedEnergy = this.selectEnergyRandomly(availableEnergy, count, controllers);
-                return {
-                    type: 'resolved-multi',
-                    targets: [{
-                        playerId: fieldTarget.playerId,
-                        fieldIndex: fieldTarget.fieldIndex,
-                        location: 'field',
-                        energy: selectedEnergy,
-                    }],
-                };
-            }
-
-            return this.resolvePoolWithTypeChoice(fieldTarget.playerId, fieldTarget.fieldIndex, 'field', 'creature', availableEnergy, count);
+            const creatureOption: EnergyOption = {
+                playerId: fieldTarget.playerId,
+                fieldIndex: fieldTarget.fieldIndex,
+                location: 'field',
+                count,
+                availableEnergy,
+                displayName: 'creature',
+            };
+            return this.resolveSelectedOption(target, creatureOption, controllers);
         }
 
         // Handle all-matching targets

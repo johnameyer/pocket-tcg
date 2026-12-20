@@ -586,9 +586,39 @@ describe('Energy Transfer from Discard Pile', () => {
                     target: { type: 'fixed', player: 'self', position: 'active' },
                 }],
             },
+            'discard-two-energy-supporter': {
+                templateId: 'discard-two-energy-supporter',
+                name: 'Discard Two Energy Supporter',
+                effects: [{
+                    type: 'energy-transfer',
+                    source: { type: 'discard', count: 2 },
+                    target: { type: 'fixed', player: 'self', position: 'active' },
+                }],
+            },
+            'random-discard-energy-supporter': {
+                templateId: 'random-discard-energy-supporter',
+                name: 'Random Discard Energy Supporter',
+                effects: [{
+                    type: 'energy-transfer',
+                    source: { type: 'discard', count: 2, random: true },
+                    target: { type: 'fixed', player: 'self', position: 'active' },
+                }],
+            },
+            'random-filtered-discard-energy-supporter': {
+                templateId: 'random-filtered-discard-energy-supporter',
+                name: 'Random Filtered Discard Energy Supporter',
+                effects: [{
+                    type: 'energy-transfer',
+                    source: { type: 'discard', count: 2, random: true, criteria: { energyTypes: [ 'fire', 'water' ] }},
+                    target: { type: 'fixed', player: 'self', position: 'active' },
+                }],
+            },
         },
     });
     const discardEnergySupporter = { templateId: 'discard-energy-supporter', type: 'supporter' as const };
+    const discardTwoEnergySupporter = { templateId: 'discard-two-energy-supporter', type: 'supporter' as const };
+    const randomDiscardEnergySupporter = { templateId: 'random-discard-energy-supporter', type: 'supporter' as const };
+    const randomFilteredDiscardEnergySupporter = { templateId: 'random-filtered-discard-energy-supporter', type: 'supporter' as const };
 
     it('should auto-resolve and attach energy from discard when only one type is present', () => {
         const { state, getExecutedCount } = runTestGame({
@@ -629,6 +659,99 @@ describe('Energy Transfer from Discard Pile', () => {
         expect(energyState.attachedEnergyByInstance['basic-creature-0'].fire ?? 0).to.equal(0, 'Active should not have gained fire energy');
         expect(energyState.discardedEnergy[0].water).to.equal(0, 'Discard pile should have no water energy remaining');
         expect(energyState.discardedEnergy[0].fire).to.equal(1, 'Discard pile should still have 1 fire energy');
+    });
+
+    it('should still prompt for a type choice when a non-random count:2 discard source has multiple matching types', () => {
+        const { state, getExecutedCount } = runTestGame({
+            actions: [
+                new PlayCardResponseMessage('discard-two-energy-supporter', 'supporter'),
+                new SelectEnergyResponseMessage([{ playerId: 0, fieldIndex: -1, energyType: 'fire' }]),
+            ],
+            customRepository: discardTestRepository,
+            stateCustomizer: StateBuilder.combine(
+                StateBuilder.withCreatures(0, 'basic-creature'),
+                StateBuilder.withHand(0, [ discardTwoEnergySupporter ]),
+                StateBuilder.withDiscardedEnergy(0, { fire: 2, water: 1, lightning: 1 }),
+            ),
+        });
+
+        expect(getExecutedCount()).to.equal(2, 'Should have executed the supporter and the energy type choice');
+
+        const energyState = state.energy;
+        expect(energyState.attachedEnergyByInstance['basic-creature-0'].fire).to.equal(2, 'Active should have gained the 2 chosen fire energy');
+        expect(energyState.discardedEnergy[0].fire).to.equal(0, 'Discard pile should have no fire energy remaining');
+        expect(energyState.discardedEnergy[0].water).to.equal(1, 'Discard pile should keep its water energy');
+        expect(energyState.discardedEnergy[0].lightning).to.equal(1, 'Discard pile should keep its lightning energy');
+    });
+
+    describe('random', () => {
+        it('should attach count energy picked at random across mixed types, without a type prompt', () => {
+            /*
+             * Discard pool in energy-type order: [fire, fire, water, lightning].
+             * Pick index 2 -> water, leaving [fire, fire, lightning]; pick index 2 -> lightning.
+             */
+            const { state, getExecutedCount } = runTestGame({
+                actions: [ new PlayCardResponseMessage('random-discard-energy-supporter', 'supporter') ],
+                customRepository: discardTestRepository,
+                stateCustomizer: StateBuilder.combine(
+                    StateBuilder.withCreatures(0, 'basic-creature'),
+                    StateBuilder.withHand(0, [ randomDiscardEnergySupporter ]),
+                    StateBuilder.withDiscardedEnergy(0, { fire: 2, water: 1, lightning: 1 }),
+                    StateBuilder.withMockedRandomSelections([ 2, 2 ]),
+                ),
+            });
+
+            expect(getExecutedCount()).to.equal(1, 'Random pick should not prompt for a type');
+
+            const energyState = state.energy;
+            expect(energyState.attachedEnergyByInstance['basic-creature-0'].water).to.equal(1, 'Active should have gained the randomly picked water energy');
+            expect(energyState.attachedEnergyByInstance['basic-creature-0'].lightning).to.equal(1, 'Active should have gained the randomly picked lightning energy');
+            expect(energyState.attachedEnergyByInstance['basic-creature-0'].fire).to.equal(0, 'Active should not have gained fire energy');
+            expect(energyState.discardedEnergy[0].fire).to.equal(2, 'Discard pile should keep both fire energy');
+            expect(energyState.discardedEnergy[0].water).to.equal(0, 'Discard pile should have no water energy remaining');
+            expect(energyState.discardedEnergy[0].lightning).to.equal(0, 'Discard pile should have no lightning energy remaining');
+        });
+
+        it('should attach everything available when count exceeds the matching discarded energy', () => {
+            const { state, getExecutedCount } = runTestGame({
+                actions: [ new PlayCardResponseMessage('random-discard-energy-supporter', 'supporter') ],
+                customRepository: discardTestRepository,
+                stateCustomizer: StateBuilder.combine(
+                    StateBuilder.withCreatures(0, 'basic-creature'),
+                    StateBuilder.withHand(0, [ randomDiscardEnergySupporter ]),
+                    StateBuilder.withDiscardedEnergy(0, { grass: 1 }),
+                    StateBuilder.withMockedRandomSelections([ 0, 0 ]),
+                ),
+            });
+
+            expect(getExecutedCount()).to.equal(1, 'Random pick should not prompt');
+
+            const energyState = state.energy;
+            expect(energyState.attachedEnergyByInstance['basic-creature-0'].grass).to.equal(1, 'Active should have gained the only discarded energy');
+            expect(energyState.discardedEnergy[0].grass).to.equal(0, 'Discard pile should be empty');
+        });
+
+        it('should only pick from discarded energy matching the criteria', () => {
+            // Matching pool: [fire, water]; grass is excluded by criteria
+            const { state, getExecutedCount } = runTestGame({
+                actions: [ new PlayCardResponseMessage('random-filtered-discard-energy-supporter', 'supporter') ],
+                customRepository: discardTestRepository,
+                stateCustomizer: StateBuilder.combine(
+                    StateBuilder.withCreatures(0, 'basic-creature'),
+                    StateBuilder.withHand(0, [ randomFilteredDiscardEnergySupporter ]),
+                    StateBuilder.withDiscardedEnergy(0, { grass: 3, fire: 1, water: 1 }),
+                    StateBuilder.withMockedRandomSelections([ 1, 0 ]),
+                ),
+            });
+
+            expect(getExecutedCount()).to.equal(1, 'Random pick should not prompt for a type');
+
+            const energyState = state.energy;
+            expect(energyState.attachedEnergyByInstance['basic-creature-0'].fire).to.equal(1, 'Active should have gained the fire energy');
+            expect(energyState.attachedEnergyByInstance['basic-creature-0'].water).to.equal(1, 'Active should have gained the water energy');
+            expect(energyState.attachedEnergyByInstance['basic-creature-0'].grass).to.equal(0, 'Active should not have gained grass energy');
+            expect(energyState.discardedEnergy[0].grass).to.equal(3, 'Discard pile should keep all grass energy');
+        });
     });
 });
 
