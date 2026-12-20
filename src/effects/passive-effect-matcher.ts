@@ -12,7 +12,7 @@ import { EnergyRequirement } from '../repository/card-types.js';
 import { EnergyRequirementType } from '../repository/energy-types.js';
 import { toFieldCard, getFieldInstanceId } from '../utils/field-card-utils.js';
 import { FieldTargetCriteriaFilter } from './filters/field-target-criteria-filter.js';
-import { getEffectValueFromView } from './effect-utils.js';
+import { getEffectValue, getEffectValueFromView } from './effect-utils.js';
 import { PassiveEffectContext } from './effect-context.js';
 import { getPassiveEffectsInEffect } from './position-gate.js';
 
@@ -29,7 +29,10 @@ export class PassiveEffectMatcher {
      * @returns The passive effects that apply
      */
     static getPassiveEffects(handlerData: HandlerData, cardRepository: CardRepository): PassiveEffect[] {
-        return getPassiveEffectsInEffect(handlerData.effects.activePassiveEffects, handlerData.field.creatures, cardRepository);
+        return this.whoseConditionHolds(
+            getPassiveEffectsInEffect(handlerData.effects.activePassiveEffects, handlerData.field.creatures, cardRepository),
+            (value, passiveEffect) => getEffectValueFromView(value, handlerData, cardRepository, passiveEffect),
+        );
     }
 
     /**
@@ -43,9 +46,28 @@ export class PassiveEffectMatcher {
         controllers: Controllers,
         effectType: T,
     ): Array<PassiveEffect & { effect: Extract<ModifierEffect, { type: T }> }> {
-        return getPassiveEffectsInEffect(
-            controllers.effects.getPassiveEffectsByType(effectType), controllers.field.getAllCreatures(), controllers.cardRepository.cardRepository,
+        return this.whoseConditionHolds(
+            getPassiveEffectsInEffect(
+                controllers.effects.getPassiveEffectsByType(effectType), controllers.field.getAllCreatures(), controllers.cardRepository.cardRepository,
+            ),
+            (value, passiveEffect) => getEffectValue(value, controllers, this.getValueContext(passiveEffect)),
         );
+    }
+
+    /**
+     * The passive effects whose modifier's condition holds (or that have none).
+     *
+     * @param passiveEffects The passive effects to filter
+     * @param evaluate Evaluates a value of a passive effect
+     * @returns The passive effects that apply under their conditions
+     */
+    private static whoseConditionHolds<T extends PassiveEffect>(
+        passiveEffects: T[],
+        evaluate: (value: EffectValue, passiveEffect: PassiveEffect) => number,
+    ): T[] {
+        return passiveEffects.filter(passiveEffect => !('condition' in passiveEffect.effect)
+            || passiveEffect.effect.condition === undefined
+            || evaluate(passiveEffect.effect.condition, passiveEffect) !== 0);
     }
 
     /**
@@ -251,15 +273,13 @@ export class PassiveEffectMatcher {
                 continue;
             }
 
-            const evaluate = (value: EffectValue) => getEffectValueFromView(value, handlerData, cardRepository, passiveEffect);
+            const amount = getEffectValueFromView(effect.amount, handlerData, cardRepository, passiveEffect);
             if (effect.operation === 'set') {
-                if (effect.condition === undefined || evaluate(effect.condition) !== 0) {
-                    setRetreatCosts.push(evaluate(effect.amount));
-                }
+                setRetreatCosts.push(amount);
             } else if (effect.operation === 'decrease') {
-                effectiveRetreatCost -= evaluate(effect.amount);
+                effectiveRetreatCost -= amount;
             } else {
-                effectiveRetreatCost += evaluate(effect.amount);
+                effectiveRetreatCost += amount;
             }
         }
 

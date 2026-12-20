@@ -332,8 +332,6 @@ export type HpBonusEffect = {
  * @property {string} type - Always 'retreat-cost-modification' to identify this effect type
  * @property {'increase' | 'decrease' | 'set'} operation - Whether to increase or decrease the retreat cost, or set it to exactly `amount`
  * @property {EffectValue} amount - The amount to modify retreat cost by (must be positive), or the cost to set
- * @property {EffectValue} condition - For 'set' only: a value evaluated like `amount`; the cost is only set while it is
- *   non-zero (an increase or decrease can instead evaluate its amount to 0). Always set when omitted.
  * @property {FieldTargetCriteria} target - Criteria for which creatures to modify retreat cost for (evaluated passively)
  * @property {Duration} duration - How long the modification persists
  * @example { type: 'retreat-cost-modification', operation: 'decrease', amount: { type: 'constant', value: 1 }, target: { player: 'self', position: 'active' }, duration: 'this-turn' }
@@ -343,13 +341,11 @@ export type HpBonusEffect = {
  */
 export type RetreatCostModificationEffect = {
     type: 'retreat-cost-modification';
+    operation: 'increase' | 'decrease' | 'set';
     amount: EffectValue;
     target: FieldTargetCriteria;
     duration: Duration;
-} & (
-    | { operation: 'increase' | 'decrease' }
-    | { operation: 'set'; condition?: EffectValue }
-);
+};
 
 /**
  * Represents an effect that evaluates any EffectValue as a condition (non-zero = true) and applies
@@ -653,23 +649,42 @@ export type PullEvolutionEffect<TContextualRefs extends string = string> = {
 
 
 /**
- * Modifier effects that can be passive and last over time.
- * These effects change values or prevent actions and are queried when needed.
- * All modifier effects use FieldTargetCriteria for passive criteria-based matching at query time.
+ * Limits a modifier to while a condition holds, e.g. "as long as this creature has any energy attached".
+ * @property {EffectValue} condition - Evaluated each time the modifier is queried; it applies while this is
+ *   non-zero, and always when omitted
+ * @example { type: 'retreat-cost-modification', operation: 'set', amount: { type: 'constant', value: 0 }, condition: { type: 'count', countType: 'energy', fieldCriteria: { isSource: true } }, target: { isSource: true }, duration: { type: 'while-in-play' } }
+ * // This creature has no retreat cost while it has any energy attached
  */
-export type ModifierEffect =
+export type ModifierCondition = {
+    condition?: EffectValue;
+};
+
+/**
+ * Modifier effects that can be limited by a `condition`. HP bonuses can't be: they are applied by the field
+ * controller (for knockouts and damage caps), which can't evaluate effect values - which is also why an HP
+ * bonus's amount has to be a constant.
+ */
+type ConditionalModifierEffect =
     | PreventDamageEffect
     | DamageReductionEffect
     | RetreatPreventionEffect
     | EvolutionFlexibilityEffect
     | DamageBoostEffect
-    | HpBonusEffect
     | RetreatCostModificationEffect
     | PreventPlayingEffect
     | PreventAttackEffect
     | PreventEnergyAttachmentEffect
     | AttackEnergyCostModifierEffect
     | StatusPreventionEffect;
+
+/**
+ * Modifier effects that can be passive and last over time.
+ * These effects change values or prevent actions and are queried when needed.
+ * All modifier effects use FieldTargetCriteria for passive criteria-based matching at query time.
+ */
+export type ModifierEffect =
+    | (ConditionalModifierEffect & ModifierCondition)
+    | HpBonusEffect;
 
 /**
  * Represents an effect that registers a passive modifier effect.
