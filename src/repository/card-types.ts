@@ -1,6 +1,7 @@
 import { Effect, RegisterPassiveEffect } from './effect-types.js';
 import { EffectValue } from './effect-value-types.js';
 import { CreatureType } from './energy-types.js';
+import { FieldPosition } from './criteria/field-target-criteria.js';
 
 /**
  * Type for operation types in effects.
@@ -50,11 +51,23 @@ export type TriggerContextualRefs = {
     'on-attack': 'defender';
 };
 
+/**
+ * Limits where on the field the creature with an ability (or holding a tool) has to be for it to work:
+ * "as long as this creature is in the Active Spot", "if this creature is on your Bench".
+ *
+ * It applies the same way to every trigger: a manual ability can only be used, a triggered effect only
+ * triggers, and a passive effect only applies while the creature is in that position — following the
+ * creature as it retreats, is promoted or is switched. Without it, it works wherever the creature is.
+ */
+export type PositionGate = {
+    requiredPosition?: FieldPosition;
+};
+
 // ---------------------------------------------------------------------------
 // Helper: pair a single Trigger variant T with its correctly-typed effects
 // ---------------------------------------------------------------------------
 /** @internal Implementation detail for the CreatureAbility discriminated union */
-type CreatureAbilityForTrigger<T extends Trigger> = {
+type CreatureAbilityForTrigger<T extends Trigger> = PositionGate & {
     name: string;
     description?: string;
     trigger: T;
@@ -91,7 +104,7 @@ type ToolDataNoTrigger = ToolDataBase & {
 };
 
 /** @internal ToolData variant with a trigger */
-type ToolDataWithTrigger<T extends Trigger> = ToolDataBase & {
+type ToolDataWithTrigger<T extends Trigger> = ToolDataBase & PositionGate & {
     effects: Effect<TriggerContextualRefs[T['type']]>[];
     trigger: T;
 };

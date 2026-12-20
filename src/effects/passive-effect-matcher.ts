@@ -1,6 +1,6 @@
 import { Controllers } from '../controllers/controllers.js';
 import { PassiveEffect } from '../controllers/effect-controller.js';
-import { PreventDamageEffect } from '../repository/effect-types.js';
+import { ModifierEffect, PreventDamageEffect } from '../repository/effect-types.js';
 import { EffectValue } from '../repository/effect-value-types.js';
 import { FieldTargetCriteria } from '../repository/criteria/field-target-criteria.js';
 import { ControllerUtils } from '../utils/controller-utils.js';
@@ -14,12 +14,40 @@ import { toFieldCard, getFieldInstanceId } from '../utils/field-card-utils.js';
 import { FieldTargetCriteriaFilter } from './filters/field-target-criteria-filter.js';
 import { getEffectValueFromView } from './effect-utils.js';
 import { PassiveEffectContext } from './effect-context.js';
+import { getPassiveEffectsInEffect } from './position-gate.js';
 
 /**
  * Utility class for finding and filtering applicable passive effects.
  * Centralizes the logic for checking if passive effects apply to specific targets.
  */
 export class PassiveEffectMatcher {
+    /**
+     * The passive effects that currently apply, as seen from a handler view.
+     *
+     * @param handlerData View of the game state
+     * @param cardRepository Card repository for looking up abilities
+     * @returns The passive effects that apply
+     */
+    static getPassiveEffects(handlerData: HandlerData, cardRepository: CardRepository): PassiveEffect[] {
+        return getPassiveEffectsInEffect(handlerData.effects.activePassiveEffects, handlerData.field.creatures, cardRepository);
+    }
+
+    /**
+     * The passive effects of a type that currently apply.
+     *
+     * @param controllers Game controllers
+     * @param effectType The type of modifier effect
+     * @returns The passive effects of that type that apply
+     */
+    static getPassiveEffectsByType<T extends ModifierEffect['type']>(
+        controllers: Controllers,
+        effectType: T,
+    ): Array<PassiveEffect & { effect: Extract<ModifierEffect, { type: T }> }> {
+        return getPassiveEffectsInEffect(
+            controllers.effects.getPassiveEffectsByType(effectType), controllers.field.getAllCreatures(), controllers.cardRepository.cardRepository,
+        );
+    }
+
     /**
      * The context a registered passive effect's values (e.g. a damage modifier's amount) are evaluated in,
      * so that 'self'/'opponent' and `isSource` resolve against the effect's owner and creature.
@@ -157,7 +185,7 @@ export class PassiveEffectMatcher {
         playerId: number,
         fieldIndex: number,
     ): PassiveEffect[] {
-        return handlerData.effects.activePassiveEffects.filter(effect => this.isRetreatPreventedFor(effect, handlerData, cardRepository, playerId, fieldIndex));
+        return this.getPassiveEffects(handlerData, cardRepository).filter(effect => this.isRetreatPreventedFor(effect, handlerData, cardRepository, playerId, fieldIndex));
     }
 
     /**
@@ -170,7 +198,7 @@ export class PassiveEffectMatcher {
         defenderPlayerId: number,
         defenderFieldIndex: number,
     ): PassiveEffect[] {
-        const allEffects = controllers.effects.getPassiveEffectsByType('prevent-damage');
+        const allEffects = this.getPassiveEffectsByType(controllers, 'prevent-damage');
         return allEffects.filter(effect => this.isDamagePreventedFrom(
             controllers,
             effect,
@@ -208,7 +236,7 @@ export class PassiveEffectMatcher {
         }
         
         // Apply retreat cost modification effects
-        for (const passiveEffect of handlerData.effects.activePassiveEffects) {
+        for (const passiveEffect of this.getPassiveEffects(handlerData, cardRepository)) {
             const effect = passiveEffect.effect;
 
             if (effect.type !== 'retreat-cost-modification' || !FieldTargetCriteriaFilter.matchesContextual(
@@ -258,7 +286,7 @@ export class PassiveEffectMatcher {
         if (!creature) {
             return false;
         }
-        return handlerData.effects.activePassiveEffects.some(passiveEffect => passiveEffect.effect.type === 'prevent-energy-attachment'
+        return this.getPassiveEffects(handlerData, cardRepository).some(passiveEffect => passiveEffect.effect.type === 'prevent-energy-attachment'
             && FieldTargetCriteriaFilter.matchesContextual(
                 passiveEffect.effect.target,
                 toFieldCard(creature),
@@ -290,7 +318,7 @@ export class PassiveEffectMatcher {
         if (!creature) {
             return false;
         }
-        return handlerData.effects.activePassiveEffects.some(passiveEffect => passiveEffect.effect.type === 'prevent-attack'
+        return this.getPassiveEffects(handlerData, cardRepository).some(passiveEffect => passiveEffect.effect.type === 'prevent-attack'
             && FieldTargetCriteriaFilter.matchesContextual(
                 passiveEffect.effect.target,
                 toFieldCard(creature),
@@ -306,16 +334,18 @@ export class PassiveEffectMatcher {
      * Check if a player is prevented from playing a type of card.
      *
      * @param handlerData View of the game state
+     * @param cardRepository Card repository for looking up abilities
      * @param playerId The player trying to play the card
      * @param cardType The type of card being played
      * @returns True if an active effect prevents playing that card type
      */
     static isPlayingPrevented(
         handlerData: HandlerData,
+        cardRepository: CardRepository,
         playerId: number,
         cardType: GameCard['type'],
     ): boolean {
-        return handlerData.effects.activePassiveEffects.some(({ effect, sourcePlayer }) => effect.type === 'prevent-playing'
+        return this.getPassiveEffects(handlerData, cardRepository).some(({ effect, sourcePlayer }) => effect.type === 'prevent-playing'
             && matchesPlayerTarget(playerId, effect.target, sourcePlayer)
             && effect.cardTypes.some(prevented => prevented === cardType));
     }
@@ -330,7 +360,7 @@ export class PassiveEffectMatcher {
         // Collect the total applicable modifier of each energy type
         const totalModifiers = new Map<EnergyRequirementType, number>();
 
-        for (const passiveEffect of handlerData.effects.activePassiveEffects) {
+        for (const passiveEffect of this.getPassiveEffects(handlerData, cardRepository)) {
             const effect = passiveEffect.effect;
             if (effect.type !== 'attack-energy-cost-modifier'
                 || !this.matchesWithEnergy(effect.target, passiveEffect, handlerData, cardRepository, playerId, fieldIndex)) {
@@ -393,7 +423,7 @@ export class PassiveEffectMatcher {
         fieldIndex: number,
         condition?: string,
     ): boolean {
-        const preventEffects = controllers.effects.getPassiveEffectsByType('status-prevention');
+        const preventEffects = this.getPassiveEffectsByType(controllers, 'status-prevention');
         if (preventEffects.length === 0) {
             return false;
         }

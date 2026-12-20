@@ -1,7 +1,7 @@
-import { FieldTargetCriteria } from '../criteria/field-target-criteria.js';
+import { FieldTargetCriteria, FieldPosition } from '../criteria/field-target-criteria.js';
 import { EffectValue } from '../effect-value-types.js';
 
-export { FieldTargetCriteria };
+export { FieldTargetCriteria, FieldPosition };
 
 /**
  * Represents a fixed target that doesn't require selection.

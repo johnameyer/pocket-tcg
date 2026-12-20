@@ -342,13 +342,7 @@ export class FieldTargetResolver {
                         continue;
                     }
                     
-                    // Skip active creature if position is explicitly set to 'bench'
-                    if (target.criteria?.position === 'bench' && fieldIndex === 0) {
-                        continue;
-                    }
-                    
-                    // Skip bench creature if position is explicitly set to 'active'
-                    if (target.criteria?.position === 'active' && fieldIndex > 0) {
+                    if (!FieldTargetCriteriaFilter.matchesPosition(target.criteria?.position, fieldIndex)) {
                         continue;
                     }
                     
@@ -618,12 +612,7 @@ export class FieldTargetResolver {
             return true;
         }
 
-        // Check position criteria using field index
-        if (criteria.position === 'active' && fieldIndex !== 0) {
-            return false;
-        }
-
-        if (criteria.position === 'bench' && fieldIndex === 0) {
+        if (!FieldTargetCriteriaFilter.matchesPosition(criteria.position, fieldIndex)) {
             return false;
         }
 

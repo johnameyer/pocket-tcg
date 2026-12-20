@@ -8,6 +8,7 @@ import { fieldHasBenchSpace } from '../controllers/field-controller.js';
 import { InstancedFieldCard } from '../repository/card-types.js';
 import { EffectValidator } from './effect-validator.js';
 import { AbilityEffectContext } from './effect-context.js';
+import { isInRequiredPosition } from './position-gate.js';
 import { PassiveEffectMatcher } from './passive-effect-matcher.js';
 
 /**
@@ -180,7 +181,7 @@ export class ActionValidator {
         
         const card = hand[cardIndex];
         
-        if (PassiveEffectMatcher.isPlayingPrevented(handlerData, playerId, card.type)) {
+        if (PassiveEffectMatcher.isPlayingPrevented(handlerData, cardRepository, playerId, card.type)) {
             return false;
         }
         
@@ -348,6 +349,10 @@ export class ActionValidator {
 
         // Only manual abilities are used by the player; the rest apply or trigger on their own
         if (ability.trigger.type !== 'manual') {
+            return false;
+        }
+
+        if (!isInRequiredPosition(ability, position)) {
             return false;
         }
 

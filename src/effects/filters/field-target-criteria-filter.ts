@@ -1,4 +1,4 @@
-import { FieldTargetCriteria } from '../../repository/targets/field-target.js';
+import { FieldTargetCriteria, FieldPosition } from '../../repository/targets/field-target.js';
 import { CardRepository } from '../../repository/card-repository.js';
 import { HandlerData } from '../../game-handler.js';
 import { FieldCard } from '../../controllers/field-controller.js';
@@ -65,6 +65,24 @@ export class FieldTargetCriteriaFilter {
     }
 
     /**
+     * Checks whether a field index is in a field position.
+     *
+     * @param position The position to match; any position matches when omitted
+     * @param fieldIndex The field index (0 = active, 1+ = bench)
+     * @returns True if the field index is in the position
+     */
+    static matchesPosition(position: FieldPosition | undefined, fieldIndex: number): boolean {
+        switch (position) {
+            case 'active':
+                return fieldIndex === 0;
+            case 'bench':
+                return fieldIndex > 0;
+            case undefined:
+                return true;
+        }
+    }
+
+    /**
      * Checks if a single field card matches the given criteria.
      * 
      * @param card The field card to check
@@ -82,11 +100,7 @@ export class FieldTargetCriteriaFilter {
         playerId: number,
         fieldIndex: number,
     ): boolean {
-        // Check position criteria
-        if (criteria.position === 'active' && fieldIndex !== 0) {
-            return false;
-        }
-        if (criteria.position === 'bench' && fieldIndex === 0) {
+        if (!this.matchesPosition(criteria.position, fieldIndex)) {
             return false;
         }
 
@@ -173,10 +187,7 @@ export class FieldTargetCriteriaFilter {
             return false;
         }
 
-        if (criteria.position === 'active' && fieldIndex !== 0) {
-            return false;
-        }
-        if (criteria.position === 'bench' && fieldIndex === 0) {
+        if (!this.matchesPosition(criteria.position, fieldIndex)) {
             return false;
         }
 

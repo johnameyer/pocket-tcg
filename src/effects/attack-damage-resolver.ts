@@ -148,7 +148,7 @@ export class AttackDamageResolver {
         target: FieldCard,
     ): number {
         let boost = 0;
-        for (const passiveEffect of controllers.effects.getPassiveEffectsByType('damage-boost')) {
+        for (const passiveEffect of PassiveEffectMatcher.getPassiveEffectsByType(controllers, 'damage-boost')) {
             if (this.shouldApplyDamageBoost(passiveEffect.effect, passiveEffect, attacker, damage.attackerFieldIndex, context.sourcePlayer, target, damage.fieldIndex, damage.playerId, controllers)) {
                 boost += getEffectValue(passiveEffect.effect.amount, controllers, PassiveEffectMatcher.getValueContext(passiveEffect));
             }
@@ -164,7 +164,7 @@ export class AttackDamageResolver {
         target: FieldCard,
     ): number {
         let reduction = 0;
-        for (const passiveEffect of controllers.effects.getPassiveEffectsByType('damage-reduction')) {
+        for (const passiveEffect of PassiveEffectMatcher.getPassiveEffectsByType(controllers, 'damage-reduction')) {
             if (this.shouldApplyDamageReduction(passiveEffect.effect, passiveEffect, attacker, damage.attackerFieldIndex, context.sourcePlayer, target, damage.fieldIndex, damage.playerId, controllers)) {
                 reduction += getEffectValue(passiveEffect.effect.amount, controllers, PassiveEffectMatcher.getValueContext(passiveEffect));
             }

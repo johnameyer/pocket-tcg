@@ -21,6 +21,11 @@ export type FieldCriteria = {
 };
 
 /**
+ * Where a creature is on the field: the active spot (field index 0) or the bench (field index 1+).
+ */
+export type FieldPosition = 'active' | 'bench';
+
+/**
  * Represents criteria for targeting specific field cards or creatures.
  * Combines field location/position with creature criteria for flexible targeting.
  *
@@ -39,7 +44,7 @@ export type FieldCriteria = {
 export type FieldTargetCriteria = {
     /** Player to match: resolved against `PassiveEffect.sourcePlayer` for passive effects */
     player?: 'self' | 'opponent';
-    position?: 'active' | 'bench';
+    position?: FieldPosition;
     /**
      * Only the creature the effect comes from: the creature with the ability (or holding the tool,
      * or using the attack) — "this creature" in card text.
@@ -49,7 +54,8 @@ export type FieldTargetCriteria = {
      * nothing once the creature leaves play. Only ability and tool passives are registered for a
      * creature; passives from attacks, supporters, items and stadiums match no creature with it.
      *
-     * Combine with `position` for "as long as this creature is on the bench / in the active spot".
+     * Combine with `position` to match it only while it is on the bench / in the active spot. To make
+     * a whole ability work only while its creature is in a position, use the ability's `requiredPosition`.
      */
     isSource?: true;
     location?: 'field' | 'hand' | 'deck';

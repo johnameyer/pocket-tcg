@@ -5,6 +5,7 @@ import { ResponseMessage } from '../messages/response-message.js';
 import { CardRepository } from '../repository/card-repository.js';
 import { EnergyController, AttachableEnergyType } from '../controllers/energy-controller.js';
 import { ActionValidator } from '../effects/action-validator.js';
+import { PassiveEffectMatcher } from '../effects/passive-effect-matcher.js';
 import { AttackResponseMessage, PlayCardResponseMessage, EndTurnResponseMessage, EvolveResponseMessage, AttachEnergyResponseMessage, UseAbilityResponseMessage, UseStadiumResponseMessage } from '../messages/response/index.js';
 import { GameCard } from '../controllers/card-types.js';
 import { FieldCard } from '../controllers/field-controller.js';
@@ -23,7 +24,7 @@ interface SelectionOption {
 export function getFieldMaxHp(cardRepository: CardRepository, handlerData: HandlerData, playerId: number, fieldIndex: number): number {
     return getEffectiveMaxHp(
         cardRepository,
-        handlerData.effects.activePassiveEffects,
+        PassiveEffectMatcher.getPassiveEffects(handlerData, cardRepository),
         handlerData.field.creatures[playerId][fieldIndex],
         playerId,
         fieldIndex,

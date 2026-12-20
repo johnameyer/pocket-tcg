@@ -195,7 +195,7 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                 }),
                 EventHandler.validate('Playing this card type is prevented', (controllers: Controllers, source: number, message: PlayCardResponseMessage) => {
                     const handlerData = ControllerUtils.createPlayerView(controllers, source);
-                    return PassiveEffectMatcher.isPlayingPrevented(handlerData, source, message.cardType);
+                    return PassiveEffectMatcher.isPlayingPrevented(handlerData, controllers.cardRepository.cardRepository, source, message.cardType);
                 }),
                 EventHandler.validate('Supporter already played this turn', (controllers: Controllers, source: number, message: PlayCardResponseMessage) => {
                     return message.cardType === 'supporter' && controllers.turnState.hasSupporterBeenPlayedThisTurn();

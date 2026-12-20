@@ -5,6 +5,7 @@ import { ResponseMessage } from '../messages/response-message.js';
 import { GameHandlerParams } from '../game-handler-params.js';
 import { getCurrentTemplateId, getFieldInstanceId, toFieldCard, createInstancedFieldCard, addEvolution } from '../utils/field-card-utils.js';
 import { getEffectiveMaxHp } from '../utils/effective-hp.js';
+import { getPassiveEffectsInEffect } from '../effects/position-gate.js';
 import { CardRepositoryController } from './card-repository-controller.js';
 import { ToolController } from './tool-controller.js';
 import { EnergyController } from './energy-controller.js';
@@ -154,6 +155,15 @@ export class FieldController extends GlobalController<FieldState, FieldDependenc
             const data = this.controllers.cardRepository.getCreature(fieldCard.templateId);
             return { ...fieldCard, data };
         }) || [];
+    }
+
+    /**
+     * Get every player's field, preserving the full evolution stacks.
+     *
+     * @returns The creatures of each player (index 0 = active, 1+ = bench)
+     */
+    public getAllCreatures(): InstancedFieldCard[][] {
+        return this.state.creatures;
     }
 
     // Get raw field card data (without enrichment) - for internal use
@@ -366,7 +376,7 @@ export class FieldController extends GlobalController<FieldState, FieldDependenc
     public getMaxHp(playerId: number, fieldIndex: number): number {
         return getEffectiveMaxHp(
             this.controllers.cardRepository.cardRepository,
-            this.controllers.effects.getPassiveEffectsByType('hp-bonus'),
+            getPassiveEffectsInEffect(this.controllers.effects.getPassiveEffectsByType('hp-bonus'), this.state.creatures, this.controllers.cardRepository.cardRepository),
             this.state.creatures[playerId][fieldIndex],
             playerId,
             fieldIndex,

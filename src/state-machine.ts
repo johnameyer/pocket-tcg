@@ -307,12 +307,9 @@ const endTurnEffects = {
     run: (controllers: Controllers) => {
         const currentPlayer = controllers.turn.get();
         
-        // Trigger end-of-turn effects for active card (tools + abilities) and the stadium
-        const activeCard = controllers.field.getCardByPosition(currentPlayer, 0);
-        if (activeCard) {
-            TriggerProcessor.processEndOfTurn(controllers, currentPlayer, activeCard.instanceId, activeCard.templateId);
-            EffectQueueProcessor.processQueue(controllers);
-        }
+        // Trigger end-of-turn effects for the current player's creatures (tools + abilities) and the stadium
+        TriggerProcessor.processEndOfTurn(controllers, currentPlayer);
+        EffectQueueProcessor.processQueue(controllers);
         
         // Clear guaranteed coin flip heads at end of turn (Will supporter effect)
         controllers.coinFlip.clearGuaranteedHeads();
@@ -450,29 +447,9 @@ const gameTurn = loop<Controllers>({
                 controllers.effects.processDueDelayedEffects(controllers, 'start-of-turn');
                 EffectQueueProcessor.processQueue(controllers);
                 
-                // Trigger start-of-turn effects for active card (after draw)
-                if (myActive) {
-                    TriggerProcessor.processStartOfTurn(
-                        controllers,
-                        currentPlayer,
-                        myActive.instanceId,
-                        myActive.templateId,
-                    );
-                    
-                    // Process any effects that were triggered by start-of-turn
-                    EffectQueueProcessor.processQueue(controllers);
-                }
-                
-                // Trigger start-of-turn effects for opponent's active card
-                if (opponentActive) {
-                    TriggerProcessor.processStartOfTurn(
-                        controllers,
-                        opponentId,
-                        opponentActive.instanceId,
-                        opponentActive.templateId,
-                    );
-                    
-                    // Process any effects that were triggered by start-of-turn
+                // Trigger start-of-turn effects for both players' creatures (after draw)
+                for (const playerId of [ currentPlayer, opponentId ]) {
+                    TriggerProcessor.processStartOfTurn(controllers, playerId);
                     EffectQueueProcessor.processQueue(controllers);
                 }
             },
@@ -490,17 +467,9 @@ const gameTurn = loop<Controllers>({
             run: (controllers: Controllers) => {
                 const currentPlayer = controllers.turn.get();
                 
-                // Trigger on-checkup effects for both players' active cards
+                // Trigger on-checkup effects for both players' creatures
                 for (let playerId = 0; playerId < 2; playerId++) {
-                    const activeCard = controllers.field.getCardByPosition(playerId, 0);
-                    if (activeCard) {
-                        TriggerProcessor.processOnCheckup(
-                            controllers,
-                            playerId,
-                            activeCard.instanceId,
-                            activeCard.templateId,
-                        );
-                    }
+                    TriggerProcessor.processOnCheckup(controllers, playerId);
                 }
                 
                 // Process any effects that were triggered during the checkup phase

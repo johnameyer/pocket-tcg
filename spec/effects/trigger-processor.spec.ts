@@ -17,6 +17,7 @@ function buildMinimalControllers(overrides: {
     repository: MockCardRepository;
     getAttachedTool?: (instanceId: string) => { templateId: string; instanceId: string } | null;
     getActiveStadium?: () => { templateId: string; instanceId: string; owner: number } | null;
+    fieldCards?: { instanceId: string; templateId: string }[];
     currentTurn?: number;
     turnNumber?: number;
 }): { controllers: Controllers; pushed: PushedEntry[] } {
@@ -63,6 +64,9 @@ function buildMinimalControllers(overrides: {
         },
         stadium: {
             getActiveStadium: overrides.getActiveStadium ?? (() => null),
+        },
+        field: {
+            getCards: () => overrides.fieldCards ?? [],
         },
         players: { count: 2 },
     } as unknown as Controllers;
@@ -124,12 +128,13 @@ describe('TriggerProcessor context fields (passive-effect cleanup)', () => {
 
             const { controllers, pushed } = buildMinimalControllers({
                 repository: repo,
+                fieldCards: [{ instanceId: creatureInstanceId, templateId: CREATURE_ID }],
                 getAttachedTool: (id) => id === creatureInstanceId
                     ? { templateId: TOOL_ID, instanceId: toolInstanceId }
                     : null,
             });
 
-            TriggerProcessor.processEndOfTurn(controllers, 0, creatureInstanceId, CREATURE_ID);
+            TriggerProcessor.processEndOfTurn(controllers, 0);
 
             expect(pushed).to.have.length(1, 'expected exactly one pending effect');
             const ctx = pushed[0].context;
@@ -143,12 +148,13 @@ describe('TriggerProcessor context fields (passive-effect cleanup)', () => {
 
             const { controllers, pushed } = buildMinimalControllers({
                 repository: repo,
+                fieldCards: [{ instanceId: creatureInstanceId, templateId: CREATURE_ID }],
                 getAttachedTool: (id) => id === creatureInstanceId
                     ? { templateId: TOOL_ID, instanceId: 'tool-inst-1' }
                     : null,
             });
 
-            TriggerProcessor.processEndOfTurn(controllers, 0, creatureInstanceId, CREATURE_ID);
+            TriggerProcessor.processEndOfTurn(controllers, 0);
 
             expect(pushed).to.have.length(1, 'expected exactly one pending effect');
             const ctx = pushed[0].context;
@@ -200,10 +206,11 @@ describe('TriggerProcessor context fields (passive-effect cleanup)', () => {
 
             const { controllers, pushed } = buildMinimalControllers({
                 repository: repo,
+                fieldCards: [{ instanceId: creatureInstanceId, templateId: CREATURE_ID }],
                 getAttachedTool: () => null,
             });
 
-            TriggerProcessor.processEndOfTurn(controllers, 0, creatureInstanceId, CREATURE_ID);
+            TriggerProcessor.processEndOfTurn(controllers, 0);
 
             expect(pushed).to.have.length(1, 'expected exactly one pending effect');
             const ctx = pushed[0].context;
@@ -252,11 +259,11 @@ describe('TriggerProcessor context fields (passive-effect cleanup)', () => {
             const { controllers, pushed } = buildMinimalControllers({
                 repository: repo,
                 getAttachedTool: () => null,
-                // Return no creature template so only the stadium fires
+                // No creatures on the field so only the stadium fires
                 getActiveStadium: () => ({ templateId: STADIUM_ID, instanceId: stadiumInstanceId, owner: 0 }),
             });
 
-            TriggerProcessor.processEndOfTurn(controllers, 0, 'creature-inst-1', 'no-such-creature');
+            TriggerProcessor.processEndOfTurn(controllers, 0);
 
             expect(pushed).to.have.length(1, 'expected exactly one pending effect (stadium)');
             const ctx = pushed[0].context;
@@ -273,7 +280,7 @@ describe('TriggerProcessor context fields (passive-effect cleanup)', () => {
                 getActiveStadium: () => ({ templateId: STADIUM_ID, instanceId: stadiumInstanceId, owner: 0 }),
             });
 
-            TriggerProcessor.processEndOfTurn(controllers, 0, 'creature-inst-1', 'no-such-creature');
+            TriggerProcessor.processEndOfTurn(controllers, 0);
 
             expect(pushed).to.have.length(1);
             const ctx = pushed[0].context;

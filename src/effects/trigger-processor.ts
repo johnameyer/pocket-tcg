@@ -12,6 +12,7 @@ import {
     OnCheckupTriggerEffectContext,
     OnRetreatTriggerEffectContext,
 } from './effect-context.js';
+import { isInRequiredPosition } from './position-gate.js';
 
 type MatchingEffect<T extends Trigger['type']> = {
     effects: Effect[];
@@ -29,19 +30,23 @@ export class TriggerProcessor {
      * Returns tool and ability sources whose trigger type matches, with the trigger
      * narrowed to the specific variant so callers can access type-specific properties
      * (e.g. ownTurnOnly, filterEvolution) without further narrowing.
+     *
+     * A source only triggers while its creature is in the source's required position.
      */
     private static getMatchingEffects<T extends Trigger['type']>(
         controllers: Controllers,
+        playerId: number,
         creatureInstanceId: string,
         creatureCardId: string,
         triggerType: T,
     ): MatchingEffect<T>[] {
         const matches: MatchingEffect<T>[] = [];
+        const fieldIndex = controllers.field.getCards(playerId).findIndex(card => card.instanceId === creatureInstanceId);
 
         const tool = controllers.tools.getAttachedTool(creatureInstanceId);
         if (tool) {
             const toolData = controllers.cardRepository.getTool(tool.templateId);
-            if (toolData?.effects?.length && toolData.trigger?.type === triggerType) {
+            if (toolData?.effects?.length && toolData.trigger && toolData.trigger.type === triggerType && isInRequiredPosition(toolData, fieldIndex)) {
                 matches.push({
                     trigger: toolData.trigger as Extract<Trigger, { type: T }>,
                     effects: toolData.effects,
@@ -53,7 +58,7 @@ export class TriggerProcessor {
         }
 
         const creatureData = controllers.cardRepository.getCreature(creatureCardId);
-        if (creatureData?.ability?.effects?.length && creatureData.ability.trigger?.type === triggerType) {
+        if (creatureData?.ability?.effects?.length && creatureData.ability.trigger?.type === triggerType && isInRequiredPosition(creatureData.ability, fieldIndex)) {
             matches.push({
                 trigger: creatureData.ability.trigger as Extract<Trigger, { type: T }>,
                 effects: creatureData.ability.effects,
@@ -63,6 +68,17 @@ export class TriggerProcessor {
         }
 
         return matches;
+    }
+
+    /**
+     * Returns the matching tool and ability sources of every creature on a player's field.
+     */
+    private static getFieldMatchingEffects<T extends Trigger['type']>(
+        controllers: Controllers,
+        playerId: number,
+        triggerType: T,
+    ): MatchingEffect<T>[] {
+        return controllers.field.getCards(playerId).flatMap(card => this.getMatchingEffects(controllers, playerId, card.instanceId, card.templateId, triggerType));
     }
 
     private static getMatchingStadiumEffects<T extends Trigger['type']>(
@@ -95,7 +111,7 @@ export class TriggerProcessor {
         attackerInstanceId?: string,
         attackerPlayerId?: number,
     ): void {
-        for (const { effects, name, sourceInstanceId, sourceToolInstanceId } of this.getMatchingEffects(controllers, creatureInstanceId, creatureCardId, 'damaged')) {
+        for (const { effects, name, sourceInstanceId, sourceToolInstanceId } of this.getMatchingEffects(controllers, playerId, creatureInstanceId, creatureCardId, 'damaged')) {
             const context: DamagedTriggerEffectContext = { type: 'damaged-trigger', sourcePlayer: playerId, effectName: name, sourceInstanceId, sourceToolInstanceId, damage: damageAmount, attackerInstanceId, attackerPlayerId };
             controllers.effects.pushPendingEffect(effects, context);
         }
@@ -113,7 +129,7 @@ export class TriggerProcessor {
                 if (!card) {
                     continue;
                 }
-                for (const { effects, name, trigger, sourceInstanceId, sourceToolInstanceId } of this.getMatchingEffects(controllers, card.instanceId, card.templateId, 'energy-attachment')) {
+                for (const { effects, name, trigger, sourceInstanceId, sourceToolInstanceId } of this.getMatchingEffects(controllers, playerId, card.instanceId, card.templateId, 'energy-attachment')) {
                     if (trigger.energyType && trigger.energyType !== energyType) {
                         continue;
                     }
@@ -127,11 +143,9 @@ export class TriggerProcessor {
     static processEndOfTurn(
         controllers: Controllers,
         playerId: number,
-        creatureInstanceId: string,
-        creatureCardId: string,
     ): void {
         const currentPlayer = controllers.turn.get();
-        for (const { effects, name, trigger, sourceInstanceId, sourceToolInstanceId } of this.getMatchingEffects(controllers, creatureInstanceId, creatureCardId, 'end-of-turn')) {
+        for (const { effects, name, trigger, sourceInstanceId, sourceToolInstanceId } of this.getFieldMatchingEffects(controllers, playerId, 'end-of-turn')) {
             if (trigger.ownTurnOnly && playerId !== currentPlayer) {
                 continue;
             }
@@ -150,11 +164,9 @@ export class TriggerProcessor {
     static processStartOfTurn(
         controllers: Controllers,
         playerId: number,
-        creatureInstanceId: string,
-        creatureCardId: string,
     ): void {
         const currentPlayer = controllers.turn.get();
-        for (const { effects, name, trigger, sourceInstanceId, sourceToolInstanceId } of this.getMatchingEffects(controllers, creatureInstanceId, creatureCardId, 'start-of-turn')) {
+        for (const { effects, name, trigger, sourceInstanceId, sourceToolInstanceId } of this.getFieldMatchingEffects(controllers, playerId, 'start-of-turn')) {
             if (trigger.ownTurnOnly && playerId !== currentPlayer) {
                 continue;
             }
@@ -174,7 +186,7 @@ export class TriggerProcessor {
         creatureCardId: string,
         isEvolution: boolean,
     ): void {
-        for (const { effects, name, trigger, sourceInstanceId, sourceToolInstanceId } of this.getMatchingEffects(controllers, creatureInstanceId, creatureCardId, 'on-play')) {
+        for (const { effects, name, trigger, sourceInstanceId, sourceToolInstanceId } of this.getMatchingEffects(controllers, playerId, creatureInstanceId, creatureCardId, 'on-play')) {
             if (trigger.filterEvolution && isEvolution) {
                 continue;
             }
@@ -191,7 +203,7 @@ export class TriggerProcessor {
         defenderInstanceId: string,
         defenderPlayerId: number,
     ): void {
-        for (const { effects, name, sourceInstanceId, sourceToolInstanceId } of this.getMatchingEffects(controllers, creatureInstanceId, creatureCardId, 'on-attack')) {
+        for (const { effects, name, sourceInstanceId, sourceToolInstanceId } of this.getMatchingEffects(controllers, playerId, creatureInstanceId, creatureCardId, 'on-attack')) {
             const context: OnAttackTriggerEffectContext = { type: 'on-attack-trigger', sourcePlayer: playerId, effectName: name, sourceInstanceId, sourceToolInstanceId, defenderInstanceId, defenderPlayerId };
             controllers.effects.pushPendingEffect(effects, context);
         }
@@ -205,7 +217,7 @@ export class TriggerProcessor {
         attackerInstanceId?: string,
         attackerPlayerId?: number,
     ): void {
-        for (const { effects, name, sourceInstanceId, sourceToolInstanceId } of this.getMatchingEffects(controllers, creatureInstanceId, creatureCardId, 'before-knockout')) {
+        for (const { effects, name, sourceInstanceId, sourceToolInstanceId } of this.getMatchingEffects(controllers, playerId, creatureInstanceId, creatureCardId, 'before-knockout')) {
             const context: BeforeKnockoutTriggerEffectContext = { type: 'before-knockout-trigger', sourcePlayer: playerId, effectName: name, sourceInstanceId, sourceToolInstanceId, attackerInstanceId, attackerPlayerId };
             controllers.effects.pushPendingEffect(effects, context);
         }
@@ -214,11 +226,9 @@ export class TriggerProcessor {
     static processOnCheckup(
         controllers: Controllers,
         playerId: number,
-        creatureInstanceId: string,
-        creatureCardId: string,
     ): void {
         const currentPlayer = controllers.turn.get();
-        for (const { effects, name, trigger, sourceInstanceId, sourceToolInstanceId } of this.getMatchingEffects(controllers, creatureInstanceId, creatureCardId, 'on-checkup')) {
+        for (const { effects, name, trigger, sourceInstanceId, sourceToolInstanceId } of this.getFieldMatchingEffects(controllers, playerId, 'on-checkup')) {
             if (trigger.ownTurnOnly && playerId !== currentPlayer) {
                 continue;
             }
@@ -237,7 +247,7 @@ export class TriggerProcessor {
         creatureInstanceId: string,
         creatureCardId: string,
     ): void {
-        for (const { effects, name, sourceInstanceId, sourceToolInstanceId } of this.getMatchingEffects(controllers, creatureInstanceId, creatureCardId, 'on-retreat')) {
+        for (const { effects, name, sourceInstanceId, sourceToolInstanceId } of this.getMatchingEffects(controllers, playerId, creatureInstanceId, creatureCardId, 'on-retreat')) {
             const context: OnRetreatTriggerEffectContext = { type: 'on-retreat-trigger', sourcePlayer: playerId, effectName: name, sourceInstanceId, sourceToolInstanceId };
             controllers.effects.pushPendingEffect(effects, context);
         }
