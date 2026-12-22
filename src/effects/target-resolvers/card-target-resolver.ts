@@ -86,12 +86,7 @@ export class CardTargetResolver {
 
         if (target.type === 'random') {
             const count = resolveCount(target.count, controllers, context);
-            const remaining = [ ...candidates ];
-            const picked: CardCandidate[] = [];
-            while (picked.length < count && remaining.length > 0) {
-                picked.push(remaining.splice(controllers.random.pickIndex(remaining.length), 1)[0]);
-            }
-            return toResolved(picked);
+            return toResolved(controllers.random.pickMany(candidates, count, false));
         }
 
         if (target.type === 'multi-choice') {
