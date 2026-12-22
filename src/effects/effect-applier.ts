@@ -862,12 +862,10 @@ export class EffectApplier {
             return;
         }
 
-        // Build ResolvedMultiEnergyTarget from the selected EnergyOptions.
-        // Options are matched by (playerId, fieldIndex, energyType) since type-choice options
-        // (e.g. picking which energy type to take from the discard pile) can share the same
-        // playerId/fieldIndex and differ only by energyType.
+        // Build ResolvedMultiEnergyTarget from the selected EnergyOptions, matched the same way the
+        // select-energy-response validator matched them.
         const resolvedTargets = selectedTargets
-            .map(sel => availableEnergy.find(opt => opt.playerId === sel.playerId && opt.fieldIndex === sel.fieldIndex && opt.energyType === sel.energyType))
+            .map(sel => EnergyTargetResolver.findSelectedOption(availableEnergy, sel))
             .filter((opt): opt is EnergyOption => opt !== undefined)
             .map(opt => ({
                 playerId: opt.playerId,

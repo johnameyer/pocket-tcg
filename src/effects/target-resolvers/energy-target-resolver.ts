@@ -179,6 +179,42 @@ export class EnergyTargetResolver {
     }
 
     /**
+     * Finds the offered EnergyOption a player's selection refers to. Shared by the
+     * select-energy-response validator and the selection resume so both agree on what matches.
+     *  - A type-choice option (energyType set) matches only a selection of that same type.
+     *  - A source-choice option (no energyType) matches a selection of that creature with no type,
+     *    or with a type the creature holds - in which case the option is narrowed to that type.
+     *
+     * @param availableEnergy The options offered by the pending energy selection
+     * @param selection The player's selection
+     * @returns The matched option (narrowed to the selected type if one was named), or undefined if none match
+     */
+    static findSelectedOption(
+        availableEnergy: EnergyOption[],
+        selection: { playerId: number; fieldIndex: number; energyType?: AttachableEnergyType },
+    ): EnergyOption | undefined {
+        for (const option of availableEnergy) {
+            if (option.playerId !== selection.playerId || option.fieldIndex !== selection.fieldIndex) {
+                continue;
+            }
+            if (option.energyType !== undefined) {
+                if (option.energyType === selection.energyType) {
+                    return option;
+                }
+                continue;
+            }
+            if (selection.energyType === undefined) {
+                return option;
+            }
+            const amount = option.availableEnergy[selection.energyType] || 0;
+            if (amount > 0) {
+                return { ...option, availableEnergy: { [selection.energyType]: amount }};
+            }
+        }
+        return undefined;
+    }
+
+    /**
      * Resolves a field-based energy target.
      * 
      * @param target The field energy target
