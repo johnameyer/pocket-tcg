@@ -303,7 +303,7 @@ describe('Conditional Delegation Effect', () => {
                         energyRequirements: [{ type: 'water', amount: 1 }],
                         effects: [{
                             type: 'conditional-delegation',
-                            condition: { type: 'count', countType: 'stadium' },
+                            condition: { type: 'stadium-in-play' },
                             trueEffects: [{
                                 type: 'hp',
                                 amount: { type: 'constant', value: 20 },
@@ -326,7 +326,7 @@ describe('Conditional Delegation Effect', () => {
                         energyRequirements: [{ type: 'water', amount: 1 }],
                         effects: [{
                             type: 'conditional-delegation',
-                            condition: { type: 'count', countType: 'stadium' },
+                            condition: { type: 'stadium-in-play' },
                             trueEffects: [{
                                 type: 'status',
                                 condition: 'sleep',

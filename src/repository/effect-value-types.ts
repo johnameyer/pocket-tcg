@@ -1,5 +1,5 @@
 import { FieldCriteria, FieldTargetCriteria } from './criteria/field-target-criteria.js';
-import { CardCriteria } from './criteria/card-criteria.js';
+import { BaseCardCriteria, CardCriteria } from './criteria/card-criteria.js';
 import { EnergyCriteria } from './targets/energy-target.js';
 import { CardZone } from './targets/card-target.js';
 
@@ -144,33 +144,35 @@ export type DamageCountValue = {
 };
 
 /**
- * Criteria for matching the stadium in play.
- * @property player - Who played the stadium, relative to the source player
- * @property name - The stadium's name
+ * Criteria for matching the Stadium in play.
+ * @property player - Who played the Stadium, relative to the source player; absent means either player
+ * @property names - The Stadium's name must match this filter
+ * @property excludeNames - The Stadium's name must not match this filter
  */
 export type StadiumCriteria = {
     player?: 'self' | 'opponent';
-    name?: string;
-};
+} & Pick<BaseCardCriteria, 'names' | 'excludeNames'>;
 
 /**
- * Represents counting the stadium in play matching criteria, so 1 if there is one and 0 otherwise.
- * @example { type: 'count', countType: 'stadium' } // Whether any stadium is in play
- * @example { type: 'count', countType: 'stadium', criteria: { player: 'self' } } // Whether a stadium you played is in play
+ * A presence check for the Stadium in play: 1 if a Stadium matching the criteria is in play, otherwise 0.
+ * Usable anywhere a number or condition is accepted, e.g. as the `multiplier` of a `multiplication` for
+ * "+N damage if a Stadium is in play", or as a conditional-delegation condition (non-zero means true).
+ * @example { type: 'stadium-in-play' } // Whether any Stadium is in play
+ * @example { type: 'stadium-in-play', criteria: { player: 'opponent' } } // Whether your opponent's Stadium is in play
+ * @example { type: 'stadium-in-play', criteria: { names: { contains: 'Gym' } } } // Whether a Gym Stadium is in play
  */
-export type StadiumCountValue = {
-    type: 'count';
-    countType: 'stadium';
+export type StadiumInPlayValue = {
+    type: 'stadium-in-play';
     criteria?: StadiumCriteria;
 };
 
 /**
  * Union type for all count value types.
  */
-export type CountValue = FieldCountValue | EnergyCountValue | CardCountValue | DamageCountValue | StadiumCountValue;
+export type CountValue = FieldCountValue | EnergyCountValue | CardCountValue | DamageCountValue;
 
 /**
  * Union type representing all possible effect values.
  * Used to define dynamic values in effects that can be resolved at runtime.
  */
-export type EffectValue = ConstantValue | PlayerContextResolvedValue | MovedCountValue | MultiplicationValue | CoinFlipValue | FlipUntilTailsValue | AdditionValue | ConditionalValue | ComparisonValue | CountValue;
+export type EffectValue = ConstantValue | PlayerContextResolvedValue | MovedCountValue | MultiplicationValue | CoinFlipValue | FlipUntilTailsValue | AdditionValue | ConditionalValue | ComparisonValue | CountValue | StadiumInPlayValue;

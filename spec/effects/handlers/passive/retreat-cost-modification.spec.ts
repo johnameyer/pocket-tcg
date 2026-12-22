@@ -430,7 +430,7 @@ describe('Retreat Cost Modification Effect', () => {
                             modifier: {
                                 type: 'retreat-cost-modification', operation: 'decrease',
                                 // Its whole retreat cost, only while a stadium is in play
-                                amount: { type: 'multiplication', base: { type: 'count', countType: 'stadium' }, multiplier: { type: 'constant', value: 2 }},
+                                amount: { type: 'multiplication', base: { type: 'stadium-in-play' }, multiplier: { type: 'constant', value: 2 }},
                                 target: { player: 'self', position: 'active' },
                                 duration: { type: 'while-in-play' },
                             },

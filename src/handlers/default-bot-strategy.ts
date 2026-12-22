@@ -28,6 +28,7 @@ function estimateValue(value: EffectValue): number {
         case 'comparison':
             return (estimateValue(value.trueValue) + estimateValue(value.falseValue)) / 2;
         case 'count':
+        case 'stadium-in-play':
         case 'moved-count':
         case 'player-context-resolved':
             return 1;
