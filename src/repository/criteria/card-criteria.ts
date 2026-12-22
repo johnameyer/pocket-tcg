@@ -1,4 +1,4 @@
-import { EnergyRequirementType } from '../energy-types.js';
+import { CreatureType } from '../energy-types.js';
 import { NumberFilter } from './number-filter.js';
 
 
@@ -51,7 +51,7 @@ export type CreatureCardCriteria = {
     retreatCost?: NumberFilter;
     previousStageName?: string;
     /** The creature's type, including colorless */
-    isType?: EnergyRequirementType;
+    isType?: CreatureType;
     /** true = has any Ability, false = has none, string = Ability name matches exactly */
     hasAbility?: boolean | string;
     /** string or array of strings — creature must have a move with that exact name */

@@ -8,3 +8,9 @@ export type AttachableEnergyType = 'fire' | 'water' | 'grass' | 'lightning' | 'p
  */
 export type EnergyRequirementType = AttachableEnergyType | 'colorless';
 
+/**
+ * Represents the type of a creature: every energy requirement type, plus dragon, which a creature
+ * can be but which has no energy of its own.
+ */
+export type CreatureType = EnergyRequirementType | 'dragon';
+
