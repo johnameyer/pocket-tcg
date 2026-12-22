@@ -114,6 +114,37 @@ describe('FieldTargetCriteriaFilter', () => {
             expect(result.map(target => target.fieldIndex)).to.deep.equal([ 1 ]);
         });
 
+        it('should match a multi-type creature by any of its types', () => {
+            const cardRepository = new MockCardRepository({
+                creatures: {
+                    'fire-dragon-creature': {
+                        templateId: 'fire-dragon-creature',
+                        name: 'Fire Dragon Creature',
+                        maxHp: 100,
+                        type: [ 'fire', 'dragon' ],
+                        retreatCost: 2,
+                        attacks: [{ name: 'Dragon Claw', damage: 60, energyRequirements: [{ type: 'colorless', amount: 2 }] }],
+                    },
+                },
+            });
+            const handlerData = HandlerDataBuilder.default();
+            const field = [
+                { templateId: 'tank-creature', type: 'creature' as const, instanceId: '1', damageTaken: 0 },
+                { templateId: 'fire-dragon-creature', type: 'creature' as const, instanceId: '2', damageTaken: 0 },
+            ];
+            const matching = (isType: 'fire' | 'dragon' | 'water') => FieldTargetCriteriaFilter.filter(
+                field as unknown as (FieldCard | undefined)[],
+                { fieldCriteria: { cardCriteria: { isType }}},
+                handlerData,
+                cardRepository,
+                0,
+            ).map(target => target.fieldIndex);
+
+            expect(matching('fire')).to.deep.equal([ 1 ]);
+            expect(matching('dragon')).to.deep.equal([ 1 ]);
+            expect(matching('water')).to.deep.equal([]);
+        });
+
         it('should filter by stage - stage 1 only', () => {
             const cardRepository = new MockCardRepository();
             const handlerData = HandlerDataBuilder.default();

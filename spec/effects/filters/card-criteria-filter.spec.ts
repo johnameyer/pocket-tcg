@@ -142,6 +142,44 @@ describe('CardCriteriaFilter', () => {
         });
     });
 
+    describe('isType on multi-type creatures', () => {
+        const cardRepository = new MockCardRepository({
+            creatures: {
+                'fire-dragon-creature': {
+                    templateId: 'fire-dragon-creature',
+                    name: 'Fire Dragon Creature',
+                    maxHp: 100,
+                    type: [ 'fire', 'dragon' ],
+                    retreatCost: 2,
+                    attacks: [{ name: 'Dragon Claw', damage: 60, energyRequirements: [{ type: 'colorless', amount: 2 }] }],
+                },
+            },
+        });
+        const cards: GameCard[] = [
+            { instanceId: '1', type: 'creature', templateId: 'fire-dragon-creature' },
+            { instanceId: '2', type: 'creature', templateId: 'tank-creature' },
+        ];
+
+        it('should match by any of its types', () => {
+            for (const isType of [ 'fire', 'dragon' ] as const) {
+                const result = CardCriteriaFilter.filter(cards, { cardType: 'creature', isType }, cardRepository);
+                expect(result.map(card => card.templateId)).to.include('fire-dragon-creature');
+            }
+        });
+
+        it('should not match a type it does not have', () => {
+            const result = CardCriteriaFilter.filter(cards, { cardType: 'creature', isType: 'water' }, cardRepository);
+            expect(result.map(card => card.templateId)).to.not.include('fire-dragon-creature');
+        });
+
+        it('should combine with names', () => {
+            const matching = CardCriteriaFilter.filter(cards, { cardType: 'creature', isType: 'dragon', names: [ 'Fire Dragon Creature' ] }, cardRepository);
+            expect(matching.map(card => card.templateId)).to.deep.equal([ 'fire-dragon-creature' ]);
+            const other = CardCriteriaFilter.filter(cards, { cardType: 'creature', isType: 'dragon', names: [ 'Tank Creature' ] }, cardRepository);
+            expect(other).to.deep.equal([]);
+        });
+    });
+
     describe('names', () => {
         const cardRepository = new MockCardRepository();
         const cards: GameCard[] = [

@@ -127,7 +127,8 @@ export type CreatureData = {
     templateId: string;
     name: string;
     maxHp: number;
-    type: CreatureType;
+    /** One type, or several for a creature that is more than one type at once; read it through `getCreatureTypes` */
+    type: CreatureType | CreatureType[];
     weakness?: string;
     retreatCost: number;
     attacks: CreatureAttack[];

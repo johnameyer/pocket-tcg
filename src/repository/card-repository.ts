@@ -1,3 +1,4 @@
+import { getCreatureTypes } from '../utils/creature-utils.js';
 import { CreatureData, SupporterData, ItemData, ToolData, StadiumData } from './card-types.js';
 
 export class CardRepository {
@@ -34,11 +35,11 @@ export class CardRepository {
         
         // Build type map: creatureType -> [IDs of that type]
         for (const [ templateId, creature ] of Object.entries(creatureData)) {
-            if (creature.type) {
-                if (!(creature.type in this.typeMap)) {
-                    this.typeMap[creature.type] = [];
+            for (const type of getCreatureTypes(creature)) {
+                if (!(type in this.typeMap)) {
+                    this.typeMap[type] = [];
                 }
-                this.typeMap[creature.type].push(templateId);
+                this.typeMap[type].push(templateId);
             }
         }
     }
