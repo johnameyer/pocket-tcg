@@ -2,6 +2,7 @@ import { expect } from 'chai';
 import { AttackResponseMessage } from '../src/messages/response/attack-response-message.js';
 import { PlayCardResponseMessage } from '../src/messages/response/play-card-response-message.js';
 import { RetreatResponseMessage } from '../src/messages/response/retreat-response-message.js';
+import { SelectEnergyResponseMessage } from '../src/messages/response/select-energy-response-message.js';
 import { SelectTargetResponseMessage } from '../src/messages/response/select-target-response-message.js';
 import { EnergyController, EnergyDictionary } from '../src/controllers/energy-controller.js';
 import { StateBuilder } from './helpers/state-builder.js';
@@ -285,6 +286,58 @@ describe('Colorless Energy', () => {
             for (const current of [ ...state.energy.currentEnergy, ...state.energy.nextEnergy ]) {
                 expect(current).to.not.equal('colorless');
             }
+        });
+    });
+
+    describe('the discard pile', () => {
+        const discardRepository = new MockCardRepository({
+            supporters: {
+                'discard-attach-supporter': {
+                    templateId: 'discard-attach-supporter',
+                    name: 'Discard Attach Supporter',
+                    effects: [{
+                        type: 'energy-transfer',
+                        source: { type: 'discard', count: 1 },
+                        target: { type: 'fixed', player: 'self', position: 'active' },
+                    }],
+                },
+            },
+        });
+        const supporter = { templateId: 'discard-attach-supporter', type: 'supporter' as const };
+
+        it('attaches a discarded colorless Energy without a type choice when it is the only type', () => {
+            const { state, getExecutedCount } = runTestGame({
+                actions: [ new PlayCardResponseMessage('discard-attach-supporter', 'supporter') ],
+                customRepository: discardRepository,
+                stateCustomizer: StateBuilder.combine(
+                    StateBuilder.withCreatures(0, 'basic-creature'),
+                    StateBuilder.withHand(0, [ supporter ]),
+                    StateBuilder.withDiscardedEnergy(0, { colorless: 1 }),
+                ),
+            });
+
+            expect(getExecutedCount()).to.equal(1, 'Should resolve without asking for a type');
+            expect(state.energy.attachedEnergyByInstance['basic-creature-0'].colorless).to.equal(1, 'The colorless Energy should be attached');
+            expect(state.energy.discardedEnergy[0].colorless).to.equal(0, 'It should leave the discard pile');
+        });
+
+        it('offers colorless alongside typed Energy when choosing from the discard pile', () => {
+            const { state, getExecutedCount } = runTestGame({
+                actions: [
+                    new PlayCardResponseMessage('discard-attach-supporter', 'supporter'),
+                    new SelectEnergyResponseMessage([{ playerId: 0, fieldIndex: -1, energyType: 'colorless' }]),
+                ],
+                customRepository: discardRepository,
+                stateCustomizer: StateBuilder.combine(
+                    StateBuilder.withCreatures(0, 'basic-creature'),
+                    StateBuilder.withHand(0, [ supporter ]),
+                    StateBuilder.withDiscardedEnergy(0, { fire: 1, colorless: 1 }),
+                ),
+            });
+
+            expect(getExecutedCount()).to.equal(2, 'Should play the supporter and answer the type choice');
+            expect(state.energy.attachedEnergyByInstance['basic-creature-0'].colorless).to.equal(1, 'The chosen colorless Energy should be attached');
+            expect(state.energy.discardedEnergy[0].fire).to.equal(1, 'The fire Energy should stay in the discard pile');
         });
     });
 });
