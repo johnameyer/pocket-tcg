@@ -1,7 +1,7 @@
 import { EnergyTarget, EnergyCriteria, DiscardEnergyTarget, FieldEnergyTarget } from '../../repository/targets/energy-target.js';
 import { Controllers } from '../../controllers/controllers.js';
 import { EffectContext } from '../effect-context.js';
-import { AttachableEnergyType } from '../../repository/energy-types.js';
+import { EnergyRequirementType } from '../../repository/energy-types.js';
 import { EnergyDictionary } from '../../controllers/energy-controller.js';
 import { getFieldInstanceId } from '../../utils/field-card-utils.js';
 import { HandlerData } from '../../game-handler.js';
@@ -21,7 +21,7 @@ export type ResolvedEnergyTarget = {
     playerId: number;
     fieldIndex: number;
     /** The specific energy amounts to transfer/discard */
-    energy: Partial<Record<AttachableEnergyType, number>>;
+    energy: Partial<Record<EnergyRequirementType, number>>;
 };
 
 /**
@@ -36,7 +36,7 @@ export type ResolvedMultiEnergyTarget = {
         fieldIndex: number;
         /** Where this energy came from; defaults to 'field' when absent (existing callers predate discard sourcing) */
         location?: 'field' | 'discard';
-        energy: Partial<Record<AttachableEnergyType, number>>;
+        energy: Partial<Record<EnergyRequirementType, number>>;
     }>;
 };
 
@@ -66,11 +66,11 @@ export type EnergyOption = {
     /** Where this energy is coming from */
     location: 'field' | 'discard';
     /** Available energy that matches criteria */
-    availableEnergy: Partial<Record<AttachableEnergyType, number>>;
+    availableEnergy: Partial<Record<EnergyRequirementType, number>>;
     /** Display name for the option */
     displayName: string;
     /** Set when this option represents choosing a specific type from an already-known single source */
-    energyType?: AttachableEnergyType;
+    energyType?: EnergyRequirementType;
 };
 
 /** Sentinel fieldIndex used for discard-pile-sourced EnergyOptions/resolved targets (no field creature). */
@@ -150,10 +150,10 @@ export class EnergyTargetResolver {
         fieldIndex: number,
         location: 'field' | 'discard',
         displayName: string,
-        availableEnergy: Partial<Record<AttachableEnergyType, number>>,
+        availableEnergy: Partial<Record<EnergyRequirementType, number>>,
         count: number,
     ): EnergyTargetResolutionResult {
-        const typesPresent = (Object.keys(availableEnergy) as AttachableEnergyType[]).filter(type => (availableEnergy[type] || 0) > 0);
+        const typesPresent = (Object.keys(availableEnergy) as EnergyRequirementType[]).filter(type => (availableEnergy[type] || 0) > 0);
         const totalAvailable = this.getTotalEnergy(availableEnergy);
 
         // No real choice when there's only one matching type, or when `count` takes everything anyway.
@@ -191,7 +191,7 @@ export class EnergyTargetResolver {
      */
     static findSelectedOption(
         availableEnergy: EnergyOption[],
-        selection: { playerId: number; fieldIndex: number; energyType?: AttachableEnergyType },
+        selection: { playerId: number; fieldIndex: number; energyType?: EnergyRequirementType },
     ): EnergyOption | undefined {
         for (const option of availableEnergy) {
             if (option.playerId !== selection.playerId || option.fieldIndex !== selection.fieldIndex) {
@@ -312,7 +312,7 @@ export class EnergyTargetResolver {
                 return this.resolveAllMatchingRandomly(fieldResolution.targets, { count, criteria: target.criteria }, controllers);
             }
             // Non-random all-matching: collect all matching energy from every creature, up to count total
-            const results: Array<{ playerId: number; fieldIndex: number; energy: Partial<Record<AttachableEnergyType, number>> }> = [];
+            const results: Array<{ playerId: number; fieldIndex: number; energy: Partial<Record<EnergyRequirementType, number>> }> = [];
             let remaining = count;
 
             for (const fieldTarget of fieldResolution.targets) {
@@ -354,13 +354,13 @@ export class EnergyTargetResolver {
     private static filterEnergyByCriteria(
         energy: EnergyDictionary,
         criteria?: EnergyCriteria,
-    ): Partial<Record<AttachableEnergyType, number>> {
+    ): Partial<Record<EnergyRequirementType, number>> {
         if (!criteria || !criteria.energyTypes || criteria.energyTypes.length === 0) {
             // No criteria means all energy types
             return { ...energy };
         }
 
-        const filtered: Partial<Record<AttachableEnergyType, number>> = {};
+        const filtered: Partial<Record<EnergyRequirementType, number>> = {};
         for (const type of criteria.energyTypes) {
             if (energy[type] > 0) {
                 filtered[type] = energy[type];
@@ -378,14 +378,14 @@ export class EnergyTargetResolver {
      * @returns Selected energy
      */
     private static selectEnergy(
-        availableEnergy: Partial<Record<AttachableEnergyType, number>>,
+        availableEnergy: Partial<Record<EnergyRequirementType, number>>,
         count: number,
-    ): Partial<Record<AttachableEnergyType, number>> {
-        const selected: Partial<Record<AttachableEnergyType, number>> = {};
+    ): Partial<Record<EnergyRequirementType, number>> {
+        const selected: Partial<Record<EnergyRequirementType, number>> = {};
         let remaining = count;
 
         // First pass: take at least 1 of each type if available
-        const types = Object.keys(availableEnergy) as AttachableEnergyType[];
+        const types = Object.keys(availableEnergy) as EnergyRequirementType[];
         for (const type of types) {
             const available = availableEnergy[type] || 0;
             if (available > 0 && remaining > 0) {
@@ -423,19 +423,19 @@ export class EnergyTargetResolver {
      * @returns Selected energy
      */
     private static selectEnergyRandomly(
-        availableEnergy: Partial<Record<AttachableEnergyType, number>>,
+        availableEnergy: Partial<Record<EnergyRequirementType, number>>,
         count: number,
         controllers: Controllers,
-    ): Partial<Record<AttachableEnergyType, number>> {
+    ): Partial<Record<EnergyRequirementType, number>> {
         // Build a flat list of individual energy cards
-        const pool: AttachableEnergyType[] = [];
-        for (const [ type, qty ] of Object.entries(availableEnergy) as [AttachableEnergyType, number][]) {
+        const pool: EnergyRequirementType[] = [];
+        for (const [ type, qty ] of Object.entries(availableEnergy) as [EnergyRequirementType, number][]) {
             for (let i = 0; i < (qty || 0); i++) {
                 pool.push(type);
             }
         }
 
-        const selected: Partial<Record<AttachableEnergyType, number>> = {};
+        const selected: Partial<Record<EnergyRequirementType, number>> = {};
         const remaining = [ ...pool ];
         const picks = Math.min(count, remaining.length);
 
@@ -458,7 +458,7 @@ export class EnergyTargetResolver {
         controllers: Controllers,
     ): EnergyTargetResolutionResult {
         // Build flat pool of (playerId, fieldIndex, energyType) entries
-        type EnergyCard = { playerId: number; fieldIndex: number; energyType: AttachableEnergyType };
+        type EnergyCard = { playerId: number; fieldIndex: number; energyType: EnergyRequirementType };
         const pool: EnergyCard[] = [];
 
         for (const fieldTarget of fieldTargets) {
@@ -470,7 +470,7 @@ export class EnergyTargetResolver {
             const attachedEnergy = controllers.energy.getAttachedEnergyByInstance(fieldInstanceId);
             const availableEnergy = this.filterEnergyByCriteria(attachedEnergy, target.criteria);
 
-            for (const [ type, qty ] of Object.entries(availableEnergy) as [AttachableEnergyType, number][]) {
+            for (const [ type, qty ] of Object.entries(availableEnergy) as [EnergyRequirementType, number][]) {
                 for (let i = 0; i < (qty || 0); i++) {
                     pool.push({ playerId: fieldTarget.playerId, fieldIndex: fieldTarget.fieldIndex, energyType: type });
                 }
@@ -484,7 +484,7 @@ export class EnergyTargetResolver {
         // Randomly pick `count` energy from the pool
         const remaining = [ ...pool ];
         const picks = Math.min(target.count, remaining.length);
-        const perCreature = new Map<string, { playerId: number; fieldIndex: number; energy: Partial<Record<AttachableEnergyType, number>> }>();
+        const perCreature = new Map<string, { playerId: number; fieldIndex: number; energy: Partial<Record<EnergyRequirementType, number>> }>();
 
         for (let i = 0; i < picks; i++) {
             const idx = controllers.random.pickIndex(remaining.length);
@@ -507,7 +507,7 @@ export class EnergyTargetResolver {
      * @param energy Energy dictionary
      * @returns Total energy count
      */
-    private static getTotalEnergy(energy: Partial<Record<AttachableEnergyType, number>>): number {
+    private static getTotalEnergy(energy: Partial<Record<EnergyRequirementType, number>>): number {
         return Object.values(energy).reduce((sum, count) => sum + (count || 0), 0);
     }
 

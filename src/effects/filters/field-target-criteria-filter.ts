@@ -3,7 +3,7 @@ import { CardRepository } from '../../repository/card-repository.js';
 import { HandlerData } from '../../game-handler.js';
 import { FieldCard } from '../../controllers/field-controller.js';
 import { getFieldInstanceId } from '../../utils/field-card-utils.js';
-import { AttachableEnergyType } from '../../repository/energy-types.js';
+import { EnergyRequirementType } from '../../repository/energy-types.js';
 import { FieldCriteria } from '../../repository/criteria/field-target-criteria.js';
 import { PassiveEffect } from '../../controllers/effect-controller.js';
 import { getRelativePlayer } from '../../utils/player-target-utils.js';
@@ -194,7 +194,7 @@ export class FieldTargetCriteriaFilter {
         criteria: FieldCriteria,
         card: FieldCard,
         cardRepository: CardRepository,
-        attachedEnergy?: { [instanceId: string]: Record<AttachableEnergyType, number> },
+        attachedEnergy?: { [instanceId: string]: Record<EnergyRequirementType, number> },
         attachedTools?: { [instanceId: string]: { templateId: string; instanceId: string }},
         activeStatusEffects?: { type: string }[],
         fieldIndex?: number,
@@ -217,7 +217,7 @@ export class FieldTargetCriteriaFilter {
         criteria: FieldCriteria,
         card: FieldCard,
         cardRepository: CardRepository,
-        attachedEnergy?: { [instanceId: string]: Record<AttachableEnergyType, number> },
+        attachedEnergy?: { [instanceId: string]: Record<EnergyRequirementType, number> },
         attachedTools?: { [instanceId: string]: { templateId: string; instanceId: string }},
         activeStatusEffects?: { type: string }[],
         fieldIndex?: number,
@@ -247,7 +247,7 @@ export class FieldTargetCriteriaFilter {
             }
 
             // Get the energy type and required count
-            const energyType = Object.keys(criteria.hasEnergy)[0] as AttachableEnergyType;
+            const energyType = Object.keys(criteria.hasEnergy)[0] as EnergyRequirementType;
             const requiredCount = criteria.hasEnergy[energyType] || 1;
 
             if ((creatureEnergy[energyType] || 0) < requiredCount) {

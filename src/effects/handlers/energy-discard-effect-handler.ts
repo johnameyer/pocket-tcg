@@ -6,7 +6,7 @@ import { HandlerData } from '../../game-handler.js';
 import { EnergyTargetResolver, ResolvedMultiEnergyTarget } from '../target-resolvers/energy-target-resolver.js';
 import { CardRepository } from '../../repository/card-repository.js';
 import { EnergyTarget } from '../../repository/targets/energy-target.js';
-import { AttachableEnergyType } from '../../repository/energy-types.js';
+import { EnergyRequirementType } from '../../repository/energy-types.js';
 import { EnergyDiscardMessage } from '../../messages/status/energy-discard-message.js';
 
 /**
@@ -72,7 +72,7 @@ export class EnergyDiscardEffectHandler extends AbstractEffectHandler<EnergyDisc
         controllers: Controllers,
         playerId: number,
         fieldIndex: number,
-        energy: Partial<Record<AttachableEnergyType, number>>,
+        energy: Partial<Record<EnergyRequirementType, number>>,
         effectName: string,
     ): number {
         const sourceInstanceId = controllers.field.getFieldInstanceId(playerId, fieldIndex);
@@ -88,7 +88,7 @@ export class EnergyDiscardEffectHandler extends AbstractEffectHandler<EnergyDisc
                 const success = controllers.energy.discardSpecificEnergyFromInstance(
                     playerId,
                     sourceInstanceId,
-                    energyType as AttachableEnergyType,
+                    energyType as EnergyRequirementType,
                     count as number,
                 );
                 if (success) {

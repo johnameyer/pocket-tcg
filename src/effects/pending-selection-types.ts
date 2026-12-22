@@ -1,4 +1,4 @@
-import { AttachableEnergyType } from '../repository/energy-types.js';
+import { EnergyRequirementType } from '../repository/energy-types.js';
 import { Effect } from '../repository/effect-types.js';
 import { CardLocation } from '../repository/targets/card-target.js';
 import { GameCard } from '../controllers/card-types.js';
@@ -71,7 +71,7 @@ export type PendingEnergySelection = BasePendingSelection & {
     /** Maximum number of energy (defaults to count) */
     maxCount?: number;
     /** Optional: restrict to specific energy types */
-    allowedTypes?: AttachableEnergyType[];
+    allowedTypes?: EnergyRequirementType[];
     /** The energy options available for selection, pre-computed at selection creation time */
     availableEnergy: EnergyOption[];
 };

@@ -120,7 +120,10 @@ export class ActionValidator {
      */
     static getRetreatEnergyShortfall(handlerData: HandlerData, cardRepository: CardRepository, playerId: number): number {
         const instanceId = getFieldInstanceId(handlerData.field.creatures[playerId][0]);
-        return Math.max(0, this.getRetreatCost(handlerData, cardRepository, playerId) - EnergyController.getTotalEnergyByInstance(handlerData.energy, instanceId));
+        return EnergyController.getEnergyShortfall(
+            EnergyController.getAttachedEnergyByInstance(handlerData.energy, instanceId),
+            [{ type: 'colorless', amount: this.getRetreatCost(handlerData, cardRepository, playerId) }],
+        );
     }
     
     /**

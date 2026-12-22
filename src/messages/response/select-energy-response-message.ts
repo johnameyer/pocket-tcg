@@ -1,5 +1,5 @@
 import { Message } from '@cards-ts/core';
-import { AttachableEnergyType } from '../../repository/energy-types.js';
+import { EnergyRequirementType } from '../../repository/energy-types.js';
 
 /**
  * Response message for selecting energy to discard, move, or take from the discard pile.
@@ -12,7 +12,7 @@ export class SelectEnergyResponseMessage extends Message {
     readonly type = 'select-energy-response';
 
     constructor(
-        public readonly selectedTargets: Array<{ playerId: number; fieldIndex: number; energyType?: AttachableEnergyType }>,
+        public readonly selectedTargets: Array<{ playerId: number; fieldIndex: number; energyType?: EnergyRequirementType }>,
     ) {
         super([ `Selected energy from ${selectedTargets.length} option${selectedTargets.length !== 1 ? 's' : ''}` ]);
     }

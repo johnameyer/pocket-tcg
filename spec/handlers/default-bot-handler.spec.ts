@@ -18,7 +18,7 @@ import { CreatureData } from '../../src/repository/card-types.js';
 function withAttachedEnergy(instanceId: string, fire: number) {
     return (data: HandlerData) => {
         data.energy.attachedEnergyByInstance[instanceId] = {
-            grass: 0, fire, water: 0, lightning: 0, psychic: 0, fighting: 0, darkness: 0, metal: 0,
+            grass: 0, fire, water: 0, lightning: 0, psychic: 0, fighting: 0, darkness: 0, metal: 0, colorless: 0,
         };
     };
 }

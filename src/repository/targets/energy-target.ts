@@ -1,4 +1,4 @@
-import { AttachableEnergyType } from '../energy-types.js';
+import { EnergyRequirementType } from '../energy-types.js';
 import { EffectValue } from '../effect-value-types.js';
 import { FieldTarget } from './field-target.js';
 
@@ -7,7 +7,7 @@ import { FieldTarget } from './field-target.js';
  */
 export type EnergyCriteria = {
     /** Specific energy types to target */
-    energyTypes?: AttachableEnergyType[];
+    energyTypes?: EnergyRequirementType[];
 };
 
 /**
