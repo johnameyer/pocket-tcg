@@ -22,7 +22,7 @@ describe('Energy Transfer Effect', () => {
             // Set up energy on active creature
             handlerData.energy.attachedEnergyByInstance['basic-creature-0'] = {
                 grass: 0, fire: 2, water: 0, lightning: 0,
-                psychic: 0, fighting: 0, darkness: 0, metal: 0,
+                psychic: 0, fighting: 0, darkness: 0, metal: 0, colorless: 0,
             };
 
             const effect: EnergyTransferEffect = {
@@ -49,7 +49,7 @@ describe('Energy Transfer Effect', () => {
             // No energy on active creature
             handlerData.energy.attachedEnergyByInstance['basic-creature-0'] = {
                 grass: 0, fire: 0, water: 0, lightning: 0,
-                psychic: 0, fighting: 0, darkness: 0, metal: 0,
+                psychic: 0, fighting: 0, darkness: 0, metal: 0, colorless: 0,
             };
 
             const effect: EnergyTransferEffect = {
@@ -75,7 +75,7 @@ describe('Energy Transfer Effect', () => {
             );
             handlerData.energy.attachedEnergyByInstance['basic-creature-0'] = {
                 grass: 0, fire: 2, water: 0, lightning: 0,
-                psychic: 0, fighting: 0, darkness: 0, metal: 0,
+                psychic: 0, fighting: 0, darkness: 0, metal: 0, colorless: 0,
             };
 
             const effect: EnergyTransferEffect = {

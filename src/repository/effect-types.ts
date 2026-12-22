@@ -1,6 +1,6 @@
 import { FieldTarget, FieldTargetCriteria } from './targets/field-target.js';
 import { EffectValue } from './effect-value-types.js';
-import { AttachableEnergyType } from './energy-types.js';
+import { EnergyRequirementType } from './energy-types.js';
 import { CardTarget, ResolvedCardTarget } from './targets/card-target.js';
 import { ChoiceTarget } from './targets/choice-target.js';
 import { PlayerTarget } from './targets/player-target.js';
@@ -61,7 +61,7 @@ export type DrawEffect = {
 /**
  * Represents an effect that attaches energy to creatures.
  * @property {string} type - Always 'energy-attach' to identify this effect type
- * @property {AttachableEnergyType} energyType - The type of energy to attach
+ * @property {EnergyRequirementType} energyType - The kind of energy to attach (colorless is allowed, e.g. 'Take a Colorless Energy from your Energy Zone')
  * @property {EffectValue} amount - The amount of energy to attach
  * @property {FieldTarget} target - The target creature(s) to attach energy to
  * @example { type: 'energy-attach', energyType: 'fire', amount: { type: 'constant', value: 1 }, target: { type: 'fixed', player: 'self', position: 'active' } }
@@ -69,7 +69,7 @@ export type DrawEffect = {
  */
 export type EnergyAttachEffect<TContextualRefs extends string = string> = {
     type: 'energy-attach';
-    energyType: AttachableEnergyType;
+    energyType: EnergyRequirementType;
     amount: EffectValue;
     target: FieldTarget<TContextualRefs>;
 };

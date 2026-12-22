@@ -4,7 +4,7 @@ import { Effect } from '../repository/effect-types.js';
 import { FieldTarget, ResolvedFieldTarget, SingleFieldTarget } from '../repository/targets/field-target.js';
 import { ResolvedCardTarget } from '../repository/targets/card-target.js';
 import { ResolvedChoiceTarget } from '../repository/targets/choice-target.js';
-import { AttachableEnergyType } from '../repository/energy-types.js';
+import { EnergyRequirementType } from '../repository/energy-types.js';
 import { ControllerUtils } from '../utils/controller-utils.js';
 import { CardRepository } from '../repository/card-repository.js';
 import { GameCard } from '../controllers/card-types.js';
@@ -849,7 +849,7 @@ export class EffectApplier {
     static resumeEffectWithEnergySelection(
         controllers: Controllers,
         pendingSelection: PendingEnergySelection,
-        selectedTargets: Array<{ playerId: number; fieldIndex: number; energyType?: AttachableEnergyType }>,
+        selectedTargets: Array<{ playerId: number; fieldIndex: number; energyType?: EnergyRequirementType }>,
     ): void {
         const { effect, originalContext, availableEnergy } = pendingSelection;
         const context = pendingSelection.continuationEffects && pendingSelection.continuationEffects.length > 0

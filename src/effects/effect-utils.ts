@@ -1,6 +1,6 @@
 import { CountValue, EffectValue } from '../repository/effect-value-types.js';
 import { Controllers } from '../controllers/controllers.js';
-import { AttachableEnergyType } from '../repository/energy-types.js';
+import { EnergyRequirementType } from '../repository/energy-types.js';
 import { FieldCriteria, FieldTargetCriteria } from '../repository/criteria/field-target-criteria.js';
 import { AllMatchingFieldTarget } from '../repository/targets/field-target.js';
 import { CardZone } from '../repository/targets/card-target.js';
@@ -197,7 +197,7 @@ function countFieldCards(criteria: FieldTargetCriteria, controllers: Controllers
  */
 function countEnergy(
     fieldCriteria: FieldTargetCriteria,
-    energyCriteria: { energyTypes?: AttachableEnergyType[] } | undefined,
+    energyCriteria: { energyTypes?: EnergyRequirementType[] } | undefined,
     controllers: Controllers,
     context: EffectContext,
 ): number {

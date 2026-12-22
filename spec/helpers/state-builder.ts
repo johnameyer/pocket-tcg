@@ -5,12 +5,12 @@ import { GameCard } from '../../src/controllers/card-types.js';
 import { StatusEffectType } from '../../src/controllers/status-effect-controller.js';
 
 // Partial energy dictionary for test convenience
-type PartialEnergyDict = Partial<Record<AttachableEnergyType, number>>;
+type PartialEnergyDict = Partial<EnergyDictionary>;
 
 // Helper function to create empty energy dictionary
 const createEmptyEnergyDict = (): EnergyDictionary => ({
     grass: 0, fire: 0, water: 0, lightning: 0,
-    psychic: 0, fighting: 0, darkness: 0, metal: 0,
+    psychic: 0, fighting: 0, darkness: 0, metal: 0, colorless: 0,
 });
 
 /*

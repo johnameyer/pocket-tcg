@@ -8,7 +8,7 @@ import { GameCard } from './controllers/card-types.js';
 import { EffectApplier } from './effects/effect-applier.js';
 import { AttackEffectContext, AbilityEffectContext, CardPlayedEffectContext } from './effects/effect-context.js';
 import { TriggerProcessor } from './effects/trigger-processor.js';
-import { AttachableEnergyType } from './controllers/energy-controller.js';
+import { EnergyRequirementType } from './controllers/energy-controller.js';
 import { AttackDamageResolver } from './effects/attack-damage-resolver.js';
 import { ActionValidator } from './effects/action-validator.js';
 import { ControllerUtils } from './utils/controller-utils.js';
@@ -931,7 +931,7 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                     break; 
                 }
                 const toRemove = Math.min(amount, energyToRemove);
-                controllers.energy.discardSpecificEnergyFromInstance(sourceHandler, fieldInstanceId, energyType as AttachableEnergyType, toRemove);
+                controllers.energy.discardSpecificEnergyFromInstance(sourceHandler, fieldInstanceId, energyType as EnergyRequirementType, toRemove);
                 energyToRemove -= toRemove;
             }
             

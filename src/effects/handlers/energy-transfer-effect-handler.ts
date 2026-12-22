@@ -4,7 +4,7 @@ import { EnergyTransferEffect } from '../../repository/effect-types.js';
 import { EffectContext } from '../effect-context.js';
 import { AbstractEffectHandler, ResolutionRequirement } from '../interfaces/effect-handler-interface.js';
 import { CardRepository } from '../../repository/card-repository.js';
-import { AttachableEnergyType } from '../../repository/energy-types.js';
+import { EnergyRequirementType } from '../../repository/energy-types.js';
 import { EnergyTargetResolver, ResolvedMultiEnergyTarget } from '../target-resolvers/energy-target-resolver.js';
 import { FieldTargetResolver } from '../target-resolvers/field-target-resolver.js';
 import { ResolvedFieldTarget } from '../../repository/targets/field-target.js';
@@ -66,11 +66,11 @@ export class EnergyTransferEffectHandler extends AbstractEffectHandler<EnergyTra
 
         // Flatten the resolved source(s) into individual 1-unit energy cards, preserving origin
         // so each unit can be removed correctly (field creature vs. discard pile) when consumed.
-        type EnergyUnit = { energyType: AttachableEnergyType; location: 'field' | 'discard'; playerId: number; fieldIndex: number };
+        type EnergyUnit = { energyType: EnergyRequirementType; location: 'field' | 'discard'; playerId: number; fieldIndex: number };
         const units: EnergyUnit[] = [];
         for (const sourceTarget of resolvedSource.targets) {
             const location = sourceTarget.location ?? 'field';
-            for (const [ energyType, amount ] of Object.entries(sourceTarget.energy) as Array<[ AttachableEnergyType, number ]>) {
+            for (const [ energyType, amount ] of Object.entries(sourceTarget.energy) as Array<[ EnergyRequirementType, number ]>) {
                 for (let i = 0; i < (amount || 0); i++) {
                     units.push({ energyType, location, playerId: sourceTarget.playerId, fieldIndex: sourceTarget.fieldIndex });
                 }

@@ -1,4 +1,4 @@
-import { AttachableEnergyType } from '../energy-types.js';
+import { EnergyRequirementType } from '../energy-types.js';
 import { StatusCondition } from '../effect-types.js';
 import { CreatureCardCriteria } from './card-criteria.js';
 
@@ -15,7 +15,7 @@ import { CreatureCardCriteria } from './card-criteria.js';
 export type FieldCriteria = {
     cardCriteria?: CreatureCardCriteria;
     hasDamage?: boolean;
-    hasEnergy?: Partial<Record<AttachableEnergyType, number>>;
+    hasEnergy?: Partial<Record<EnergyRequirementType, number>>;
     hasTool?: boolean;
     hasStatusCondition?: StatusCondition[];
 };
