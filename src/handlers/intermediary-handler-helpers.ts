@@ -384,7 +384,7 @@ export async function handleAttachEnergy(cardRepository: CardRepository, interme
     
     // Check if energy can be attached using ActionValidator
     if (!ActionValidator.canAttachEnergy(handlerData, cardRepository, currentPlayer)) {
-        const message = handlerData.energy.isAbsoluteFirstTurn 
+        const message = EnergyController.isFirstTurnRestricted(handlerData.turnCounter) 
             ? 'Cannot attach energy on first turn as first player.' 
             : 'Cannot attach energy this turn.';
         await intermediary.form({ type: 'print', message: [ message ] });

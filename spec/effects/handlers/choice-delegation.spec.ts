@@ -4,7 +4,7 @@ import { AttackResponseMessage } from '../../../src/messages/response/attack-res
 import { SelectChoiceResponseMessage } from '../../../src/messages/response/select-choice-response-message.js';
 import { SelectTargetResponseMessage } from '../../../src/messages/response/select-target-response-message.js';
 import { StateBuilder } from '../../helpers/state-builder.js';
-import { runTestGame } from '../../helpers/test-helpers.js';
+import { expectRejected, runTestGame } from '../../helpers/test-helpers.js';
 import { MockCardRepository } from '../../mock-repository.js';
 
 describe('Choice Delegation Effect', () => {
@@ -424,7 +424,7 @@ describe('Offering only options that can apply', () => {
 
     it('cannot be played when neither a tool nor a stadium is in play', () => {
         const { state, getExecutedCount } = runTestGame({
-            actions: [ new PlayCardResponseMessage('tool-or-stadium-discard', 'item') ],
+            actions: [ expectRejected(new PlayCardResponseMessage('tool-or-stadium-discard', 'item'), 'Item effects cannot be applied') ],
             customRepository: repository,
             stateCustomizer: setup(),
         });

@@ -1,5 +1,5 @@
 import { expect } from 'chai';
-import { runTestGame } from '../../helpers/test-helpers.js';
+import { expectRejected, runTestGame } from '../../helpers/test-helpers.js';
 import { StateBuilder } from '../../helpers/state-builder.js';
 import { MockCardRepository } from '../../mock-repository.js';
 import { PlayCardResponseMessage } from '../../../src/messages/response/play-card-response-message.js';
@@ -130,7 +130,7 @@ describe('Stadium Discard Effect', () => {
 
     it('should not allow playing an item that only discards a stadium when no stadium is in play', () => {
         const { state, getExecutedCount } = runTestGame({
-            actions: [ new PlayCardResponseMessage('stadium-discard-item', 'item') ],
+            actions: [ expectRejected(new PlayCardResponseMessage('stadium-discard-item', 'item'), 'Item effects cannot be applied') ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'basic-creature'),

@@ -1,7 +1,7 @@
 import { expect } from 'chai';
 import { UseAbilityResponseMessage } from '../../../src/messages/response/use-ability-response-message.js';
 import { StateBuilder } from '../../helpers/state-builder.js';
-import { runTestGame } from '../../helpers/test-helpers.js';
+import { expectRejected, runTestGame } from '../../helpers/test-helpers.js';
 import { MockCardRepository } from '../../mock-repository.js';
 import { MoveDamageEffectHandler } from '../../../src/effects/handlers/move-damage-effect-handler.js';
 import { AbilityEffectContext } from '../../../src/effects/effect-context.js';
@@ -149,7 +149,7 @@ describe('Move Damage Effect', () => {
             const { state, getExecutedCount } = runTestGame({
                 actions: [
                     new UseAbilityResponseMessage(1),
-                    new UseAbilityResponseMessage(1),
+                    expectRejected(new UseAbilityResponseMessage(1), 'Cannot use ability'),
                 ],
                 customRepository: testRepository,
                 stateCustomizer: StateBuilder.combine(

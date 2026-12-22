@@ -2,8 +2,10 @@ import { HandlerData } from '../game-handler.js';
 import { CardRepository } from '../repository/card-repository.js';
 import { EnergyController, AttachableEnergyType } from '../controllers/energy-controller.js';
 import { StatusEffect } from '../controllers/status-effect-controller.js';
+import { TurnCounterController } from '../controllers/turn-counter-controller.js';
 import { getCurrentTemplateId, getFieldInstanceId, getCurrentInstanceId } from '../utils/field-card-utils.js';
 import { fieldHasBenchSpace } from '../controllers/field-controller.js';
+import { InstancedFieldCard } from '../repository/card-types.js';
 import { EffectValidator } from './effect-validator.js';
 import { AbilityEffectContext } from './effect-context.js';
 import { PassiveEffectMatcher } from './passive-effect-matcher.js';
@@ -13,6 +15,13 @@ import { PassiveEffectMatcher } from './passive-effect-matcher.js';
  * This centralizes validation logic that was previously duplicated in the intermediary handler.
  */
 export class ActionValidator {
+    /**
+     * Checks if a creature was put into play or evolved this turn, so it cannot evolve until a later turn.
+     */
+    static wasPlayedThisTurn(creature: InstancedFieldCard, turnNumber: number): boolean {
+        return creature.turnLastPlayed >= turnNumber;
+    }
+
     /**
      * Checks if a creature can evolve.
      */
@@ -24,7 +33,7 @@ export class ActionValidator {
         
         const currentTurn = handlerData.turnCounter.turnNumber;
         
-        if (currentTurn <= 1 || (creature.turnLastPlayed !== undefined && creature.turnLastPlayed >= currentTurn)) {
+        if (TurnCounterController.isFirstTurnOf(handlerData.turnCounter, playerId, handlerData.turn) || ActionValidator.wasPlayedThisTurn(creature, currentTurn)) {
             return false; 
         }
         
@@ -44,7 +53,7 @@ export class ActionValidator {
             return false;
         }
         
-        if (handlerData.energy.isAbsoluteFirstTurn) {
+        if (EnergyController.isFirstTurnRestricted(handlerData.turnCounter)) {
             return false; 
         }
         
@@ -80,15 +89,22 @@ export class ActionValidator {
             return false; 
         }
         
-        const statusEffects = (handlerData.statusEffects?.activeStatusEffects[playerId] as unknown as StatusEffect[]) || [];
-        const isAsleep = statusEffects.some((e: StatusEffect) => e.type === 'sleep');
-        const isParalyzed = statusEffects.some((e: StatusEffect) => e.type === 'paralysis');
-        
-        if (isAsleep || isParalyzed || PassiveEffectMatcher.getApplicableRetreatPreventions(handlerData, playerId, 0).length > 0) {
+        if (this.isRetreatPrevented(handlerData, playerId)) {
             return false;
         }
         
         return this.getRetreatEnergyShortfall(handlerData, cardRepository, playerId) === 0;
+    }
+
+    /**
+     * Checks if the active creature is kept from retreating by a status condition or a retreat prevention effect.
+     */
+    static isRetreatPrevented(handlerData: HandlerData, playerId: number): boolean {
+        const statusEffects = (handlerData.statusEffects?.activeStatusEffects[playerId] as unknown as StatusEffect[]) || [];
+        const isAsleep = statusEffects.some((e: StatusEffect) => e.type === 'sleep');
+        const isParalyzed = statusEffects.some((e: StatusEffect) => e.type === 'paralysis');
+        
+        return isAsleep || isParalyzed || PassiveEffectMatcher.getApplicableRetreatPreventions(handlerData, playerId, 0).length > 0;
     }
 
     /**

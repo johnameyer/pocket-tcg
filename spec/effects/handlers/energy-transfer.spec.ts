@@ -3,7 +3,7 @@ import { PlayCardResponseMessage } from '../../../src/messages/response/play-car
 import { SelectTargetResponseMessage } from '../../../src/messages/response/select-target-response-message.js';
 import { SelectEnergyResponseMessage } from '../../../src/messages/response/select-energy-response-message.js';
 import { StateBuilder } from '../../helpers/state-builder.js';
-import { runTestGame } from '../../helpers/test-helpers.js';
+import { expectRejected, runTestGame } from '../../helpers/test-helpers.js';
 import { MockCardRepository } from '../../mock-repository.js';
 import { EnergyTransferEffectHandler } from '../../../src/effects/handlers/energy-transfer-effect-handler.js';
 import { CardPlayedEffectContext } from '../../../src/effects/effect-context.js';
@@ -394,7 +394,7 @@ describe('Energy Transfer Effect', () => {
 
     it('should fail when source has no required energy type', () => {
         const { state, getExecutedCount } = runTestGame({
-            actions: [ new PlayCardResponseMessage('transfer-supporter', 'supporter') ],
+            actions: [ expectRejected(new PlayCardResponseMessage('transfer-supporter', 'supporter'), 'Supporter effects cannot be applied') ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'basic-creature', [ 'high-hp-creature' ]),

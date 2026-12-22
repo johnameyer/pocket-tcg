@@ -1,7 +1,8 @@
 import { expect } from 'chai';
 import { PlayCardResponseMessage } from '../../../src/messages/response/play-card-response-message.js';
 import { StateBuilder } from '../../helpers/state-builder.js';
-import { runTestGame } from '../../helpers/test-helpers.js';
+import { expectRejected, runTestGame } from '../../helpers/test-helpers.js';
+import { ScriptedResponse } from '../../../src/testing/scripted-responses.js';
 import { MockCardRepository } from '../../mock-repository.js';
 import { EffectValidator } from '../../../src/effects/effect-validator.js';
 import { CardPlayedEffectContext } from '../../../src/effects/effect-context.js';
@@ -113,11 +114,13 @@ describe('Searching with move-cards', () => {
         },
     });
 
-    const play = (templateId: string, type: 'supporter' | 'item', ...customizers: Parameters<typeof StateBuilder.combine>) => runTestGame({
-        actions: [ new PlayCardResponseMessage(templateId, type) ],
+    const script = (playResponse: ScriptedResponse, customizers: Parameters<typeof StateBuilder.combine>) => runTestGame({
+        actions: [ playResponse ],
         customRepository: testRepository,
         stateCustomizer: StateBuilder.combine(StateBuilder.withCreatures(0, 'basic-creature'), ...customizers),
     });
+    const play = (templateId: string, type: 'supporter' | 'item', ...customizers: Parameters<typeof StateBuilder.combine>) => script(new PlayCardResponseMessage(templateId, type), customizers);
+    const playRefused = (templateId: string, type: 'supporter' | 'item', ...customizers: Parameters<typeof StateBuilder.combine>) => script(expectRejected(new PlayCardResponseMessage(templateId, type), `${type === 'supporter' ? 'Supporter' : 'Item'} effects cannot be applied`), customizers);
 
     it('puts a matching card from the deck into hand', () => {
         const { state, getExecutedCount } = play('search-supporter', 'supporter',
@@ -195,7 +198,7 @@ describe('Searching with move-cards', () => {
     });
 
     it('can\'t be played when the deck is empty', () => {
-        const { state, getExecutedCount } = play('search-supporter', 'supporter',
+        const { state, getExecutedCount } = playRefused('search-supporter', 'supporter',
             StateBuilder.withHand(0, [ supporter('search-supporter') ]),
             StateBuilder.withDeck(0, []),
         );
@@ -227,7 +230,7 @@ describe('Searching with move-cards', () => {
         });
 
         it('can\'t be played when nothing in the discard pile matches', () => {
-            const { state, getExecutedCount } = play('discard-net', 'item',
+            const { state, getExecutedCount } = playRefused('discard-net', 'item',
                 StateBuilder.withHand(0, [{ templateId: 'discard-net', type: 'item' }]),
                 StateBuilder.withDiscard(0, [ basicCreature, basicItem ]),
             );
@@ -247,7 +250,7 @@ describe('Searching with move-cards', () => {
         });
 
         it('can\'t be played when no Water creature is in the discard pile', () => {
-            const { state, getExecutedCount } = play('discard-fisher', 'supporter',
+            const { state, getExecutedCount } = playRefused('discard-fisher', 'supporter',
                 StateBuilder.withHand(0, [ supporter('discard-fisher') ]),
                 StateBuilder.withDiscard(0, [ basicCreature ]),
             );

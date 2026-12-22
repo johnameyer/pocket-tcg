@@ -113,7 +113,7 @@ describe('HP Effect', () => {
             ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
-                StateBuilder.withCreatures(0, 'basic-creature'),
+                StateBuilder.withCreatures(0, 'basic-creature', [ 'basic-creature' ]),
                 StateBuilder.withHand(0, [{ templateId: 'heal-item', type: 'item' }]),
                 StateBuilder.withDamage('basic-creature-0', 30),
             ),

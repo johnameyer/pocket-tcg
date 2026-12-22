@@ -1,5 +1,5 @@
 import { expect } from 'chai';
-import { runTestGame } from '../../helpers/test-helpers.js';
+import { expectRejected, runTestGame } from '../../helpers/test-helpers.js';
 import { StateBuilder } from '../../helpers/state-builder.js';
 import { PlayCardResponseMessage } from '../../../src/messages/response/play-card-response-message.js';
 import { SelectTargetResponseMessage } from '../../../src/messages/response/select-target-response-message.js';
@@ -117,7 +117,6 @@ describe('Switch Effect', () => {
         const { state } = runTestGame({
             actions: [
                 new PlayCardResponseMessage('switch-supporter', 'supporter'),
-                new SelectTargetResponseMessage([{ playerId: 1, fieldIndex: 1 }]),
             ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
@@ -139,7 +138,6 @@ describe('Switch Effect', () => {
         const { state } = runTestGame({
             actions: [
                 new PlayCardResponseMessage('damage-switch-supporter', 'supporter'),
-                new SelectTargetResponseMessage([{ playerId: 1, fieldIndex: 1 }]),
             ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
@@ -193,7 +191,7 @@ describe('Switch Effect', () => {
 
     it('should fail when no bench creature available', () => {
         const { state } = runTestGame({
-            actions: [ new PlayCardResponseMessage('switch-supporter', 'supporter') ],
+            actions: [ expectRejected(new PlayCardResponseMessage('switch-supporter', 'supporter'), 'Supporter effects cannot be applied') ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'basic-creature'),
@@ -241,7 +239,6 @@ describe('Switch Effect', () => {
         const { state } = runTestGame({
             actions: [
                 new PlayCardResponseMessage('switch-supporter', 'supporter'),
-                new SelectTargetResponseMessage([{ playerId: 1, fieldIndex: 1 }]),
             ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(

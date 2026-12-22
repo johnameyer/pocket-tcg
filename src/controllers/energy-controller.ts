@@ -7,7 +7,7 @@ import { GameHandlerParams } from '../game-handler-params.js';
  * Can we create a string const array and define off that as typeof?
  */
 import { AttachableEnergyType, EnergyRequirementType } from '../repository/energy-types.js';
-import { TurnCounterController } from './turn-counter-controller.js';
+import { TurnCounterController, TurnCounterState } from './turn-counter-controller.js';
 
 export { AttachableEnergyType };
 
@@ -32,9 +32,6 @@ export type EnergyState = {
     // Energy types available for generation (based on deck)
     availableTypes: AttachableEnergyType[][];
     
-    // Track if this is the very first turn of the game
-    isAbsoluteFirstTurn: boolean;
-    
     // Track discarded energy per player
     discardedEnergy: EnergyDictionary[];
 };
@@ -57,7 +54,6 @@ export class EnergyControllerProvider implements GenericControllerProvider<Energ
             availableTypes: new Array(controllers.players.count).fill(undefined)
                 .map(() => [ 'fire', 'water', 'lightning', 'grass', 'psychic', 'fighting', 'darkness', 'metal' ],
                 ),
-            isAbsoluteFirstTurn: true,
             discardedEnergy: new Array(controllers.players.count).fill(null)
                 .map(() => EnergyController.emptyEnergyDict()),
         };
@@ -192,10 +188,22 @@ export class EnergyController extends GlobalController<EnergyState, EnergyDepend
         return next === energyType ? 1 : 0;
     }
 
+    /**
+     * The player going first cannot attach Energy on their first turn (the opening turn of the game).
+     * Every other player's first turn is unrestricted.
+     */
+    public isFirstTurnRestricted(): boolean {
+        return this.controllers.turnCounter.isOpeningTurn();
+    }
+
+    /** The same rule, read from a player's view of the game */
+    public static isFirstTurnRestricted(turnCounter: TurnCounterState): boolean {
+        return TurnCounterController.isOpeningTurn(turnCounter);
+    }
+
     // Attach energy to a card by instance ID
     public attachEnergyToInstance(playerId: number, instanceId: string, energyType: AttachableEnergyType): boolean {
-        // Check first turn restriction
-        if (this.state.isAbsoluteFirstTurn) {
+        if (this.isFirstTurnRestricted()) {
             return false;
         }
 
@@ -443,16 +451,6 @@ export class EnergyController extends GlobalController<EnergyState, EnergyDepend
         if (playerId >= 0 && playerId < this.state.availableTypes.length) {
             this.state.availableTypes[playerId] = types;
         }
-    }
-    
-    // Check if first turn restrictions apply (only absolute first turn)
-    public isFirstTurnRestricted(): boolean {
-        return this.state.isAbsoluteFirstTurn;
-    }
-    
-    // Mark that the first turn has passed
-    public markFirstTurnComplete(): void {
-        this.state.isAbsoluteFirstTurn = false;
     }
     
     // Get discarded energy for a player

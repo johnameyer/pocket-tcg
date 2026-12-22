@@ -5,7 +5,7 @@ import { RetreatResponseMessage } from '../src/messages/response/retreat-respons
 import { getCurrentTemplateId } from '../src/utils/field-card-utils.js';
 import { StatusEffectType } from '../src/controllers/status-effect-controller.js';
 import { StateBuilder } from './helpers/state-builder.js';
-import { runTestGame } from './helpers/test-helpers.js';
+import { expectRejected, runTestGame } from './helpers/test-helpers.js';
 
 describe('Evolution Mechanics', () => {
     it('should evolve basic creature to evolution', () => {
@@ -85,7 +85,7 @@ describe('Evolution Mechanics', () => {
     it('should prevent evolving a creature played this turn', () => {
         // Simulate a creature that was played on the current turn (turnLastPlayed === current turn)
         const { state } = runTestGame({
-            actions: [ new EvolveResponseMessage('evolution-creature', 1) ],
+            actions: [ expectRejected(new EvolveResponseMessage('evolution-creature', 1), 'Cannot evolve creature played this turn') ],
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'high-hp-creature', [ 'basic-creature' ]),
                 StateBuilder.withHand(0, [{ templateId: 'evolution-creature', type: 'creature' }]),
@@ -121,11 +121,11 @@ describe('Evolution Mechanics', () => {
 
     it('should prevent evolution on first turn', () => {
         const { state } = runTestGame({
-            actions: [ new EvolveResponseMessage('evolution-creature', 0) ],
+            actions: [ expectRejected(new EvolveResponseMessage('evolution-creature', 0), 'Cannot evolve on first turn') ],
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'basic-creature'),
                 StateBuilder.withHand(0, [{ templateId: 'evolution-creature', type: 'creature' }]),
-                (state) => state.turn = 1,
+                StateBuilder.withTurnNumber(1),
             ),
         });
 
@@ -139,7 +139,7 @@ describe('Evolution Mechanics', () => {
             actions: [
                 new EvolveResponseMessage('evolution-creature', 0),
                 new RetreatResponseMessage(0),
-                new EvolveResponseMessage('evolution-creature', 0 + 1),
+                expectRejected(new EvolveResponseMessage('evolution-creature', 0 + 1), 'Creature already evolved this turn'),
             ],
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'basic-creature', [ 'high-hp-creature' ]),

@@ -5,7 +5,7 @@ import { EndTurnResponseMessage } from '../src/messages/response/end-turn-respon
 import { RetreatResponseMessage } from '../src/messages/response/retreat-response-message.js';
 import { SelectActiveCardResponseMessage } from '../src/messages/response/select-active-card-response-message.js';
 import { PassiveEffect } from '../src/controllers/effect-controller.js';
-import { runTestGame } from './helpers/test-helpers.js';
+import { expectRejected, runTestGame } from './helpers/test-helpers.js';
 import { StateBuilder } from './helpers/state-builder.js';
 
 describe('Stadium Cards', () => {
@@ -18,7 +18,7 @@ describe('Stadium Cards', () => {
             const { state, getExecutedCount } = runTestGame({
                 actions: [
                     new PlayCardResponseMessage('basic-stadium', 'stadium'),
-                    new PlayCardResponseMessage('hp-boost-stadium', 'stadium'),
+                    expectRejected(new PlayCardResponseMessage('hp-boost-stadium', 'stadium'), 'Stadium already played this turn'),
                 ],
                 stateCustomizer: StateBuilder.combine(
                     StateBuilder.withHand(0, [ basicStadium, hpBoostStadium ]),
@@ -136,7 +136,7 @@ describe('Stadium Cards', () => {
                 actions: [
                     new PlayCardResponseMessage('basic-stadium', 'stadium'),
                     new EndTurnResponseMessage(),
-                    new PlayCardResponseMessage('basic-stadium', 'stadium'),
+                    expectRejected(new PlayCardResponseMessage('basic-stadium', 'stadium'), 'Stadium with same name already active'),
                 ],
                 stateCustomizer: StateBuilder.combine(
                     StateBuilder.withHand(0, [ basicStadium ]),
@@ -258,7 +258,7 @@ describe('Stadium Cards', () => {
             
             const { state } = runTestGame({
                 actions: [
-                    new RetreatResponseMessage(1), // Try to retreat
+                    expectRejected(new RetreatResponseMessage(0), 'Insufficient energy to retreat'), // Try to retreat
                 ],
                 stateCustomizer: StateBuilder.combine(
                     StateBuilder.withHand(0, []),
@@ -272,14 +272,14 @@ describe('Stadium Cards', () => {
             expect(activeCreature.evolutionStack[0].templateId).to.equal('tank-creature', 'Tank should still be active');
         });
         
-        it('should allow retreat with hp boost stadium replacing retreat cost stadium', () => {
+        it('should not allow retreat after hp boost stadium replaces retreat cost stadium', () => {
             // Test that replacing stadiums properly clears old effects
             const activeCreatureId = 'tank-creature-0';
             
             const { state } = runTestGame({
                 actions: [
                     new PlayCardResponseMessage('hp-boost-stadium', 'stadium'),
-                    new RetreatResponseMessage(1), // Now try to retreat - should fail (needs 3 energy)
+                    expectRejected(new RetreatResponseMessage(0), 'Insufficient energy to retreat'), // Now try to retreat - should fail (needs 3 energy)
                 ],
                 stateCustomizer: StateBuilder.combine(
                     StateBuilder.withHand(0, [ hpBoostStadium ]),
@@ -308,7 +308,7 @@ describe('Stadium Cards', () => {
             const { state } = runTestGame({
                 actions: [
                     new PlayCardResponseMessage('retreat-cost-stadium', 'stadium'), // Replace HP stadium, causing knockout
-                    new SelectActiveCardResponseMessage(1), // Need to select new active after knockout
+                    new SelectActiveCardResponseMessage(0), // Need to select new active after knockout
                 ],
                 stateCustomizer: StateBuilder.combine(
                     StateBuilder.withHand(0, [ retreatCostStadium ]),

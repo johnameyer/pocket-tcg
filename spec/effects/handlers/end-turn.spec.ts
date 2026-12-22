@@ -2,7 +2,7 @@ import { expect } from 'chai';
 import { PlayCardResponseMessage } from '../../../src/messages/response/play-card-response-message.js';
 import { AttackResponseMessage } from '../../../src/messages/response/attack-response-message.js';
 import { StateBuilder } from '../../helpers/state-builder.js';
-import { runTestGame } from '../../helpers/test-helpers.js';
+import { expectRejected, runTestGame } from '../../helpers/test-helpers.js';
 import { MockCardRepository } from '../../mock-repository.js';
 
 describe('End Turn Effect', () => {
@@ -50,7 +50,6 @@ describe('End Turn Effect', () => {
         const { state, getExecutedCount } = runTestGame({
             actions: [
                 new PlayCardResponseMessage('end-turn-item', 'item'),
-                new AttackResponseMessage(0), // This should not execute due to turn ending
             ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
@@ -62,7 +61,8 @@ describe('End Turn Effect', () => {
         });
 
         expect(getExecutedCount()).to.equal(1, 'Should have executed end turn item only');
-        expect(state.field.creatures[1][0].damageTaken).to.equal(0, 'Attack should not have executed');
+        expect(state.turn).to.equal(1, 'Turn should have passed to the opponent');
+        expect(state.field.creatures[1][0].damageTaken).to.equal(0, 'Player 0 should not have been able to attack');
     });
 
     /*
@@ -111,11 +111,11 @@ describe('End Turn Effect', () => {
         expect(state.field.creatures[1][0].damageTaken).to.equal(30, 'Player 1 should have taken damage');
     });
 
-    it('should not end turn if effect fails to execute', () => {
+    it('should forfeit the turn when the end-turn item cannot be played', () => {
         const { state, getExecutedCount } = runTestGame({
             actions: [
-                new PlayCardResponseMessage('end-turn-item', 'item'), // Card not in hand - should fail
-                new AttackResponseMessage(0), // Should execute since turn didn't end
+                expectRejected(new PlayCardResponseMessage('end-turn-item', 'item'), 'Card not in hand'), // Card not in hand - forfeits the turn
+                new AttackResponseMessage(0), // Player 1's attack
             ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(

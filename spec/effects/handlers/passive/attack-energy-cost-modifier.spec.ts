@@ -3,7 +3,7 @@ import { PlayCardResponseMessage } from '../../../../src/messages/response/play-
 import { AttackResponseMessage } from '../../../../src/messages/response/attack-response-message.js';
 import { EndTurnResponseMessage } from '../../../../src/messages/response/end-turn-response-message.js';
 import { StateBuilder } from '../../../helpers/state-builder.js';
-import { runTestGame } from '../../../helpers/test-helpers.js';
+import { expectRejected, runTestGame } from '../../../helpers/test-helpers.js';
 import { MockCardRepository } from '../../../mock-repository.js';
 
 describe('Attack Energy Cost Modifier Effect', () => {
@@ -153,7 +153,7 @@ describe('Attack Energy Cost Modifier Effect', () => {
             actions: [
                 new PlayCardResponseMessage('increase-item', 'item'),
                 new EndTurnResponseMessage(),
-                new AttackResponseMessage(0), // Opponent attack with increased cost (needs 3 energy instead of 2)
+                expectRejected(new AttackResponseMessage(0), 'Insufficient energy for attack'), // Opponent attack with increased cost (needs 3 energy instead of 2)
             ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
@@ -298,7 +298,7 @@ describe('Attack Energy Cost Modifier Effect', () => {
                 new PlayCardResponseMessage('reduce-item-eot', 'item'),
                 new EndTurnResponseMessage(),
                 new EndTurnResponseMessage(), // At Turn 1, effect expired
-                new AttackResponseMessage(0), // Attack with expired effect (needs 2 energy, has 1)
+                expectRejected(new AttackResponseMessage(0), 'Insufficient energy for attack'), // Attack with expired effect (needs 2 energy, has 1)
             ],
             customRepository: testRepoWithSimpleDuration,
             stateCustomizer: StateBuilder.combine(
@@ -373,10 +373,10 @@ describe('Attack Energy Cost Modifier Effect', () => {
 
     describe('with an amount that depends on the board', () => {
         const reduceIfOpponentBenched = { templateId: 'reduce-if-opponent-benched', type: 'item' as const };
-        const run = (opponentBench: string[]) => runTestGame({
+        const run = (opponentBench: string[], attackRejectedReason: string | undefined = undefined) => runTestGame({
             actions: [
                 new PlayCardResponseMessage('reduce-if-opponent-benched', 'item'),
-                new AttackResponseMessage(0),
+                attackRejectedReason ? expectRejected(new AttackResponseMessage(0), attackRejectedReason) : new AttackResponseMessage(0),
             ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
@@ -394,7 +394,7 @@ describe('Attack Energy Cost Modifier Effect', () => {
         });
 
         it('leaves the cost alone when the comparison fails', () => {
-            const { state } = run([]);
+            const { state } = run([], 'Insufficient energy for attack');
 
             expect(state.field.creatures[1][0].damageTaken).to.equal(0, 'The attack should still need 2 energy');
         });

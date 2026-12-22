@@ -39,6 +39,8 @@ pocket-tcg/
 │   ├── repository
 │   │   ├── card-repository.ts           # Container for card definitions
 │   │   └── *-types.ts                   # Card type interfaces
+│   ├── testing
+│   │   └── scripted-responses.ts        # Strict scripted responses for test harnesses (exported for downstream specs)
 │   ├── utils                            # Project-wide utilities
 │   ├── event-handler.ts                 # Specifies handling of response messages
 │   ├── game-factory.ts                  # Encapsulates framework elements 
@@ -120,6 +122,8 @@ When writing functional tests:
 * Use state builder and test utils (follow existing patterns) - avoid manual state setup or manual orchestration
 * Use `resumeFrom` for multi-step scenarios (i.e. needing to assert between steps or needing to respond for other player)
 * Ensure that response messages are provided to progress the game state when the state machine is waiting
+* `runTestGame` throws if a scripted response is rejected or never consumed (e.g. a selection response for a prompt that auto-resolved). Only wrap a response in `expectRejected(...)` when the test is about that rejection - never to silence an off-script response
+* Pass the expected validation error as `expectRejected(response, 'Reason')` (exact match against the event-handler.ts validator message, or 'Not allowed to respond') so a response rejected for a different reason fails the test
 * When tests need specific card behaviors (specific hp, retreat cost, effects, energy requirements) not found in the base mock repository, append cards following `weakness.spec.ts`. Give the cards meaningful names describing their purpose 'fire-attacker', 'fire-weakness'.
 
 When solving an issue:
@@ -146,7 +150,7 @@ When solving an issue:
 6. (Once all tests are passing) Clean up debug logging
 
 Some common root causes:
-* Look for the `Error:` messages in stdout to see if a message was rejected by the event handler instead of being processed - these can be correlated to event-handler.ts
+* Scripted response errors from `runTestGame` name the response index, type and validation message - these can be correlated to event-handler.ts
 * Controller methods being called at inappropriate times (shouldEndTurn)
 * Effects being called from inappropriate places (i.e. from within controllers)
 * Creature damage is maxing out due to KO - use high hp creature

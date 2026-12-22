@@ -5,7 +5,7 @@ import { CardPlayedEffectContext } from '../../../src/effects/effect-context.js'
 import { RemoveFieldCardEffect } from '../../../src/repository/effect-types.js';
 import { MockCardRepository } from '../../mock-repository.js';
 import { FieldTarget } from '../../../src/index.js';
-import { runTestGame } from '../../helpers/test-helpers.js';
+import { expectRejected, runTestGame } from '../../helpers/test-helpers.js';
 import { StateBuilder } from '../../helpers/state-builder.js';
 import { PlayCardResponseMessage } from '../../../src/messages/response/play-card-response-message.js';
 import { GameCard } from '../../../src/controllers/card-types.js';
@@ -410,7 +410,7 @@ describe('Promoting after the Active is removed with two Benched creatures', () 
 
     it('ignores a promotion while the Active is still in play', () => {
         const { state } = runTestGame({
-            actions: [ new SelectActiveCardResponseMessage(0) ],
+            actions: [ expectRejected(new SelectActiveCardResponseMessage(0), 'Not allowed to respond') ],
             customRepository: repository,
             stateCustomizer: ownActiveRemoved('recall'),
         });

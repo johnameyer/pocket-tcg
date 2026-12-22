@@ -543,15 +543,8 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                     return message.position < 1 || message.position > benchedCards.length;
                     
                 }),
-                EventHandler.validate('Cannot evolve creature played this turn', (controllers: Controllers, source: number, message: EvolveResponseMessage) => {
-                    const creature = controllers.field.state.creatures[source][message.position];
-                    if (!creature) {
-                        return undefined;
-                    }
-                    const currentTurn = controllers.turnCounter.getTurnNumber();
-                    return (currentTurn > 1 && creature.turnLastPlayed !== undefined && creature.turnLastPlayed >= currentTurn)
-                        ? new Error('Cannot evolve creature played this turn')
-                        : undefined;
+                EventHandler.validate('Cannot evolve on first turn', (controllers: Controllers, source: number, message: EvolveResponseMessage) => {
+                    return controllers.turnCounter.isFirstTurnOf(source, controllers.turn.get());
                 }),
                 EventHandler.validate('Creature already evolved this turn', (controllers: Controllers, source: number, message: EvolveResponseMessage) => {
                     let targetCard;
@@ -568,6 +561,10 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                         return hasEvolved ? new Error('Creature already evolved this turn') : undefined;
                     }
                     return undefined;
+                }),
+                EventHandler.validate('Cannot evolve creature played this turn', (controllers: Controllers, source: number, message: EvolveResponseMessage) => {
+                    const creature = controllers.field.state.creatures[source][message.position];
+                    return creature !== undefined && ActionValidator.wasPlayedThisTurn(creature, controllers.turnCounter.getTurnNumber());
                 }),
                 EventHandler.validate('Invalid evolution chain', (controllers: Controllers, source: number, message: EvolveResponseMessage) => {
                     let targetCard;
@@ -873,9 +870,13 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                     const benchCards = controllers.field.getCards(source).slice(1);
                     return message.benchIndex < 0 || message.benchIndex >= benchCards.length;
                 }),
-                EventHandler.validate('Cannot retreat', (controllers: Controllers, source: number, message: RetreatResponseMessage) => {
+                EventHandler.validate('Retreat is prevented', (controllers: Controllers, source: number, message: RetreatResponseMessage) => {
                     const handlerData = ControllerUtils.createPlayerView(controllers, source);
-                    return !ActionValidator.canRetreat(handlerData, controllers.cardRepository.cardRepository, source);
+                    return ActionValidator.isRetreatPrevented(handlerData, source);
+                }),
+                EventHandler.validate('Insufficient energy to retreat', (controllers: Controllers, source: number, message: RetreatResponseMessage) => {
+                    const handlerData = ControllerUtils.createPlayerView(controllers, source);
+                    return ActionValidator.getRetreatEnergyShortfall(handlerData, controllers.cardRepository.cardRepository, source) > 0;
                 }),
             ],
             fallback: (controllers: Controllers, source: number, message: RetreatResponseMessage) => {

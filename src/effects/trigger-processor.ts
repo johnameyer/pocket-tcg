@@ -135,7 +135,7 @@ export class TriggerProcessor {
             if (trigger.ownTurnOnly && playerId !== currentPlayer) {
                 continue;
             }
-            if (trigger.firstTurnOnly && controllers.turnCounter.getTurnNumber() !== 0) {
+            if (trigger.firstTurnOnly && !controllers.turnCounter.isFirstTurnOf(playerId, currentPlayer)) {
                 continue;
             }
             const context: EndOfTurnTriggerEffectContext = { type: 'end-of-turn-trigger', sourcePlayer: playerId, effectName: name, sourceInstanceId, sourceToolInstanceId };

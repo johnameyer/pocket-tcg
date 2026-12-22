@@ -63,6 +63,7 @@ export class StateBuilder {
             data: [],
             turnCounter: {
                 turnNumber: 2, // Start at turn 2 to avoid first turn restrictions
+                playerCount: 2,
             },
             turnState: {
                 shouldEndTurn: false,
@@ -96,7 +97,6 @@ export class StateBuilder {
                 currentEnergy: [ null, null ],
                 nextEnergy: [ null, null ],
                 availableTypes: [[ 'fire' ], [ 'fire' ]],
-                isAbsoluteFirstTurn: false,
                 attachedEnergyByInstance: {} as Record<string, EnergyDictionary>,
                 discardedEnergy: [ createEmptyEnergyDict(), createEmptyEnergyDict() ],
             },
@@ -151,7 +151,6 @@ export class StateBuilder {
                 state.setup.playersReady = [ false, false ];
                 state.turnCounter.turnNumber = 0;
                 state.field.creatures = [[], []];
-                state.energy.isAbsoluteFirstTurn = true;
             } else {
                 state.setup.playersReady = [ true, true ];
                 if (state.turnCounter.turnNumber === 0) {
@@ -164,10 +163,6 @@ export class StateBuilder {
                         [{ fieldInstanceId: 'basic-creature-2', evolutionStack: [{ templateId: 'basic-creature', instanceId: 'basic-creature-2' }], damageTaken: 0, turnLastPlayed: 0 }],
                     ];
                 }
-            }
-            
-            if (stateName === 'generateEnergyAndDrawCard') {
-                state.energy.isAbsoluteFirstTurn = true;
             }
         };
     }
@@ -275,12 +270,6 @@ export class StateBuilder {
     static withTurnNumber(turnNumber: number) {
         return (state: ControllerState<Controllers>) => {
             state.turnCounter.turnNumber = turnNumber;
-        };
-    }
-
-    static withFirstTurnRestriction(isFirstTurn: boolean = true) {
-        return (state: ControllerState<Controllers>) => {
-            state.energy.isAbsoluteFirstTurn = isFirstTurn;
         };
     }
 
