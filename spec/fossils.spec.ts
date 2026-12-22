@@ -6,6 +6,7 @@ import { RetreatResponseMessage } from '../src/messages/response/retreat-respons
 import { SelectActiveCardResponseMessage } from '../src/messages/response/select-active-card-response-message.js';
 import { UseAbilityResponseMessage } from '../src/messages/response/use-ability-response-message.js';
 import { getCurrentTemplateId } from '../src/utils/field-card-utils.js';
+import { getEffectiveMaxHp } from '../src/utils/effective-hp.js';
 import { StateBuilder } from './helpers/state-builder.js';
 import { expectRejected, runTestGame } from './helpers/test-helpers.js';
 import { MockCardRepository } from './mock-repository.js';
@@ -29,6 +30,13 @@ describe('Fossils', () => {
                 retreatCost: 1,
                 previousStageName: 'Test Fossil',
                 attacks: [{ name: 'Ancient Bite', damage: 40, energyRequirements: [{ type: 'water', amount: 1 }] }],
+            },
+        },
+        tools: {
+            'hp-bonus-tool': {
+                templateId: 'hp-bonus-tool',
+                name: 'HP Bonus Tool',
+                effects: [{ type: 'passive', modifier: { type: 'hp-bonus', amount: { type: 'constant', value: 30 }, target: { player: 'self' }, duration: { type: 'while-in-play' }}}],
             },
         },
         supporters: {
@@ -259,6 +267,152 @@ describe('Fossils', () => {
                     StateBuilder.withCreatures(0, 'test-fossil', [ 'basic-creature' ]),
                 ),
             });
+        });
+    });
+
+    describe('with a Tool', () => {
+        const hpTool = { templateId: 'hp-bonus-tool', type: 'tool' as const };
+        const hpBonuses = (state: ReturnType<typeof run>['state']) => state.effects.activePassiveEffects.filter(effect => effect.effect.type === 'hp-bonus');
+        const discardedCards = (state: ReturnType<typeof run>['state']) => state.discard[0].map(card => `${card.templateId}:${card.type}`).sort();
+
+        it('can have a Tool attached while Benched, raising its effective HP', () => {
+            const { state } = run({
+                actions: [ new PlayCardResponseMessage('hp-bonus-tool', 'tool', 0, 1) ],
+                stateCustomizer: StateBuilder.combine(
+                    StateBuilder.withCreatures(0, 'basic-creature', [ 'test-fossil' ]),
+                    StateBuilder.withHand(0, [ hpTool ]),
+                ),
+            });
+
+            expect(state.tools.attachedTools['test-fossil-0-0']?.templateId).to.equal('hp-bonus-tool');
+            expect(state.hand[0]).to.have.length(0);
+            expect(getEffectiveMaxHp(testRepository, state.effects.activePassiveEffects, state.field.creatures[0][1], 0, 1)).to.equal(70);
+            expect(getEffectiveMaxHp(testRepository, state.effects.activePassiveEffects, state.field.creatures[0][0], 0, 0)).to.equal(60, 'Only the Fossil with the Tool gets the bonus');
+        });
+
+        it('can have a Tool attached in the Active spot, raising its effective HP', () => {
+            const { state } = run({
+                actions: [ new PlayCardResponseMessage('hp-bonus-tool', 'tool', 0, 0) ],
+                stateCustomizer: StateBuilder.combine(
+                    StateBuilder.withCreatures(0, 'test-fossil', [ 'basic-creature' ]),
+                    StateBuilder.withHand(0, [ hpTool ]),
+                ),
+            });
+
+            expect(state.tools.attachedTools['test-fossil-0']?.templateId).to.equal('hp-bonus-tool');
+            expect(getEffectiveMaxHp(testRepository, state.effects.activePassiveEffects, state.field.creatures[0][0], 0, 0)).to.equal(70);
+        });
+
+        it('survives damage that would otherwise knock it out because of the Tool', () => {
+            const { state } = run({
+                actions: [ new AttackResponseMessage(0) ],
+                stateCustomizer: StateBuilder.combine(
+                    StateBuilder.withCreatures(0, 'basic-creature'),
+                    StateBuilder.withCreatures(1, 'test-fossil', [ 'basic-creature' ]),
+                    StateBuilder.withTool('test-fossil-1', 'hp-bonus-tool'),
+                    StateBuilder.withDamage('test-fossil-1', 30),
+                    StateBuilder.withEnergy('basic-creature-0', { fire: 1 }),
+                ),
+            });
+
+            expect(state.field.creatures[1][0].damageTaken).to.equal(50);
+            expect(state.points[0]).to.equal(0);
+        });
+
+        it('rejects a second Tool on the same Fossil', () => {
+            const { state } = run({
+                actions: [ expectRejected(new PlayCardResponseMessage('hp-bonus-tool', 'tool', 0, 1), 'Cannot attach tool when creature already has one') ],
+                stateCustomizer: StateBuilder.combine(
+                    StateBuilder.withCreatures(0, 'basic-creature', [ 'test-fossil' ]),
+                    StateBuilder.withTool('test-fossil-0-0', 'basic-tool'),
+                    StateBuilder.withHand(0, [ hpTool ]),
+                ),
+            });
+
+            expect(state.tools.attachedTools['test-fossil-0-0']?.templateId).to.equal('basic-tool');
+            expect(state.hand[0]).to.have.length(1);
+        });
+
+        it('keeps the Tool, and its effect, when the Fossil evolves', () => {
+            const { state } = run({
+                actions: [ new EvolveResponseMessage('fossil-revived', 1) ],
+                stateCustomizer: StateBuilder.combine(
+                    StateBuilder.withCreatures(0, 'basic-creature', [ 'test-fossil' ]),
+                    StateBuilder.withTool('test-fossil-0-0', 'hp-bonus-tool'),
+                    StateBuilder.withHand(0, [ revived ]),
+                ),
+            });
+
+            const evolved = state.field.creatures[0][1];
+            expect(getCurrentTemplateId(evolved)).to.equal('fossil-revived');
+            expect(state.tools.attachedTools[evolved.fieldInstanceId]?.templateId).to.equal('hp-bonus-tool');
+            expect(hpBonuses(state)).to.have.length(1);
+            expect(getEffectiveMaxHp(testRepository, state.effects.activePassiveEffects, evolved, 0, 1)).to.equal(120);
+            expect(state.discard[0]).to.have.length(0);
+        });
+
+        it('is discarded with the Fossil when it is discarded from play, clearing the Tool\'s effect', () => {
+            const { state } = run({
+                actions: [ new UseAbilityResponseMessage(1) ],
+                stateCustomizer: StateBuilder.combine(
+                    StateBuilder.withCreatures(0, 'basic-creature', [ 'test-fossil' ]),
+                    StateBuilder.withTool('test-fossil-0-0', 'hp-bonus-tool'),
+                ),
+            });
+
+            expect(state.field.creatures[0].map(getCurrentTemplateId)).to.deep.equal([ 'basic-creature' ]);
+            expect(state.discard[0]).to.have.length(2);
+            expect(discardedCards(state)).to.deep.equal([ 'hp-bonus-tool:tool', 'test-fossil:item' ]);
+            expect(state.tools.attachedTools).to.deep.equal({});
+            expect(hpBonuses(state)).to.have.length(0);
+            expect(state.points).to.deep.equal([ 0, 0 ]);
+        });
+
+        it('is discarded with the Fossil when the Active Fossil is discarded from play', () => {
+            const { state } = run({
+                actions: [ new UseAbilityResponseMessage(0), new SelectActiveCardResponseMessage(0) ],
+                stateCustomizer: StateBuilder.combine(
+                    StateBuilder.withCreatures(0, 'test-fossil', [ 'basic-creature' ]),
+                    StateBuilder.withTool('test-fossil-0', 'basic-tool'),
+                ),
+            });
+
+            expect(discardedCards(state)).to.deep.equal([ 'basic-tool:tool', 'test-fossil:item' ]);
+            expect(state.tools.attachedTools).to.deep.equal({});
+        });
+
+        it('is discarded with the Fossil when it is knocked out', () => {
+            const { state } = run({
+                actions: [ new AttackResponseMessage(0), new SelectActiveCardResponseMessage(0) ],
+                stateCustomizer: StateBuilder.combine(
+                    StateBuilder.withCreatures(0, 'high-hp-creature'),
+                    StateBuilder.withCreatures(1, 'test-fossil', [ 'basic-creature' ]),
+                    StateBuilder.withTool('test-fossil-1', 'basic-tool'),
+                    StateBuilder.withDamage('test-fossil-1', 20),
+                    StateBuilder.withEnergy('high-hp-creature-0', { fighting: 2 }),
+                ),
+            });
+
+            expect(state.points[0]).to.equal(1);
+            expect(state.discard[1].map(card => `${card.templateId}:${card.type}`).sort()).to.deep.equal([ 'basic-tool:tool', 'test-fossil:item' ]);
+            expect(state.tools.attachedTools).to.deep.equal({});
+        });
+
+        it('has its effect cleared when the Fossil is knocked out', () => {
+            const { state } = run({
+                actions: [ new AttackResponseMessage(0), new SelectActiveCardResponseMessage(0) ],
+                stateCustomizer: StateBuilder.combine(
+                    StateBuilder.withCreatures(0, 'high-hp-creature'),
+                    StateBuilder.withCreatures(1, 'test-fossil', [ 'basic-creature' ]),
+                    StateBuilder.withTool('test-fossil-1', 'hp-bonus-tool'),
+                    StateBuilder.withDamage('test-fossil-1', 60),
+                    StateBuilder.withEnergy('high-hp-creature-0', { fighting: 2 }),
+                ),
+            });
+
+            expect(state.points[0]).to.equal(1);
+            expect(state.tools.attachedTools).to.deep.equal({});
+            expect(hpBonuses(state)).to.have.length(0);
         });
     });
 
