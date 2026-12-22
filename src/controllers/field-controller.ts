@@ -34,6 +34,7 @@ export type FieldCard = {
     damageTaken: number;
     templateId: string; // Card template ID for the card
     turnPlayed?: number; // Track when the card was played for evolution restrictions
+    movedToActiveThisTurn: boolean; // Whether the card moved from the Bench to the Active Spot this turn
 };
 
 export type EnrichedFieldCard = FieldCard & { data: CreatureData };
@@ -430,20 +431,13 @@ export class FieldController extends GlobalController<FieldState, FieldDependenc
             return false;
         }
         
-        const benchCard = benchCards[benchIndex];
-        if (!benchCard) {
+        if (!benchCards[benchIndex]) {
             return false;
         }
         
         // Note: Energy payment is handled by the event handler
-        
-        // Clear status effects on retreat
-        this.controllers.statusEffects.clearAllStatusEffects(playerId);
-        
-        // Swap active and bench creature
-        this.state.creatures[playerId][0] = benchCard;
-        this.state.creatures[playerId][benchIndex + 1] = activeCard;
-        
+        this.forceSwitch(playerId, benchIndex);
+
         return true;
     }
     
@@ -531,7 +525,7 @@ export class FieldController extends GlobalController<FieldState, FieldDependenc
         // Take the chosen card off the Bench before the Active leaves and positions shift
         const [ card ] = this.state.creatures[playerId].splice(benchPosition, 1);
         this.completeDeparture(playerId);
-        this.state.creatures[playerId].unshift(card);
+        this.state.creatures[playerId].unshift(this.enterActive(card));
     }
 
     // Evolve the active card for a player
@@ -635,7 +629,24 @@ export class FieldController extends GlobalController<FieldState, FieldDependenc
         this.controllers.statusEffects.clearAllStatusEffects(playerId);
         
         // Swap them
-        this.state.creatures[playerId][0] = benchCard;
+        this.state.creatures[playerId][0] = this.enterActive(benchCard);
         this.state.creatures[playerId][benchPosition] = activeCard;
+    }
+
+    /**
+     * The one place a Benched card takes the Active Spot (retreating, switch effects and promotion
+     * after a Knock Out all end here), recording that it moved there this turn.
+     */
+    private enterActive(benchCard: InstancedFieldCard): InstancedFieldCard {
+        return { ...benchCard, movedToActiveThisTurn: true };
+    }
+
+    // Forget which cards moved to the Active Spot, as that only holds for the turn it happened in
+    public clearMovedToActive(): void {
+        for (const creatures of this.state.creatures) {
+            creatures.forEach((card, position) => {
+                creatures[position] = { ...card, movedToActiveThisTurn: false };
+            });
+        }
     }
 }

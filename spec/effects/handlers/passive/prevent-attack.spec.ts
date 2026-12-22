@@ -143,6 +143,7 @@ describe('Prevent Attack Effect', () => {
                         evolutionStack: [{ instanceId: 'field-card-1', templateId: 'basic-creature' }],
                         damageTaken: 0,
                         turnLastPlayed: 0,
+                        movedToActiveThisTurn: false,
                     });
                 },
             ),
@@ -170,6 +171,7 @@ describe('Prevent Attack Effect', () => {
                         evolutionStack: [{ instanceId: 'field-card-1', templateId: 'basic-creature' }],
                         damageTaken: 0,
                         turnLastPlayed: 0,
+                        movedToActiveThisTurn: false,
                     });
                 },
             ),
@@ -255,6 +257,7 @@ describe('Prevent Attack Effect', () => {
                         evolutionStack: [{ instanceId: 'bench-card', templateId: 'basic-creature' }],
                         damageTaken: 0,
                         turnLastPlayed: 0,
+                        movedToActiveThisTurn: false,
                     });
                 },
             ),

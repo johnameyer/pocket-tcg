@@ -11,6 +11,7 @@ import { CreatureCardCriteria } from './card-criteria.js';
  * @example { hasDamage: true } // Any creature with damage
  * @example { hasTool: true } // Any creature with a tool attached
  * @example { hasStatusCondition: ['sleep'] } // Any creature that is asleep
+ * @example { movedToActiveThisTurn: true } // Any creature that moved from the Bench to the Active Spot this turn
  */
 export type FieldCriteria = {
     cardCriteria?: CreatureCardCriteria;
@@ -18,6 +19,8 @@ export type FieldCriteria = {
     hasEnergy?: Partial<Record<EnergyRequirementType, number>>;
     hasTool?: boolean;
     hasStatusCondition?: StatusCondition[];
+    /** Whether the creature moved from the Bench to the Active Spot this turn (retreat, switch effect or promotion) */
+    movedToActiveThisTurn?: boolean;
 };
 
 /**

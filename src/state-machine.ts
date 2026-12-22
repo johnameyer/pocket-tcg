@@ -381,6 +381,7 @@ const gameTurn = loop<Controllers>({
             run: (controllers: Controllers) => {
                 const currentPlayer = controllers.turn.get();
                 controllers.turnState.startTurn();
+                controllers.field.clearMovedToActive();
                 // Clear effects that expired at the end of the next turn
                 controllers.effects.clearEndOfNextTurnEffects(controllers.turnCounter.getTurnNumber());
                 // No need to reset energy flags - energy attachment is tracked by currentEnergy being null

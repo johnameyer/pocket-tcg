@@ -215,4 +215,5 @@ export type InstancedFieldCard = {
     evolutionStack: EvolutionStackCard[]; // Track all forms in evolution chain
     damageTaken: number;
     turnLastPlayed: number; // Track when a card was last played / added for evolution restrictions
+    movedToActiveThisTurn: boolean; // Whether the card moved from the Bench to the Active Spot this turn; cleared when the next turn starts
 };

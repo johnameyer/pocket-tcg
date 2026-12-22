@@ -107,6 +107,7 @@ describe('Retreat Prevention Effect', () => {
                         evolutionStack: [{ instanceId: 'field-card-1', templateId: 'basic-creature' }],
                         damageTaken: 0,
                         turnLastPlayed: 0,
+                        movedToActiveThisTurn: false,
                     });
                 },
             ),
@@ -142,6 +143,7 @@ describe('Retreat Prevention Effect', () => {
                         evolutionStack: [{ instanceId: 'field-card-1', templateId: 'high-hp-creature' }],
                         damageTaken: 0,
                         turnLastPlayed: 0,
+                        movedToActiveThisTurn: false,
                     });
                 },
             ),
@@ -171,6 +173,7 @@ describe('Retreat Prevention Effect', () => {
                         evolutionStack: [{ instanceId: 'field-card-1', templateId: 'basic-creature' }],
                         damageTaken: 0,
                         turnLastPlayed: 0,
+                        movedToActiveThisTurn: false,
                     });
                 },
             ),
@@ -199,6 +202,7 @@ describe('Retreat Prevention Effect', () => {
                         evolutionStack: [{ instanceId: 'field-card-1', templateId: 'basic-creature' }],
                         damageTaken: 0,
                         turnLastPlayed: 0,
+                        movedToActiveThisTurn: false,
                     });
                 },
             ),
@@ -226,6 +230,7 @@ describe('Retreat Prevention Effect', () => {
                         evolutionStack: [{ instanceId: 'field-card-1', templateId: 'basic-creature' }],
                         damageTaken: 0,
                         turnLastPlayed: 0,
+                        movedToActiveThisTurn: false,
                     });
                 },
             ),
@@ -250,6 +255,7 @@ describe('Retreat Prevention Effect', () => {
                         evolutionStack: [{ instanceId: 'field-card-1', templateId: 'high-hp-creature' }],
                         damageTaken: 0,
                         turnLastPlayed: 0,
+                        movedToActiveThisTurn: false,
                     });
                 },
             ),
@@ -279,6 +285,7 @@ describe('Retreat Prevention Effect', () => {
                         evolutionStack: [{ instanceId: 'field-card-1', templateId: 'basic-creature' }],
                         damageTaken: 0,
                         turnLastPlayed: 0,
+                        movedToActiveThisTurn: false,
                     });
                 },
             ),

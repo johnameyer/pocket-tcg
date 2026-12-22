@@ -234,6 +234,10 @@ export class FieldTargetCriteriaFilter {
             return false;
         }
 
+        if (criteria.movedToActiveThisTurn !== undefined && card.movedToActiveThisTurn !== criteria.movedToActiveThisTurn) {
+            return false;
+        }
+
         // Check hasEnergy condition
         if (criteria.hasEnergy !== undefined) {
             if (!attachedEnergy) {

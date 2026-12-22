@@ -225,6 +225,7 @@ describe('Attack Energy Cost Modifier Effect', () => {
                         evolutionStack: [{ instanceId: 'bench-card', templateId: 'high-cost-creature' }],
                         damageTaken: 0,
                         turnLastPlayed: 0,
+                        movedToActiveThisTurn: false,
                     });
                 },
             ),

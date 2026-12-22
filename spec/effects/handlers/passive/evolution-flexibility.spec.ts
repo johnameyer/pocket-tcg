@@ -228,6 +228,7 @@ describe('Evolution Flexibility Effect', () => {
                         evolutionStack: [{ instanceId: 'field-card-1', templateId: 'flexible-basic' }],
                         damageTaken: 0,
                         turnLastPlayed: 0,
+                        movedToActiveThisTurn: false,
                     });
                 },
             ),

@@ -298,6 +298,7 @@ describe('Prevent Energy Attachment Effect', () => {
                         evolutionStack: [{ instanceId: 'bench-card', templateId: 'basic-creature' }],
                         damageTaken: 0,
                         turnLastPlayed: 0,
+                        movedToActiveThisTurn: false,
                     });
                     // Set up energy for opponent to attach
                     state.energy.currentEnergy[1] = 'water';

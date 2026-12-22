@@ -61,6 +61,7 @@ export function toFieldCard(card: InstancedFieldCard): FieldCard {
         templateId: current.templateId,
         damageTaken: card.damageTaken,
         turnPlayed: card.turnLastPlayed,
+        movedToActiveThisTurn: card.movedToActiveThisTurn,
     };
 }
 
@@ -77,6 +78,7 @@ export function createInstancedFieldCard(
         evolutionStack: [{ instanceId, templateId }],
         damageTaken: 0,
         turnLastPlayed: turnPlayed,
+        movedToActiveThisTurn: false,
     };
 }
 

@@ -88,8 +88,8 @@ export class StateBuilder {
             },
             field: {
                 creatures: [
-                    [{ fieldInstanceId: 'basic-creature-1', evolutionStack: [{ templateId: 'basic-creature', instanceId: 'basic-creature-1' }], damageTaken: 0, turnLastPlayed: 0 }],
-                    [{ fieldInstanceId: 'basic-creature-2', evolutionStack: [{ templateId: 'basic-creature', instanceId: 'basic-creature-2' }], damageTaken: 0, turnLastPlayed: 0 }],
+                    [{ fieldInstanceId: 'basic-creature-1', evolutionStack: [{ templateId: 'basic-creature', instanceId: 'basic-creature-1' }], damageTaken: 0, turnLastPlayed: 0, movedToActiveThisTurn: false }],
+                    [{ fieldInstanceId: 'basic-creature-2', evolutionStack: [{ templateId: 'basic-creature', instanceId: 'basic-creature-2' }], damageTaken: 0, turnLastPlayed: 0, movedToActiveThisTurn: false }],
                 ],
                 activeDepartures: [{ type: 'none' }, { type: 'none' }],
             },
@@ -159,8 +159,8 @@ export class StateBuilder {
                 // Ensure creatures exist if not in START_GAME
                 if (state.field.creatures[0].length === 0) {
                     state.field.creatures = [
-                        [{ fieldInstanceId: 'basic-creature-1', evolutionStack: [{ templateId: 'basic-creature', instanceId: 'basic-creature-1' }], damageTaken: 0, turnLastPlayed: 0 }],
-                        [{ fieldInstanceId: 'basic-creature-2', evolutionStack: [{ templateId: 'basic-creature', instanceId: 'basic-creature-2' }], damageTaken: 0, turnLastPlayed: 0 }],
+                        [{ fieldInstanceId: 'basic-creature-1', evolutionStack: [{ templateId: 'basic-creature', instanceId: 'basic-creature-1' }], damageTaken: 0, turnLastPlayed: 0, movedToActiveThisTurn: false }],
+                        [{ fieldInstanceId: 'basic-creature-2', evolutionStack: [{ templateId: 'basic-creature', instanceId: 'basic-creature-2' }], damageTaken: 0, turnLastPlayed: 0, movedToActiveThisTurn: false }],
                     ];
                 }
             }
@@ -177,7 +177,8 @@ export class StateBuilder {
                     fieldInstanceId: activeInstanceId, // Field instance ID stays constant
                     evolutionStack: [{ templateId: active, instanceId: activeInstanceId }],
                     damageTaken: 0, 
-                    turnLastPlayed: 1, 
+                    turnLastPlayed: 1,
+                    movedToActiveThisTurn: false,
                 },
                 ...bench.map((templateId, index) => {
                     const benchInstanceId = `${templateId}-${player}-${index}`;
@@ -186,6 +187,7 @@ export class StateBuilder {
                         evolutionStack: [{ templateId, instanceId: benchInstanceId }],
                         damageTaken: 0,
                         turnLastPlayed: 1,
+                        movedToActiveThisTurn: false,
                     };
                 }),
             ];

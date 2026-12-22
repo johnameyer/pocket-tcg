@@ -133,6 +133,7 @@ describe('Pending Target Selection', () => {
                             evolutionStack: [{ instanceId: 'field-card-1', templateId: 'basic-creature' }],
                             damageTaken: 30,
                             turnLastPlayed: 0,
+                            movedToActiveThisTurn: false,
                         });
                     },
                 ),
@@ -183,6 +184,7 @@ describe('Pending Target Selection', () => {
                             evolutionStack: [{ instanceId: 'field-card-1', templateId: 'basic-creature' }],
                             damageTaken: 25,
                             turnLastPlayed: 0,
+                            movedToActiveThisTurn: false,
                         });
                     },
                 ),
@@ -347,6 +349,7 @@ describe('Pending Target Selection', () => {
                             evolutionStack: [{ instanceId: 'field-card-1', templateId: 'basic-creature' }],
                             damageTaken: 15,
                             turnLastPlayed: 0,
+                            movedToActiveThisTurn: false,
                         });
                     },
                 ),

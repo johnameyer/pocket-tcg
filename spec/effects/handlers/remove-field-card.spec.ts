@@ -138,6 +138,7 @@ describe('Remove Field Card Effect', () => {
                             fieldInstanceId: 'basic-creature-1',
                             damageTaken: 0,
                             turnLastPlayed: 0,
+                            movedToActiveThisTurn: false,
                             evolutionStack: [
                                 { instanceId: 'basic-creature-1', templateId: 'basic-creature' },
                                 { instanceId: 'evolution-creature-1', templateId: 'evolution-creature' },
@@ -243,6 +244,7 @@ describe('Remove Field Card Effect', () => {
                             fieldInstanceId: 'basic-creature-1',
                             damageTaken: 0,
                             turnLastPlayed: 0,
+                            movedToActiveThisTurn: false,
                             evolutionStack: [
                                 { instanceId: 'basic-creature-1', templateId: 'basic-creature' },
                                 { instanceId: 'evolution-creature-1', templateId: 'evolution-creature' },
