@@ -5,6 +5,7 @@ import { FieldTarget, FixedFieldTarget, FieldTargetCriteria, SingleFieldTarget, 
 import { CardRepository } from '../../repository/card-repository.js';
 import { HandlerData } from '../../game-handler.js';
 import { FieldCard } from '../../controllers/field-controller.js';
+import { InstancedFieldCard } from '../../repository/card-types.js';
 import { ControllerUtils } from '../../utils/controller-utils.js';
 import { toFieldCard, getCurrentInstanceId } from '../../utils/field-card-utils.js';
 import { EffectContext, isTriggerContext } from '../effect-context.js';
@@ -315,53 +316,52 @@ export class FieldTargetResolver {
             const chooserId = getChoosingPlayer(target.chooser, context);
             const criteria = target.criteria;
             
-            if (criteria.location === 'field') {
-                const playerIds = [];
+            // Field targets are always on the field, whether or not the criteria say so (as in the availability check)
+            const playerIds = [];
+            
+            if (!criteria.player || criteria.player === 'self') {
+                playerIds.push(context.sourcePlayer);
+            }
+            
+            if (!criteria.player || criteria.player === 'opponent') {
+                playerIds.push(getRelativePlayer('opponent', context.sourcePlayer));
+            }
+            
+            // Create HandlerData view for accessing creature
+            const handlerData = ControllerUtils.createPlayerView(controllers, context.sourcePlayer);
+            
+            for (const playerId of playerIds) {
+                // Get all creature for this player
+                const allCreatures = controllers.field.getCards(playerId) || [];
                 
-                if (!criteria.player || criteria.player === 'self') {
-                    playerIds.push(context.sourcePlayer);
-                }
-                
-                if (!criteria.player || criteria.player === 'opponent') {
-                    playerIds.push(getRelativePlayer('opponent', context.sourcePlayer));
-                }
-                
-                // Create HandlerData view for accessing creature
-                const handlerData = ControllerUtils.createPlayerView(controllers, context.sourcePlayer);
-                
-                for (const playerId of playerIds) {
-                    // Get all creature for this player
-                    const allCreatures = controllers.field.getCards(playerId) || [];
+                for (let fieldIndex = 0; fieldIndex < allCreatures.length; fieldIndex++) {
+                    const creature = allCreatures[fieldIndex];
                     
-                    for (let fieldIndex = 0; fieldIndex < allCreatures.length; fieldIndex++) {
-                        const creature = allCreatures[fieldIndex];
-                        
-                        // Skip if no creature at this position
-                        if (!creature) {
-                            continue;
-                        }
-                        
-                        // Skip active creature if position is explicitly set to 'bench'
-                        if (target.criteria?.position === 'bench' && fieldIndex === 0) {
-                            continue;
-                        }
-                        
-                        // Skip bench creature if position is explicitly set to 'active'
-                        if (target.criteria?.position === 'active' && fieldIndex > 0) {
-                            continue;
-                        }
-                        
-                        // Check if creature matches criteria
-                        if (FieldTargetResolver.creatureMatchesCriteria(creature, target.criteria, handlerData, controllers.cardRepository.cardRepository, playerId, fieldIndex)) {
-                            const creatureData = controllers.cardRepository.getCreature(creature.templateId);
-                            availableTargets.push({
-                                playerId,
-                                fieldIndex,
-                                name: creatureData.name,
-                                hp: Math.max(0, controllers.field.getMaxHp(playerId, fieldIndex) - creature.damageTaken),
-                                position: fieldIndex === 0 ? 'active' : 'bench',
-                            });
-                        }
+                    // Skip if no creature at this position
+                    if (!creature) {
+                        continue;
+                    }
+                    
+                    // Skip active creature if position is explicitly set to 'bench'
+                    if (target.criteria?.position === 'bench' && fieldIndex === 0) {
+                        continue;
+                    }
+                    
+                    // Skip bench creature if position is explicitly set to 'active'
+                    if (target.criteria?.position === 'active' && fieldIndex > 0) {
+                        continue;
+                    }
+                    
+                    // Check if creature matches criteria
+                    if (FieldTargetResolver.creatureMatchesCriteria(creature, target.criteria, handlerData, controllers.cardRepository.cardRepository, playerId, fieldIndex)) {
+                        const creatureData = controllers.cardRepository.getCreature(creature.templateId);
+                        availableTargets.push({
+                            playerId,
+                            fieldIndex,
+                            name: creatureData.name,
+                            hp: Math.max(0, controllers.field.getMaxHp(playerId, fieldIndex) - creature.damageTaken),
+                            position: fieldIndex === 0 ? 'active' : 'bench',
+                        });
                     }
                 }
             }
@@ -384,7 +384,7 @@ export class FieldTargetResolver {
         handlerData: HandlerData,
         context: EffectContext,
         cardRepository: CardRepository,
-        validationFn?: (creature: FieldCard, handlerData: HandlerData) => boolean,
+        validationFn?: (creature: InstancedFieldCard, handlerData: HandlerData) => boolean,
     ): boolean {
         // Check if the target exists
         if (!target) {
@@ -408,7 +408,7 @@ export class FieldTargetResolver {
         handlerData: HandlerData,
         context: EffectContext,
         cardRepository: CardRepository,
-        validationFn: (creature: FieldCard, handlerData: HandlerData) => boolean,
+        validationFn: (creature: InstancedFieldCard, handlerData: HandlerData) => boolean,
     ): boolean {
         // Handle different target types
         if (target.type === 'all-matching' || target.type === 'single-choice') {
@@ -431,7 +431,7 @@ export class FieldTargetResolver {
                     const creature = allCreatures[fieldIndex];
                     if (creature 
                         && FieldTargetResolver.creatureMatchesCriteria(toFieldCard(creature), criteria, handlerData, cardRepository, playerId, fieldIndex)
-                        && validationFn(toFieldCard(creature), handlerData)) {
+                        && validationFn(creature, handlerData)) {
                         return true;
                     }
                 }
@@ -543,7 +543,7 @@ export class FieldTargetResolver {
         target: FixedFieldTarget,
         handlerData: HandlerData,
         context: EffectContext,
-    ): FieldCard | undefined {
+    ): InstancedFieldCard | undefined {
         // Determine player and position from new target structure
         const playerId = getRelativePlayer(target.player, context.sourcePlayer);
         let fieldIndex: number;
@@ -571,8 +571,7 @@ export class FieldTargetResolver {
             fieldIndex = 0; // Default to active
         }
         
-        const card = handlerData.field?.creatures?.[playerId]?.[fieldIndex];
-        return card ? toFieldCard(card) : undefined;
+        return handlerData.field?.creatures?.[playerId]?.[fieldIndex];
     }
     
     /**

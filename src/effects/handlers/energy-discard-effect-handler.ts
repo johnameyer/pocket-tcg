@@ -3,7 +3,8 @@ import { EnergyDiscardEffect } from '../../repository/effect-types.js';
 import { EffectContext } from '../effect-context.js';
 import { AbstractEffectHandler, ResolutionRequirement } from '../interfaces/effect-handler-interface.js';
 import { HandlerData } from '../../game-handler.js';
-import { ResolvedMultiEnergyTarget } from '../target-resolvers/energy-target-resolver.js';
+import { EnergyTargetResolver, ResolvedMultiEnergyTarget } from '../target-resolvers/energy-target-resolver.js';
+import { CardRepository } from '../../repository/card-repository.js';
 import { EnergyTarget } from '../../repository/targets/energy-target.js';
 import { AttachableEnergyType } from '../../repository/energy-types.js';
 import { EnergyDiscardMessage } from '../../messages/status/energy-discard-message.js';
@@ -13,16 +14,15 @@ import { EnergyDiscardMessage } from '../../messages/status/energy-discard-messa
  */
 export class EnergyDiscardEffectHandler extends AbstractEffectHandler<EnergyDiscardEffect> {
     /**
-     * Validate if an energy discard effect can be applied.
+     * Validate if an energy discard effect can be applied: some targeted creature must have energy matching its criteria.
      * 
      * @param handlerData Handler data view
      * @param effect The energy discard effect to validate
      * @param context Effect context
      * @returns True if the effect can be applied, false otherwise
      */
-    canApply(handlerData: HandlerData, effect: EnergyDiscardEffect, context: EffectContext): boolean {
-        // Always allow discard effects to be applied
-        return true;
+    canApply(handlerData: HandlerData, effect: EnergyDiscardEffect, context: EffectContext, cardRepository: CardRepository): boolean {
+        return EnergyTargetResolver.isTargetAvailable(effect.energySource, handlerData, context, cardRepository);
     }
 
     /**

@@ -7,7 +7,7 @@ import { getFieldInstanceId } from '../../utils/field-card-utils.js';
 import { CardRepository } from '../../repository/card-repository.js';
 import { HandlerData } from '../../game-handler.js';
 import { FieldTargetResolver } from '../target-resolvers/field-target-resolver.js';
-import { FieldCard } from '../../controllers/field-controller.js';
+import { InstancedFieldCard } from '../../repository/card-types.js';
 import { ToolDiscardMessage } from '../../messages/status/tool-discard-message.js';
 
 /**
@@ -43,7 +43,7 @@ export class ToolDiscardEffectHandler extends AbstractEffectHandler<ToolDiscardE
         }
         
         // Check if there are any creatures with tools attached
-        const hasToolAttached = (creature: FieldCard, handlerData: HandlerData): boolean => {
+        const hasToolAttached = (creature: InstancedFieldCard, handlerData: HandlerData): boolean => {
             const fieldInstanceId = getFieldInstanceId(creature);
             return handlerData.tools?.attachedTools[fieldInstanceId] !== undefined;
         };

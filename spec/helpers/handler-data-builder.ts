@@ -42,6 +42,7 @@ export class HandlerDataBuilder {
         const data = {
             deck: { sizes: [ 0, 0 ] },
             hand: { hand: [], sizes: [ 0, 0 ] },
+            discard: [[], []],
             field: { creatures: [[], []], activeDepartures: [{ type: 'none' }, { type: 'none' }] },
             turnCounter: { turnNumber: 2, playerCount: 2 },
             turnState: { 
@@ -161,6 +162,29 @@ export class HandlerDataBuilder {
     static withEnergyState(currentEnergy: [AttachableEnergyType | null, AttachableEnergyType | null]): HandlerDataCustomizer {
         return (data: HandlerData) => {
             data.energy.currentEnergy = currentEnergy;
+        };
+    }
+
+    /**
+     * Set the energy attached to a field creature, by its field instance ID.
+     * @param fieldInstanceId Field instance ID of the creature
+     * @param energy Energy attached to it
+     */
+    static withAttachedEnergy(fieldInstanceId: string, energy: PartialEnergyDict): HandlerDataCustomizer {
+        return (data: HandlerData) => {
+            data.energy.attachedEnergyByInstance[fieldInstanceId] = { ...createEmptyEnergyDict(), ...energy };
+        };
+    }
+
+    /**
+     * Evolve a field creature in place, keeping its field instance ID (and so its attachments).
+     * @param fieldInstanceId Field instance ID of the creature
+     * @param evolutionTemplateId Template ID of the evolution
+     */
+    static withEvolution(fieldInstanceId: string, evolutionTemplateId: string): HandlerDataCustomizer {
+        return (data: HandlerData) => {
+            const creature = data.field.creatures.flat().find(card => card.fieldInstanceId === fieldInstanceId)!;
+            creature.evolutionStack.push({ templateId: evolutionTemplateId, instanceId: `${evolutionTemplateId}-${fieldInstanceId}` });
         };
     }
 

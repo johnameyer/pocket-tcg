@@ -8,6 +8,7 @@ import { CardRepository } from '../../repository/card-repository.js';
 import { HealResultMessage } from '../../messages/status/heal-result-message.js';
 import { HpEffectMessage } from '../../messages/status/hp-effect-message.js';
 import { FieldCard } from '../../controllers/field-controller.js';
+import { InstancedFieldCard } from '../../repository/card-types.js';
 import { HandlerData } from '../../game-handler.js';
 import { FieldTargetResolver } from '../target-resolvers/field-target-resolver.js';
 import { toFieldCard } from '../../utils/field-card-utils.js';
@@ -111,7 +112,7 @@ export class HpEffectHandler extends AbstractEffectHandler<HpEffect> {
         // For heal effects, check if there are any damaged creature that can be healed
         if (effect.operation === 'heal') {
             // Create validation function to check if creature can be healed
-            const canBeHealed = (creature: FieldCard, handlerData: HandlerData): boolean => {
+            const canBeHealed = (creature: InstancedFieldCard, handlerData: HandlerData): boolean => {
                 return creature.damageTaken > 0; // creature must have damage to be healed
             };
             

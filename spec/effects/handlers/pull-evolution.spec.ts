@@ -11,10 +11,11 @@ describe('Pull Evolution Effect', () => {
         const handler = new PullEvolutionEffectHandler();
         const mockRepository = new MockCardRepository();
 
-        it('should return true when target creature exists', () => {
+        it('should return true when target creature exists and the deck is not empty', () => {
             const handlerData = HandlerDataBuilder.default(
                 HandlerDataBuilder.withCreatures(0, 'basic-creature', []),
                 HandlerDataBuilder.withCreatures(1, 'basic-creature', []),
+                HandlerDataBuilder.withDeck(1),
             );
 
             const effect: PullEvolutionEffect = {
@@ -27,6 +28,24 @@ describe('Pull Evolution Effect', () => {
             const result = handler.canApply(handlerData, effect, context, mockRepository);
             
             expect(result).to.be.true;
+        });
+
+        it('should return false when the deck is empty', () => {
+            const handlerData = HandlerDataBuilder.default(
+                HandlerDataBuilder.withCreatures(0, 'basic-creature', []),
+                HandlerDataBuilder.withCreatures(1, 'basic-creature', []),
+                HandlerDataBuilder.withDeck(0),
+            );
+
+            const effect: PullEvolutionEffect = {
+                type: 'pull-evolution',
+                target: { type: 'fixed', player: 'self', position: 'active' },
+            };
+
+            const context = { type: 'card-played' as const, sourcePlayer: 0, effectName: 'Test Pull Evolution', cardType: 'item' } as CardPlayedEffectContext;
+            const result = handler.canApply(handlerData, effect, context, mockRepository);
+            
+            expect(result).to.be.false;
         });
 
         it('should return false when target creature does not exist', () => {

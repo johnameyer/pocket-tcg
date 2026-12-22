@@ -28,9 +28,9 @@ export class PullEvolutionEffectHandler extends AbstractEffectHandler<PullEvolut
         if (!effect.target) {
             return false;
         }
-        // HandlerData only exposes deck sizes (not card contents), so we only check target availability here.
-        // apply() handles the case where no matching evolution is found in the deck.
-        return FieldTargetResolver.isTargetAvailable(effect.target, handlerData, context, cardRepository);
+        // The deck's contents are hidden, so a target and a deck to pull from are all that can be known
+        return FieldTargetResolver.isTargetAvailable(effect.target, handlerData, context, cardRepository)
+            && handlerData.deck.sizes[context.sourcePlayer] > 0;
     }
 
     apply(controllers: Controllers, effect: PullEvolutionEffect, context: EffectContext): void {

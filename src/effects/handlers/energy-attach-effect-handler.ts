@@ -5,6 +5,8 @@ import { AbstractEffectHandler, ResolutionRequirement } from '../interfaces/effe
 import { getEffectValue, getCreatureFromTarget } from '../effect-utils.js';
 import { HandlerData } from '../../game-handler.js';
 import { TriggerProcessor } from '../trigger-processor.js';
+import { CardRepository } from '../../repository/card-repository.js';
+import { FieldTargetResolver } from '../target-resolvers/field-target-resolver.js';
 import { EnergyAttachMessage } from '../../messages/status/energy-attach-message.js';
 import { EnergyAttachedMessage } from '../../messages/status/energy-attached-message.js';
 
@@ -13,20 +15,15 @@ import { EnergyAttachedMessage } from '../../messages/status/energy-attached-mes
  */
 export class EnergyAttachEffectHandler extends AbstractEffectHandler<EnergyAttachEffect> {
     /**
-     * Validate if an energy attach effect can be applied.
-     * Energy attach effects can always be applied, even if there are no energy cards available.
+     * Validate if an energy attach effect can be applied: some creature must match its target.
      * 
      * @param handlerData Handler data view
      * @param effect The energy attach effect to validate
      * @param context Effect context
      * @returns True if the effect can be applied, false otherwise
      */
-    canApply(handlerData: HandlerData, effect: EnergyAttachEffect, context: EffectContext): boolean {
-        /*
-         * Always allow energy attach effects to be applied
-         * The effect will attach as many energy cards as possible (or none if none are available)
-         */
-        return true;
+    canApply(handlerData: HandlerData, effect: EnergyAttachEffect, context: EffectContext, cardRepository: CardRepository): boolean {
+        return FieldTargetResolver.isTargetAvailable(effect.target, handlerData, context, cardRepository);
     }
 
     /**

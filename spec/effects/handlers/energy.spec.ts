@@ -7,8 +7,9 @@ import { SelectTargetResponseMessage } from '../../../src/messages/response/sele
 import { MockCardRepository } from '../../mock-repository.js';
 import { EnergyDictionary, EnergyState } from '../../../src/controllers/energy-controller.js';
 import { EnergyAttachEffectHandler } from '../../../src/effects/handlers/energy-attach-effect-handler.js';
+import { EnergyDiscardEffectHandler } from '../../../src/effects/handlers/energy-discard-effect-handler.js';
 import { CardPlayedEffectContext } from '../../../src/effects/effect-context.js';
-import { EnergyAttachEffect } from '../../../src/repository/effect-types.js';
+import { EnergyAttachEffect, EnergyDiscardEffect } from '../../../src/repository/effect-types.js';
 import { HandlerDataBuilder } from '../../helpers/handler-data-builder.js';
 
 // Helper to get total energy from an energy dictionary
@@ -102,9 +103,16 @@ const distributionTestRepository = new MockCardRepository({
 
 describe('Energy Effect', () => {
     describe('canApply', () => {
-        const handler = new EnergyAttachEffectHandler();
+        const attachHandler = new EnergyAttachEffectHandler();
+        const discardHandler = new EnergyDiscardEffectHandler();
+        const repository = new MockCardRepository();
+        const context = { type: 'card-played' as const, sourcePlayer: 0, effectName: 'Test Energy', cardType: 'item' } as CardPlayedEffectContext;
+        const discardFromOpponentActive: EnergyDiscardEffect = {
+            type: 'energy-discard',
+            energySource: { type: 'field', fieldTarget: { type: 'fixed', player: 'opponent', position: 'active' }, count: 1 },
+        };
 
-        it('should return true for attach operation', () => {
+        it('should allow attaching when a creature matches the target', () => {
             const handlerData = HandlerDataBuilder.default(
                 HandlerDataBuilder.withCreatures(0, 'basic-creature', []),
             );
@@ -116,68 +124,42 @@ describe('Energy Effect', () => {
                 target: { type: 'fixed', player: 'self', position: 'active' },
             };
 
-            const context = { type: 'card-played' as const, sourcePlayer: 0, effectName: 'Test Energy', cardType: 'item' } as CardPlayedEffectContext;
-            const result = handler.canApply(handlerData, effect, context);
-            
-            expect(result).to.be.true;
+            expect(attachHandler.canApply(handlerData, effect, context, repository)).to.be.true;
         });
 
-        it('should return true for discard operation', () => {
+        it('should not allow attaching when no creature matches the target', () => {
+            const handlerData = HandlerDataBuilder.default(
+                HandlerDataBuilder.withCreatures(0, 'basic-creature', []),
+            );
+
+            const effect: EnergyAttachEffect = {
+                type: 'energy-attach',
+                energyType: 'water',
+                amount: { type: 'constant', value: 1 },
+                target: { type: 'single-choice', chooser: 'self', criteria: { player: 'self', location: 'field', fieldCriteria: { cardCriteria: { isType: 'water' }}}},
+            };
+
+            expect(attachHandler.canApply(handlerData, effect, context, repository)).to.be.false;
+        });
+
+        it('should not allow discarding when the target has no energy', () => {
             const handlerData = HandlerDataBuilder.default(
                 HandlerDataBuilder.withCreatures(0, 'basic-creature', []),
                 HandlerDataBuilder.withCreatures(1, 'basic-creature', []),
             );
 
-            const effect: EnergyAttachEffect = {
-                type: 'energy-attach',
-                energyType: 'fire',
-                amount: { type: 'constant', value: 1 },
-                target: { type: 'fixed', player: 'opponent', position: 'active' },
-            };
-
-            const context = { type: 'card-played' as const, sourcePlayer: 0, effectName: 'Test Energy Discard', cardType: 'item' } as CardPlayedEffectContext;
-            const result = handler.canApply(handlerData, effect, context);
-            
-            expect(result).to.be.true;
+            expect(discardHandler.canApply(handlerData, discardFromOpponentActive, context, repository)).to.be.false;
         });
 
-        it('should return true when target has no energy (discard will have no effect)', () => {
+        it('should allow discarding energy attached to an evolved target', () => {
             const handlerData = HandlerDataBuilder.default(
                 HandlerDataBuilder.withCreatures(0, 'basic-creature', []),
                 HandlerDataBuilder.withCreatures(1, 'basic-creature', []),
+                HandlerDataBuilder.withEvolution('basic-creature-1', 'evolution-creature'),
+                HandlerDataBuilder.withAttachedEnergy('basic-creature-1', { fire: 1 }),
             );
 
-            const effect: EnergyAttachEffect = {
-                type: 'energy-attach',
-                energyType: 'fire',
-                amount: { type: 'constant', value: 1 },
-                target: { type: 'fixed', player: 'opponent', position: 'active' },
-            };
-
-            const context = { type: 'card-played' as const, sourcePlayer: 0, effectName: 'Test Energy Discard', cardType: 'item' } as CardPlayedEffectContext;
-            const result = handler.canApply(handlerData, effect, context);
-            
-            // Energy effects always return true - even if there's no energy to discard
-            expect(result).to.be.true;
-        });
-
-        it('should return true when no target exists (effect will fail gracefully during apply)', () => {
-            const handlerData = HandlerDataBuilder.default(
-                HandlerDataBuilder.withDeck(10),
-            );
-
-            const effect: EnergyAttachEffect = {
-                type: 'energy-attach',
-                energyType: 'fire',
-                amount: { type: 'constant', value: 1 },
-                target: { type: 'fixed', player: 'self', position: 'active' },
-            };
-
-            const context = { type: 'card-played' as const, sourcePlayer: 0, effectName: 'Test Energy', cardType: 'item' } as CardPlayedEffectContext;
-            const result = handler.canApply(handlerData, effect, context);
-            
-            // Energy effects always return true - target validation happens during apply
-            expect(result).to.be.true;
+            expect(discardHandler.canApply(handlerData, discardFromOpponentActive, context, repository)).to.be.true;
         });
     });
 

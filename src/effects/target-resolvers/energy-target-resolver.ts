@@ -3,7 +3,7 @@ import { Controllers } from '../../controllers/controllers.js';
 import { EffectContext } from '../effect-context.js';
 import { AttachableEnergyType } from '../../repository/energy-types.js';
 import { EnergyDictionary } from '../../controllers/energy-controller.js';
-import { getCurrentInstanceId } from '../../utils/field-card-utils.js';
+import { getFieldInstanceId } from '../../utils/field-card-utils.js';
 import { HandlerData } from '../../game-handler.js';
 import { CardRepository } from '../../repository/card-repository.js';
 import { resolveCount } from '../effect-utils.js';
@@ -204,13 +204,13 @@ export class EnergyTargetResolver {
             const energyOptions: EnergyOption[] = [];
             
             for (const option of fieldResolution.availableTargets) {
-                const creature = controllers.field.getRawCardByPosition(option.playerId, option.fieldIndex);
-                if (!creature) {
+                // Energy is attached to the creature's stable field instance, which persists through evolution
+                const fieldInstanceId = controllers.field.getFieldInstanceId(option.playerId, option.fieldIndex);
+                if (!fieldInstanceId) {
                     continue;
                 }
 
-                const instanceId = getCurrentInstanceId(creature);
-                const attachedEnergy = controllers.energy.getAttachedEnergyByInstance(instanceId);
+                const attachedEnergy = controllers.energy.getAttachedEnergyByInstance(fieldInstanceId);
                 const availableEnergy = this.filterEnergyByCriteria(attachedEnergy, target.criteria);
 
                 // Only include if there's available energy matching criteria
@@ -241,14 +241,12 @@ export class EnergyTargetResolver {
         // Handle resolved field target
         if (fieldResolution.type === 'resolved' && fieldResolution.targets.length > 0) {
             const fieldTarget = fieldResolution.targets[0];
-            const creature = controllers.field.getRawCardByPosition(fieldTarget.playerId, fieldTarget.fieldIndex);
-
-            if (!creature) {
+            const fieldInstanceId = controllers.field.getFieldInstanceId(fieldTarget.playerId, fieldTarget.fieldIndex);
+            if (!fieldInstanceId) {
                 return { type: 'no-valid-targets' };
             }
 
-            const instanceId = getCurrentInstanceId(creature);
-            const attachedEnergy = controllers.energy.getAttachedEnergyByInstance(instanceId);
+            const attachedEnergy = controllers.energy.getAttachedEnergyByInstance(fieldInstanceId);
             const availableEnergy = this.filterEnergyByCriteria(attachedEnergy, target.criteria);
 
             if (this.getTotalEnergy(availableEnergy) === 0) {
@@ -285,13 +283,12 @@ export class EnergyTargetResolver {
                 if (remaining <= 0) {
                     break; 
                 }
-                const creature = controllers.field.getRawCardByPosition(fieldTarget.playerId, fieldTarget.fieldIndex);
-                if (!creature) {
-                    continue; 
+                const fieldInstanceId = controllers.field.getFieldInstanceId(fieldTarget.playerId, fieldTarget.fieldIndex);
+                if (!fieldInstanceId) {
+                    continue;
                 }
 
-                const instanceId = getCurrentInstanceId(creature);
-                const attachedEnergy = controllers.energy.getAttachedEnergyByInstance(instanceId);
+                const attachedEnergy = controllers.energy.getAttachedEnergyByInstance(fieldInstanceId);
                 const availableEnergy = this.filterEnergyByCriteria(attachedEnergy, target.criteria);
 
                 if (this.getTotalEnergy(availableEnergy) > 0) {
@@ -429,12 +426,12 @@ export class EnergyTargetResolver {
         const pool: EnergyCard[] = [];
 
         for (const fieldTarget of fieldTargets) {
-            const creature = controllers.field.getRawCardByPosition(fieldTarget.playerId, fieldTarget.fieldIndex);
-            if (!creature) {
+            const fieldInstanceId = controllers.field.getFieldInstanceId(fieldTarget.playerId, fieldTarget.fieldIndex);
+            if (!fieldInstanceId) {
                 continue;
             }
-            const instanceId = getCurrentInstanceId(creature);
-            const attachedEnergy = controllers.energy.getAttachedEnergyByInstance(instanceId);
+
+            const attachedEnergy = controllers.energy.getAttachedEnergyByInstance(fieldInstanceId);
             const availableEnergy = this.filterEnergyByCriteria(attachedEnergy, target.criteria);
 
             for (const [ type, qty ] of Object.entries(availableEnergy) as [AttachableEnergyType, number][]) {
@@ -517,8 +514,7 @@ export class EnergyTargetResolver {
             cardRepository,
             (creature) => {
                 // Custom validator: check if creature has energy matching criteria
-                const instanceId = getCurrentInstanceId(creature);
-                const attachedEnergy = handlerData.energy?.attachedEnergyByInstance?.[instanceId];
+                const attachedEnergy = handlerData.energy?.attachedEnergyByInstance?.[getFieldInstanceId(creature)];
                 
                 if (!attachedEnergy) {
                     return false;

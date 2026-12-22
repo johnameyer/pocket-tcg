@@ -7,7 +7,7 @@ import { getCreatureFromTarget } from '../effect-utils.js';
 import { CardRepository } from '../../repository/card-repository.js';
 import { HandlerData } from '../../game-handler.js';
 import { FieldTargetResolver } from '../target-resolvers/field-target-resolver.js';
-import { FieldCard } from '../../controllers/field-controller.js';
+import { InstancedFieldCard } from '../../repository/card-types.js';
 import { StatusEffectType } from '../../controllers/status-effect-controller.js';
 import { StatusRecoveryMessage } from '../../messages/status/status-recovery-message.js';
 
@@ -44,7 +44,7 @@ export class StatusRecoveryEffectHandler extends AbstractEffectHandler<StatusRec
         }
         
         // Check if creature has status effects that can be removed
-        const hasStatusEffectsToRemove = (creature: FieldCard, handlerData: HandlerData): boolean => {
+        const hasStatusEffectsToRemove = (creature: InstancedFieldCard, handlerData: HandlerData): boolean => {
             /*
              * Status effects only apply to active creature (position 0)
              * We need to determine which player's active creature this is
