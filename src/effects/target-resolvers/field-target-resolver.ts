@@ -87,13 +87,13 @@ export class FieldTargetResolver {
             return { type: 'all-matching', targets: matchingTargets };
         }
 
-        // Handle random targets: pick `count` times at random (with replacement)
+        // Handle random targets: pick `count` times at random, with or without replacement
         if (target.type === 'random') {
             const matchingTargets = this.findMatchingTargets(target.criteria, controllers, context);
             if (matchingTargets.length === 0) {
                 return { type: 'no-valid-targets' };
             }
-            return this.resolveRandomPickTarget(resolveCount(target.count, controllers, context), matchingTargets, controllers);
+            return this.resolveRandomPickTarget(resolveCount(target.count, controllers, context), target.allowRepeats, matchingTargets, controllers);
         }
 
         // Handle fixed targets
@@ -752,20 +752,15 @@ export class FieldTargetResolver {
 
     /**
      * Resolves a random-pick target by picking `count` times from `matchingTargets`.
-     * The same creature may be picked multiple times; HP effect handlers aggregate damage.
+     * With repeats the same creature may be picked multiple times; HP effect handlers aggregate damage.
      */
     private static resolveRandomPickTarget(
         count: number,
+        allowRepeats: boolean,
         matchingTargets: Array<{ playerId: number; fieldIndex: number }>,
         controllers: Controllers,
     ): TargetResolutionResult {
-        const picks: Array<{ playerId: number; fieldIndex: number }> = [];
-        for (let i = 0; i < count; i++) {
-            const idx = controllers.random.pickIndex(matchingTargets.length);
-            picks.push(matchingTargets[idx]);
-        }
-
-        return { type: 'resolved', targets: picks };
+        return { type: 'resolved', targets: controllers.random.pickMany(matchingTargets, count, allowRepeats) };
     }
     
     /**

@@ -91,11 +91,16 @@ export type AllMatchingFieldTarget = {
 /**
  * Represents a target picked at random from the creatures meeting certain criteria.
  *
- * Picks `count` times randomly (with replacement). The same creature can be picked
- * multiple times; HP effect handlers aggregate hits per creature so on-damage triggers
- * fire only once. `count` may be an EffectValue, evaluated when the effect resolves.
+ * Picks `count` times at random. Card data must state which kind of pick it is via
+ * `allowRepeats`:
+ * - `true` (with replacement): "chosen at random N times". The same creature can be picked
+ *   multiple times; HP effect handlers aggregate hits per creature so on-damage triggers
+ *   fire only once.
+ * - `false` (without replacement): "N of ... are chosen at random". Picks are distinct, and
+ *   at most one pick per matching creature is made (fewer than `count` if too few match).
+ * `count` may be an EffectValue, evaluated when the effect resolves.
  *
- * @example { type: 'random', criteria: { player: 'opponent', location: 'field' }, count: { type: 'count', countType: 'energy', fieldCriteria: { player: 'self', position: 'active' }, energyCriteria: { energyTypes: ['metal'] } } }
+ * @example { type: 'random', criteria: { player: 'opponent', location: 'field' }, allowRepeats: true, count: { type: 'count', countType: 'energy', fieldCriteria: { player: 'self', position: 'active' }, energyCriteria: { energyTypes: ['metal'] } } }
  * // One random opposing creature is picked for each metal energy on the own active creature
  */
 export type RandomFieldTarget = {
@@ -103,6 +108,8 @@ export type RandomFieldTarget = {
     criteria: FieldTargetCriteria;
     /** Number of times to pick; a fixed number or an EffectValue evaluated when the effect resolves */
     count: number | EffectValue;
+    /** Whether the same creature may be picked more than once (same meaning as on `MultiChoiceFieldTarget`). */
+    allowRepeats: boolean;
 };
 
 /**

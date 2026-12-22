@@ -511,12 +511,7 @@ export class EnergyTargetResolver {
         }
 
         const selected: Partial<Record<EnergyRequirementType, number>> = {};
-        const remaining = [ ...pool ];
-        const picks = Math.min(count, remaining.length);
-
-        for (let i = 0; i < picks; i++) {
-            const idx = controllers.random.pickIndex(remaining.length);
-            const picked = remaining.splice(idx, 1)[0];
+        for (const picked of controllers.random.pickMany(pool, count, false)) {
             selected[picked] = (selected[picked] || 0) + 1;
         }
 
@@ -549,13 +544,9 @@ export class EnergyTargetResolver {
         }
 
         // Randomly pick `count` energy from the pool
-        const remaining = [ ...pool ];
-        const picks = Math.min(target.count, remaining.length);
         const perCreature = new Map<string, { playerId: number; fieldIndex: number; energy: Partial<Record<EnergyRequirementType, number>> }>();
 
-        for (let i = 0; i < picks; i++) {
-            const idx = controllers.random.pickIndex(remaining.length);
-            const picked = remaining.splice(idx, 1)[0];
+        for (const picked of controllers.random.pickMany(pool, target.count, false)) {
             const key = `${picked.playerId}:${picked.fieldIndex}`;
             if (!perCreature.has(key)) {
                 perCreature.set(key, { playerId: picked.playerId, fieldIndex: picked.fieldIndex, energy: {}});

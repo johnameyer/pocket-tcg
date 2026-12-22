@@ -310,6 +310,7 @@ describe('Effect Targeting', () => {
                                 target: {
                                     type: 'random',
                                     count: 3,
+                                    allowRepeats: true,
                                     criteria: { player: 'opponent', location: 'field', position: 'bench' },
                                 },
                             }],
@@ -325,7 +326,40 @@ describe('Effect Targeting', () => {
                                 target: {
                                     type: 'random',
                                     count: 3,
+                                    allowRepeats: true,
                                     criteria: { player: 'opponent', location: 'field' },
+                                },
+                            }],
+                        },
+                        {
+                            name: 'Distinct Pair',
+                            damage: 0,
+                            energyRequirements: [{ type: 'fighting', amount: 1 }],
+                            effects: [{
+                                type: 'hp',
+                                operation: 'damage',
+                                amount: { type: 'constant', value: 20 },
+                                target: {
+                                    type: 'random',
+                                    count: 2,
+                                    allowRepeats: false,
+                                    criteria: { player: 'opponent', location: 'field', position: 'bench' },
+                                },
+                            }],
+                        },
+                        {
+                            name: 'Distinct Many',
+                            damage: 0,
+                            energyRequirements: [{ type: 'fighting', amount: 1 }],
+                            effects: [{
+                                type: 'hp',
+                                operation: 'damage',
+                                amount: { type: 'constant', value: 20 },
+                                target: {
+                                    type: 'random',
+                                    count: 5,
+                                    allowRepeats: false,
+                                    criteria: { player: 'opponent', location: 'field', position: 'bench' },
                                 },
                             }],
                         },
@@ -362,6 +396,42 @@ describe('Effect Targeting', () => {
             expect(state.field.creatures[1][2].damageTaken).to.equal(20, 'bench[1] picked once → 20 damage');
         });
 
+        it('should pick distinct targets without repeats even when mocked picks collide', () => {
+            const { state, getExecutedCount } = runTestGame({
+                actions: [ new AttackResponseMessage(2) ],
+                customRepository: randomTargetRepository,
+                stateCustomizer: StateBuilder.combine(
+                    StateBuilder.withCreatures(0, 'random-attacker'),
+                    StateBuilder.withCreatures(1, 'benched-creature', [ 'benched-creature', 'benched-creature', 'benched-creature' ]),
+                    StateBuilder.withEnergy('random-attacker-0', { fighting: 1 }),
+                    // Picks 0, 0 → bench[0] first, then index 0 of the remaining [bench[1], bench[2]] → bench[1]
+                    StateBuilder.withMockedRandomSelections([ 0, 0 ]),
+                ),
+            });
+
+            expect(getExecutedCount()).to.equal(1);
+            expect(state.field.creatures[1][1].damageTaken).to.equal(20, 'first pick hit once');
+            expect(state.field.creatures[1][2].damageTaken).to.equal(20, 'colliding second pick resolved to a different creature');
+            expect(state.field.creatures[1][3].damageTaken).to.equal(0, 'unpicked creature untouched');
+        });
+
+        it('should pick every candidate exactly once when count exceeds candidates without repeats', () => {
+            const { state, getExecutedCount } = runTestGame({
+                actions: [ new AttackResponseMessage(3) ],
+                customRepository: randomTargetRepository,
+                stateCustomizer: StateBuilder.combine(
+                    StateBuilder.withCreatures(0, 'random-attacker'),
+                    StateBuilder.withCreatures(1, 'benched-creature', [ 'benched-creature', 'benched-creature' ]),
+                    StateBuilder.withEnergy('random-attacker-0', { fighting: 1 }),
+                    StateBuilder.withMockedRandomSelections([ 0, 0, 0, 0, 0 ]),
+                ),
+            });
+
+            expect(getExecutedCount()).to.equal(1);
+            expect(state.field.creatures[1][1].damageTaken).to.equal(20, 'bench[0] hit once');
+            expect(state.field.creatures[1][2].damageTaken).to.equal(20, 'bench[1] hit once');
+        });
+
         it('should aggregate hits on the same creature so its on-damage trigger fires once', () => {
             const triggerRepository = new MockCardRepository({
                 creatures: {
@@ -383,6 +453,7 @@ describe('Effect Targeting', () => {
                                 target: {
                                     type: 'random',
                                     count: 3,
+                                    allowRepeats: true,
                                     criteria: { player: 'opponent', location: 'field', position: 'bench' },
                                 },
                             }],
