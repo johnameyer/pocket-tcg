@@ -90,7 +90,7 @@ const repository = new MockCardRepository({
                 energySource: {
                     type: 'field',
                     fieldTarget: { type: 'fixed', player: 'opponent', position: 'active' },
-                    criteria: { energyTypes: [ 'colorless' ]},
+                    criteria: { energyTypes: [ 'colorless' ] },
                     count: 1,
                 },
             }],
@@ -103,7 +103,7 @@ const repository = new MockCardRepository({
                 source: {
                     type: 'field',
                     fieldTarget: { type: 'fixed', player: 'self', position: 'active' },
-                    criteria: { energyTypes: [ 'colorless' ]},
+                    criteria: { energyTypes: [ 'colorless' ] },
                     count: 1,
                 },
                 target: { type: 'single-choice', chooser: 'self', criteria: { player: 'self', location: 'field', position: 'bench' }},
