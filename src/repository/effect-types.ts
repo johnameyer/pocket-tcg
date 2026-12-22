@@ -101,17 +101,31 @@ export type CardArrival =
 export type CardDestination = CardArrival & { player?: 'self' | 'opponent' };
 
 /**
- * Represents an effect that moves cards from one zone to another.
- * @property {CardTarget} source - The cards to move (fixed, chosen or random; a deck can be narrowed to its top cards)
+ * Cards that don't come from any zone, as they aren't from a deck list: one new card of each template
+ * is made for the effect's owner (or for `destination.player`), and recorded as created so that it can be
+ * told apart from the cards the game started with. A card that can't arrive, such as for a full hand,
+ * is not made at all.
+ * @example { type: 'create', templateIds: [ 'sweet-honey' ] }
+ */
+export type CreateCardsSource = {
+    type: 'create';
+    templateIds: string[];
+};
+
+/**
+ * Represents an effect that moves cards from one zone to another, or brings new cards into one.
+ * @property {CardTarget | CreateCardsSource} source - The cards to move (fixed, chosen or random; a deck can be narrowed to its top cards), or the cards to create
  * @property {CardDestination} destination - Where they go
  * @example { type: 'move-cards', source: { type: 'fixed', player: 'opponent', location: 'deck', window: { from: 'top', n: 1 } }, destination: { location: 'discard' } }
  * // Discard the top card of the opponent's deck
  * @example { type: 'move-cards', source: { type: 'random', player: 'opponent', location: 'discard', criteria: { cardType: 'item' }, count: 1 }, destination: { location: 'hand', player: 'self' } }
  * // Put a random Item from the opponent's discard pile into your hand
+ * @example { type: 'move-cards', source: { type: 'create', templateIds: [ 'sweet-honey' ] }, destination: { location: 'hand' } }
+ * // Put a Sweet Honey that is not from your deck into your hand
  */
 export type MoveCardsEffect = {
     type: 'move-cards';
-    source: CardTarget;
+    source: CardTarget | CreateCardsSource;
     destination: CardDestination;
 };
 
