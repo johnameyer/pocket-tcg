@@ -55,7 +55,7 @@ describe('Creature Tools', () => {
             templateId: 'turn-end-healer',
             name: 'Turn End Healer',
             effects: [{ type: 'hp', operation: 'heal', amount: { type: 'constant', value: 20 }, target: { type: 'fixed', player: 'self', position: 'active' }}],
-            trigger: { type: 'end-of-turn' },
+            trigger: { type: 'end-of-turn', turn: 'own' },
         },
         'power-enhancer': {
             templateId: 'power-enhancer',

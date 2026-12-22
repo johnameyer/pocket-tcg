@@ -1,6 +1,6 @@
 import { Controllers } from '../controllers/controllers.js';
 import { Effect } from '../repository/effect-types.js';
-import { Trigger } from '../repository/card-types.js';
+import { Trigger, TurnScope } from '../repository/card-types.js';
 import {
     DamagedTriggerEffectContext,
     BeforeKnockoutTriggerEffectContext,
@@ -13,6 +13,7 @@ import {
     OnRetreatTriggerEffectContext,
 } from './effect-context.js';
 import { isInRequiredPosition } from './position-gate.js';
+import { matchesTurnScope } from './turn-scope.js';
 
 type MatchingEffect<T extends Trigger['type']> = {
     effects: Effect[];
@@ -22,6 +23,13 @@ type MatchingEffect<T extends Trigger['type']> = {
     sourceToolInstanceId?: string;
 };
 
+type PhaseTriggerType = 'end-of-turn' | 'start-of-turn' | 'on-checkup';
+
+/** A match of one of the phase triggers, all of which are scoped to a turn */
+type PhaseMatchingEffect<T extends PhaseTriggerType> = Omit<MatchingEffect<T>, 'trigger'> & {
+    trigger: Extract<Extract<Trigger, { turn: TurnScope }>, { type: T }>;
+};
+
 /**
  * These methods should only be called from the state machine and event handler
  */
@@ -29,7 +37,7 @@ export class TriggerProcessor {
     /**
      * Returns tool and ability sources whose trigger type matches, with the trigger
      * narrowed to the specific variant so callers can access type-specific properties
-     * (e.g. ownTurnOnly, filterEvolution) without further narrowing.
+     * (e.g. turn, filterEvolution) without further narrowing.
      *
      * A source only triggers while its creature is in the source's required position.
      *
@@ -86,11 +94,14 @@ export class TriggerProcessor {
         ));
     }
 
-    private static getMatchingStadiumEffects<T extends Trigger['type']>(
+    /**
+     * Returns the active stadium's effects if its trigger matches and applies to the current turn
+     * (a stadium belongs to the player who played it).
+     */
+    private static getMatchingStadiumEffects<T extends PhaseTriggerType>(
         controllers: Controllers,
-        currentPlayer: number,
         triggerType: T,
-    ): MatchingEffect<T>[] {
+    ): PhaseMatchingEffect<T>[] {
         const activeStadium = controllers.stadium.getActiveStadium();
         if (!activeStadium) {
             return [];
@@ -99,12 +110,32 @@ export class TriggerProcessor {
         if (!stadiumData?.effects?.length || stadiumData.trigger?.type !== triggerType) {
             return [];
         }
+        const trigger = stadiumData.trigger as PhaseMatchingEffect<T>['trigger'];
+        if (!matchesTurnScope(trigger.turn, activeStadium.owner, controllers.turn.get())) {
+            return [];
+        }
         return [{
-            trigger: stadiumData.trigger as Extract<Trigger, { type: T }>,
+            trigger,
             effects: stadiumData.effects,
             name: stadiumData.name,
             sourceInstanceId: activeStadium.instanceId,
         }];
+    }
+
+    /**
+     * Returns the matching sources of every creature on the field of each player whose trigger applies to the
+     * current turn, the turn player's first.
+     */
+    private static getTurnScopedFieldMatchingEffects<T extends PhaseTriggerType>(
+        controllers: Controllers,
+        triggerType: T,
+    ): (PhaseMatchingEffect<T> & { playerId: number })[] {
+        const turnPlayer = controllers.turn.get();
+        const playerCount = controllers.players.count;
+        return Array.from({ length: playerCount }, (_, offset) => (turnPlayer + offset) % playerCount)
+            .flatMap(playerId => (this.getFieldMatchingEffects(controllers, playerId, triggerType) as PhaseMatchingEffect<T>[])
+                .filter(({ trigger }) => matchesTurnScope(trigger.turn, playerId, turnPlayer))
+                .map(match => ({ ...match, playerId })));
     }
 
     static processWhenDamaged(
@@ -145,20 +176,16 @@ export class TriggerProcessor {
 
     static processEndOfTurn(
         controllers: Controllers,
-        playerId: number,
     ): void {
         const currentPlayer = controllers.turn.get();
-        for (const { effects, name, trigger, sourceInstanceId, sourceToolInstanceId } of this.getFieldMatchingEffects(controllers, playerId, 'end-of-turn')) {
-            if (trigger.ownTurnOnly && playerId !== currentPlayer) {
-                continue;
-            }
+        for (const { effects, name, trigger, playerId, sourceInstanceId, sourceToolInstanceId } of this.getTurnScopedFieldMatchingEffects(controllers, 'end-of-turn')) {
             if (trigger.firstTurnOnly && !controllers.turnCounter.isFirstTurnOf(playerId, currentPlayer)) {
                 continue;
             }
             const context: EndOfTurnTriggerEffectContext = { type: 'end-of-turn-trigger', sourcePlayer: playerId, effectName: name, sourceInstanceId, sourceToolInstanceId };
             controllers.effects.pushPendingEffect(effects, context);
         }
-        for (const { effects, name, sourceInstanceId } of this.getMatchingStadiumEffects(controllers, currentPlayer, 'end-of-turn')) {
+        for (const { effects, name, sourceInstanceId } of this.getMatchingStadiumEffects(controllers, 'end-of-turn')) {
             const context: EndOfTurnTriggerEffectContext = { type: 'end-of-turn-trigger', sourcePlayer: currentPlayer, effectName: name, sourceInstanceId };
             controllers.effects.pushPendingEffect(effects, context);
         }
@@ -166,17 +193,13 @@ export class TriggerProcessor {
 
     static processStartOfTurn(
         controllers: Controllers,
-        playerId: number,
     ): void {
         const currentPlayer = controllers.turn.get();
-        for (const { effects, name, trigger, sourceInstanceId, sourceToolInstanceId } of this.getFieldMatchingEffects(controllers, playerId, 'start-of-turn')) {
-            if (trigger.ownTurnOnly && playerId !== currentPlayer) {
-                continue;
-            }
+        for (const { effects, name, playerId, sourceInstanceId, sourceToolInstanceId } of this.getTurnScopedFieldMatchingEffects(controllers, 'start-of-turn')) {
             const context: StartOfTurnTriggerEffectContext = { type: 'start-of-turn-trigger', sourcePlayer: playerId, effectName: name, sourceInstanceId, sourceToolInstanceId };
             controllers.effects.pushPendingEffect(effects, context);
         }
-        for (const { effects, name, sourceInstanceId } of this.getMatchingStadiumEffects(controllers, currentPlayer, 'start-of-turn')) {
+        for (const { effects, name, sourceInstanceId } of this.getMatchingStadiumEffects(controllers, 'start-of-turn')) {
             const context: StartOfTurnTriggerEffectContext = { type: 'start-of-turn-trigger', sourcePlayer: currentPlayer, effectName: name, sourceInstanceId };
             controllers.effects.pushPendingEffect(effects, context);
         }
@@ -228,17 +251,13 @@ export class TriggerProcessor {
 
     static processOnCheckup(
         controllers: Controllers,
-        playerId: number,
     ): void {
         const currentPlayer = controllers.turn.get();
-        for (const { effects, name, trigger, sourceInstanceId, sourceToolInstanceId } of this.getFieldMatchingEffects(controllers, playerId, 'on-checkup')) {
-            if (trigger.ownTurnOnly && playerId !== currentPlayer) {
-                continue;
-            }
+        for (const { effects, name, playerId, sourceInstanceId, sourceToolInstanceId } of this.getTurnScopedFieldMatchingEffects(controllers, 'on-checkup')) {
             const context: OnCheckupTriggerEffectContext = { type: 'on-checkup-trigger', sourcePlayer: playerId, effectName: name, sourceInstanceId, sourceToolInstanceId };
             controllers.effects.pushPendingEffect(effects, context);
         }
-        for (const { effects, name, sourceInstanceId } of this.getMatchingStadiumEffects(controllers, currentPlayer, 'on-checkup')) {
+        for (const { effects, name, sourceInstanceId } of this.getMatchingStadiumEffects(controllers, 'on-checkup')) {
             const context: OnCheckupTriggerEffectContext = { type: 'on-checkup-trigger', sourcePlayer: currentPlayer, effectName: name, sourceInstanceId };
             controllers.effects.pushPendingEffect(effects, context);
         }

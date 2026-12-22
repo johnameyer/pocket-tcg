@@ -2,6 +2,7 @@ import { expect } from 'chai';
 import { TriggerProcessor } from '../../src/effects/trigger-processor.js';
 import { EndOfTurnTriggerEffectContext } from '../../src/effects/effect-context.js';
 import { Effect } from '../../src/repository/effect-types.js';
+import { TurnScope } from '../../src/repository/card-types.js';
 import { Controllers } from '../../src/controllers/controllers.js';
 import { MockCardRepository } from '../mock-repository.js';
 
@@ -117,7 +118,7 @@ describe('TriggerProcessor context fields (passive-effect cleanup)', () => {
                             target: { type: 'fixed', player: 'self', position: 'source' },
                             operation: 'heal',
                         }],
-                        trigger: { type: 'end-of-turn' },
+                        trigger: { type: 'end-of-turn', turn: 'own' },
                     },
                 },
             });
@@ -136,7 +137,7 @@ describe('TriggerProcessor context fields (passive-effect cleanup)', () => {
                     : null,
             });
 
-            TriggerProcessor.processEndOfTurn(controllers, 0);
+            TriggerProcessor.processEndOfTurn(controllers);
 
             expect(pushed).to.have.length(1, 'expected exactly one pending effect');
             const ctx = pushed[0].context;
@@ -156,7 +157,7 @@ describe('TriggerProcessor context fields (passive-effect cleanup)', () => {
                     : null,
             });
 
-            TriggerProcessor.processEndOfTurn(controllers, 0);
+            TriggerProcessor.processEndOfTurn(controllers);
 
             expect(pushed).to.have.length(1, 'expected exactly one pending effect');
             const ctx = pushed[0].context;
@@ -195,7 +196,7 @@ describe('TriggerProcessor context fields (passive-effect cleanup)', () => {
                                 target: { type: 'fixed', player: 'self', position: 'source' },
                                 operation: 'heal',
                             }],
-                            trigger: { type: 'end-of-turn' },
+                            trigger: { type: 'end-of-turn', turn: 'own' },
                         },
                     },
                 },
@@ -212,7 +213,7 @@ describe('TriggerProcessor context fields (passive-effect cleanup)', () => {
                 getAttachedTool: () => null,
             });
 
-            TriggerProcessor.processEndOfTurn(controllers, 0);
+            TriggerProcessor.processEndOfTurn(controllers);
 
             expect(pushed).to.have.length(1, 'expected exactly one pending effect');
             const ctx = pushed[0].context;
@@ -248,7 +249,7 @@ describe('TriggerProcessor context fields (passive-effect cleanup)', () => {
                             target: { type: 'fixed', player: 'self', position: 'active' },
                             operation: 'heal',
                         }],
-                        trigger: { type: 'end-of-turn' },
+                        trigger: { type: 'end-of-turn', turn: 'own' },
                     },
                 },
             });
@@ -265,7 +266,7 @@ describe('TriggerProcessor context fields (passive-effect cleanup)', () => {
                 getActiveStadium: () => ({ templateId: STADIUM_ID, instanceId: stadiumInstanceId, owner: 0 }),
             });
 
-            TriggerProcessor.processEndOfTurn(controllers, 0);
+            TriggerProcessor.processEndOfTurn(controllers);
 
             expect(pushed).to.have.length(1, 'expected exactly one pending effect (stadium)');
             const ctx = pushed[0].context;
@@ -282,12 +283,92 @@ describe('TriggerProcessor context fields (passive-effect cleanup)', () => {
                 getActiveStadium: () => ({ templateId: STADIUM_ID, instanceId: stadiumInstanceId, owner: 0 }),
             });
 
-            TriggerProcessor.processEndOfTurn(controllers, 0);
+            TriggerProcessor.processEndOfTurn(controllers);
 
             expect(pushed).to.have.length(1);
             const ctx = pushed[0].context;
             // CURRENTLY FAILING: createCardPlayedContext never sets sourceInstanceId
             expect(ctx.sourceInstanceId, 'sourceInstanceId should equal the stadium instanceId').to.equal(stadiumInstanceId);
+        });
+    });
+
+    // -------------------------------------------------------------------
+    // Turn scope
+    // -------------------------------------------------------------------
+    describe('Turn scope — processEndOfTurn', () => {
+        const CREATURE_ID = 'scoped-creature';
+        const STADIUM_ID = 'scoped-stadium';
+        const heal = {
+            type: 'hp',
+            amount: { type: 'constant', value: 10 },
+            target: { type: 'fixed', player: 'self', position: 'source' },
+            operation: 'heal',
+        } as const;
+
+        function buildScopedRepo(turn: TurnScope) {
+            return new MockCardRepository({
+                creatures: {
+                    [CREATURE_ID]: {
+                        templateId: CREATURE_ID,
+                        name: 'Scoped Creature',
+                        maxHp: 60,
+                        type: 'colorless',
+                        retreatCost: 1,
+                        attacks: [],
+                        ability: { name: 'Scoped Ability', effects: [ heal ], trigger: { type: 'end-of-turn', turn }},
+                    },
+                },
+                stadiums: {
+                    [STADIUM_ID]: { templateId: STADIUM_ID, name: 'Scoped Stadium', effects: [ heal ], trigger: { type: 'end-of-turn', turn }},
+                },
+            });
+        }
+
+        const firedPlayers = (turn: TurnScope, currentTurn: number) => {
+            const { controllers, pushed } = buildMinimalControllers({
+                repository: buildScopedRepo(turn),
+                fieldCards: [{ instanceId: 'creature-inst-1', templateId: CREATURE_ID }],
+                currentTurn,
+            });
+            TriggerProcessor.processEndOfTurn(controllers);
+            return pushed.map(({ context }) => context.sourcePlayer);
+        };
+
+        it('should trigger each player\'s field with the turn player\'s first', () => {
+            expect(firedPlayers('each', 0)).to.deep.equal([ 0, 1 ]);
+            expect(firedPlayers('each', 1)).to.deep.equal([ 1, 0 ]);
+        });
+
+        it('should trigger only the turn player\'s field for own', () => {
+            expect(firedPlayers('own', 1)).to.deep.equal([ 1 ]);
+        });
+
+        it('should trigger only the other player\'s field for opponent', () => {
+            expect(firedPlayers('opponent', 1)).to.deep.equal([ 0 ]);
+        });
+
+        describe('of a stadium', () => {
+            const stadiumFired = (turn: TurnScope, owner: number, currentTurn: number) => {
+                const { controllers, pushed } = buildMinimalControllers({
+                    repository: buildScopedRepo(turn),
+                    getActiveStadium: () => ({ templateId: STADIUM_ID, instanceId: 'stadium-inst-1', owner }),
+                    currentTurn,
+                });
+                TriggerProcessor.processEndOfTurn(controllers);
+                return pushed.length === 1;
+            };
+
+            it('should trigger on its owner\'s turn for own and each only', () => {
+                expect(stadiumFired('own', 0, 0)).to.be.true;
+                expect(stadiumFired('each', 0, 0)).to.be.true;
+                expect(stadiumFired('opponent', 0, 0)).to.be.false;
+            });
+
+            it('should trigger on its owner\'s opponent\'s turn for opponent and each only', () => {
+                expect(stadiumFired('opponent', 0, 1)).to.be.true;
+                expect(stadiumFired('each', 0, 1)).to.be.true;
+                expect(stadiumFired('own', 0, 1)).to.be.false;
+            });
         });
     });
 });

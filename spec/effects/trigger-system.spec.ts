@@ -34,7 +34,7 @@ describe('Trigger System', () => {
                             target: { type: 'fixed', player: 'self', position: 'source' }, 
                             operation: 'heal', 
                         }],
-                        trigger: { type: 'end-of-turn', ownTurnOnly: true },
+                        trigger: { type: 'end-of-turn', turn: 'own' },
                     },
                 },
             });
@@ -74,7 +74,7 @@ describe('Trigger System', () => {
                             target: { type: 'fixed', player: 'self', position: 'source' }, 
                             operation: 'heal', 
                         }],
-                        trigger: { type: 'end-of-turn', ownTurnOnly: true },
+                        trigger: { type: 'end-of-turn', turn: 'own' },
                     },
                 },
             });
@@ -113,7 +113,7 @@ describe('Trigger System', () => {
                                 target: { type: 'fixed', player: 'self', position: 'source' },
                                 operation: 'heal',
                             }],
-                            trigger: { type: 'end-of-turn' },
+                            trigger: { type: 'end-of-turn', turn: 'own' },
                         },
                     },
                 },
@@ -232,7 +232,7 @@ describe('Trigger System', () => {
                                 target: { type: 'fixed', player: 'self', position: 'source' },
                                 operation: 'heal',
                             }],
-                            trigger: { type: 'end-of-turn' },
+                            trigger: { type: 'end-of-turn', turn: 'own' },
                         },
                     },
                 },
@@ -246,7 +246,7 @@ describe('Trigger System', () => {
                             target: { type: 'fixed', player: 'self', position: 'source' }, 
                             operation: 'heal', 
                         }],
-                        trigger: { type: 'end-of-turn', ownTurnOnly: true },
+                        trigger: { type: 'end-of-turn', turn: 'own' },
                     },
                 },
             });
@@ -264,7 +264,7 @@ describe('Trigger System', () => {
             expect(state.field.creatures[0][0].damageTaken).to.equal(35, 'Should heal 15 HP total (10 from ability + 5 from tool)');
         });
 
-        it('should respect ownTurnOnly restriction', () => {
+        it('should respect the own turn scope', () => {
             const testRepository = new MockCardRepository({
                 creatures: {
                     'basic-creature': {
@@ -286,18 +286,7 @@ describe('Trigger System', () => {
                             target: { type: 'fixed', player: 'self', position: 'source' }, 
                             operation: 'heal', 
                         }],
-                        trigger: { type: 'end-of-turn', ownTurnOnly: true },
-                    },
-                    'any-turn-tool': {
-                        templateId: 'any-turn-tool',
-                        name: 'Any Turn Tool',
-                        effects: [{ 
-                            type: 'hp', 
-                            amount: { type: 'constant', value: 5 }, 
-                            target: { type: 'fixed', player: 'self', position: 'source' }, 
-                            operation: 'heal', 
-                        }],
-                        trigger: { type: 'end-of-turn', ownTurnOnly: false },
+                        trigger: { type: 'end-of-turn', turn: 'own' },
                     },
                 },
             });
@@ -308,7 +297,6 @@ describe('Trigger System', () => {
                 stateCustomizer: StateBuilder.combine(
                     StateBuilder.withCreatures(0, 'basic-creature', [ 'basic-creature' ]),
                     StateBuilder.withTool('basic-creature-0', 'owner-only-tool'),
-                    StateBuilder.withTool('basic-creature-0-0', 'any-turn-tool'),
                     StateBuilder.withDamage('basic-creature-0', 30),
                 ),
             });
@@ -376,7 +364,7 @@ describe('Trigger System', () => {
                                 target: { type: 'fixed', player: 'self', position: 'source' },
                                 operation: 'heal',
                             }],
-                            trigger: { type: 'start-of-turn', ownTurnOnly: true },
+                            trigger: { type: 'start-of-turn', turn: 'own' },
                         },
                     },
                 },
@@ -415,7 +403,7 @@ describe('Trigger System', () => {
                                 target: { type: 'fixed', player: 'self', position: 'source' },
                                 operation: 'heal',
                             }],
-                            trigger: { type: 'start-of-turn', ownTurnOnly: true },
+                            trigger: { type: 'start-of-turn', turn: 'own' },
                         },
                     },
                 },
@@ -762,7 +750,7 @@ describe('Trigger System', () => {
                                 target: { type: 'fixed', player: 'self', position: 'source' },
                                 operation: 'heal',
                             }],
-                            trigger: { type: 'on-checkup', ownTurnOnly: true },
+                            trigger: { type: 'on-checkup', turn: 'own' },
                         },
                     },
                 },
@@ -799,7 +787,7 @@ describe('Trigger System', () => {
                                 target: { type: 'fixed', player: 'self', position: 'source' },
                                 operation: 'heal',
                             }],
-                            trigger: { type: 'on-checkup' },
+                            trigger: { type: 'on-checkup', turn: 'each' },
                         },
                     },
                 },
@@ -928,7 +916,7 @@ describe('First-turn-only end-of-turn triggers', () => {
                 retreatCost: 1,
                 ability: {
                     name: 'Opening Charge',
-                    trigger: { type: 'end-of-turn', firstTurnOnly: true },
+                    trigger: { type: 'end-of-turn', turn: 'own', firstTurnOnly: true },
                     effects: [{
                         type: 'energy-attach',
                         energyType: 'lightning',

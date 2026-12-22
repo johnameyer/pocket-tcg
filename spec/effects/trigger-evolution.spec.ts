@@ -55,7 +55,7 @@ describe('Triggers of an evolved creature', () => {
             'mending-charm': {
                 templateId: 'mending-charm',
                 name: 'Mending Charm',
-                trigger: { type: 'end-of-turn' },
+                trigger: { type: 'end-of-turn', turn: 'own' },
                 effects: [{ type: 'hp', operation: 'heal', amount: { type: 'constant', value: 20 }, target: { type: 'fixed', player: 'self', position: 'source' }}],
             },
         },

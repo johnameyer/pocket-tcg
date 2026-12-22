@@ -307,8 +307,8 @@ const endTurnEffects = {
     run: (controllers: Controllers) => {
         const currentPlayer = controllers.turn.get();
         
-        // Trigger end-of-turn effects for the current player's creatures (tools + abilities) and the stadium
-        TriggerProcessor.processEndOfTurn(controllers, currentPlayer);
+        // Trigger the end-of-turn effects (tools + abilities of both players' creatures, and the stadium) that apply to this turn
+        TriggerProcessor.processEndOfTurn(controllers);
         EffectQueueProcessor.processQueue(controllers);
         
         // Clear guaranteed coin flip heads at end of turn (Will supporter effect)
@@ -447,11 +447,9 @@ const gameTurn = loop<Controllers>({
                 controllers.effects.processDueDelayedEffects(controllers, 'start-of-turn');
                 EffectQueueProcessor.processQueue(controllers);
                 
-                // Trigger start-of-turn effects for both players' creatures (after draw)
-                for (const playerId of [ currentPlayer, opponentId ]) {
-                    TriggerProcessor.processStartOfTurn(controllers, playerId);
-                    EffectQueueProcessor.processQueue(controllers);
-                }
+                // Trigger the start-of-turn effects that apply to this turn (after draw)
+                TriggerProcessor.processStartOfTurn(controllers);
+                EffectQueueProcessor.processQueue(controllers);
             },
         },
         
@@ -467,10 +465,8 @@ const gameTurn = loop<Controllers>({
             run: (controllers: Controllers) => {
                 const currentPlayer = controllers.turn.get();
                 
-                // Trigger on-checkup effects for both players' creatures
-                for (let playerId = 0; playerId < 2; playerId++) {
-                    TriggerProcessor.processOnCheckup(controllers, playerId);
-                }
+                // Trigger the on-checkup effects that apply to this turn's checkup
+                TriggerProcessor.processOnCheckup(controllers);
                 
                 // Process any effects that were triggered during the checkup phase
                 EffectQueueProcessor.processQueue(controllers);

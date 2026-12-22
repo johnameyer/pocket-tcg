@@ -9,20 +9,26 @@ import { FieldPosition } from './criteria/field-target-criteria.js';
 export type OperationType = 'heal' | 'damage' | 'attach' | 'discard';
 
 /**
+ * Whose turn a phase trigger (end of turn, start of turn, checkup) activates on, relative to the trigger's owner:
+ * `own` on the owner's turn, `opponent` on the opponent's turn, `each` on every turn.
+ */
+export type TurnScope = 'own' | 'opponent' | 'each';
+
+/**
  * Represents a trigger condition that determines when an effect should activate.
  */
 export type Trigger =
     | { type: 'manual', unlimited: boolean }
     /** `firstTurnOnly`: only at the end of the owner's own first turn, whether they went first or second */
-    | { type: 'end-of-turn', ownTurnOnly?: boolean, firstTurnOnly?: boolean }
+    | { type: 'end-of-turn', turn: TurnScope, firstTurnOnly?: boolean }
     | { type: 'damaged' }
     | { type: 'passive' }
     | { type: 'energy-attachment', energyType?: string }
     | { type: 'on-evolution' }
-    | { type: 'start-of-turn', ownTurnOnly?: boolean }
+    | { type: 'start-of-turn', turn: TurnScope }
     | { type: 'on-play', filterEvolution?: boolean }
     | { type: 'before-knockout' }
-    | { type: 'on-checkup', ownTurnOnly?: boolean }
+    | { type: 'on-checkup', turn: TurnScope }
     | { type: 'on-retreat' }
     | { type: 'on-attack' };
 
