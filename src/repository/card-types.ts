@@ -15,20 +15,27 @@ export type OperationType = 'heal' | 'damage' | 'attach' | 'discard';
 export type TurnScope = 'own' | 'opponent' | 'each';
 
 /**
+ * Whose perspective the effects of a phase trigger resolve from, i.e. who `self` is: the trigger's `owner`
+ * (the default; "you" / "your opponent" read relative to the card) or the `turn-player` whose turn it is
+ * ("that player" / "their" for cards that act for each player's turn).
+ */
+export type TurnPerspective = 'owner' | 'turn-player';
+
+/**
  * Represents a trigger condition that determines when an effect should activate.
  */
 export type Trigger =
     | { type: 'manual', unlimited: boolean }
     /** `firstTurnOnly`: only at the end of the owner's own first turn, whether they went first or second */
-    | { type: 'end-of-turn', turn: TurnScope, firstTurnOnly?: boolean }
+    | { type: 'end-of-turn', turn: TurnScope, perspective?: TurnPerspective, firstTurnOnly?: boolean }
     | { type: 'damaged' }
     | { type: 'passive' }
     | { type: 'energy-attachment', energyType?: string }
     | { type: 'on-evolution' }
-    | { type: 'start-of-turn', turn: TurnScope }
+    | { type: 'start-of-turn', turn: TurnScope, perspective?: TurnPerspective }
     | { type: 'on-play', filterEvolution?: boolean }
     | { type: 'before-knockout' }
-    | { type: 'on-checkup', turn: TurnScope }
+    | { type: 'on-checkup', turn: TurnScope, perspective?: TurnPerspective }
     | { type: 'on-retreat' }
     | { type: 'on-attack' };
 

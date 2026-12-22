@@ -1,4 +1,4 @@
-import type { TurnScope } from '../repository/card-types.js';
+import type { TurnPerspective, TurnScope } from '../repository/card-types.js';
 
 /**
  * Checks whether a phase trigger (end of turn, start of turn, checkup) applies to the turn it is happening in.
@@ -17,4 +17,16 @@ export function matchesTurnScope(scope: TurnScope, ownerPlayer: number, turnPlay
         case 'each':
             return true;
     }
+}
+
+/**
+ * Resolves who a phase trigger's effects act as (the effect context's source player).
+ *
+ * @param perspective Whose perspective the trigger resolves from, defaulting to its owner
+ * @param ownerPlayer The player the trigger belongs to
+ * @param turnPlayer The player whose turn it is
+ * @returns The player the effects resolve for
+ */
+export function resolveTurnPerspective(perspective: TurnPerspective = 'owner', ownerPlayer: number, turnPlayer: number): number {
+    return perspective === 'turn-player' ? turnPlayer : ownerPlayer;
 }
