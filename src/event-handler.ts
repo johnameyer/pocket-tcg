@@ -174,11 +174,12 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
             // Process any on-attack triggered effects before the attack's own effects
             EffectQueueProcessor.processQueue(controllers);
 
-            // Process the attack's effects
+            // Process the attack's effects, including the ones they hand on (a coin flip's bonus damage, say), so all their damage is gathered
             EffectApplier.applyEffects(attack.effects ?? [], controllers, context);
+            EffectQueueProcessor.processQueue(controllers);
             const damageDealt = CreatureDamage.settleAttack(controllers, context);
 
-            // Process any effects triggered by the attack's effects or by its damage (Rocky Helmet, Poison Barb, etc.)
+            // Process any effects triggered by the attack's damage (Rocky Helmet, Poison Barb, etc.)
             EffectQueueProcessor.processQueue(controllers);
 
             // Process before-knockout triggers for any cards knocked out during this attack

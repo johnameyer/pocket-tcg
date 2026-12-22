@@ -60,6 +60,12 @@ describe('Attack damage model', () => {
             'resolved-striker': fireAttacker('resolved-striker', 0, [ damageEffect(70, { type: 'resolved', targets: [{ playerId: 1, fieldIndex: 0 }] }) ]),
             'chosen-striker': fireAttacker('chosen-striker', 0, [ damageEffect(70, { type: 'single-choice', chooser: 'self', criteria: { player: 'opponent', location: 'field' }}) ]),
             'split-striker': fireAttacker('split-striker', 30, [ damageEffect(20, opponentActive), damageEffect(20, { type: 'contextual', reference: 'defender' }) ]),
+            'conditional-striker': fireAttacker('conditional-striker', 50, [{
+                type: 'conditional-delegation',
+                condition: { type: 'count', countType: 'damage', fieldCriteria: { player: 'opponent', position: 'active' }},
+                trueEffects: [ damageEffect(30, opponentActive) ],
+                falseEffects: [],
+            }]),
             'bench-striker': fireAttacker('bench-striker', 0, [ damageEffect(40, { type: 'all-matching', criteria: { player: 'opponent', position: 'bench' }}) ]),
             'plain-defender': creature('plain-defender', {}),
             'weak-defender': creature('weak-defender', { weakness: 'fire' }),
@@ -152,6 +158,28 @@ describe('Attack damage model', () => {
             // Reported once (to each player), with the whole of the damage
             expect(new Set(messages.filter(message => message.includes('used Strike')))).to.have.length(1);
             expect(messages.find(message => message.includes('used Strike'))).to.include('for 90 damage!');
+        });
+    });
+
+    describe('damage handed on by an effect', () => {
+        const attackDamaged = (defender: string, damage: number) => runTestGame({
+            actions: [ new AttackResponseMessage(0) ],
+            customRepository: repository,
+            stateCustomizer: StateBuilder.combine(
+                StateBuilder.withCreatures(0, 'conditional-striker'),
+                StateBuilder.withCreatures(1, defender),
+                StateBuilder.withEnergy('conditional-striker-0', { fire: 1 }),
+                StateBuilder.withDamage(`${defender}-1`, damage),
+            ),
+        }).state.field.creatures[1][0].damageTaken;
+
+        it('is judged against the state before the attack and gets weakness once', () => {
+            expect(attackDamaged('weak-defender', 0)).to.equal(50 + 20);
+            expect(attackDamaged('weak-defender', 10)).to.equal(10 + 50 + 30 + 20);
+        });
+
+        it('is reduced once with the rest of the attack\'s damage', () => {
+            expect(attackDamaged('armored-defender', 10)).to.equal(10 + 50 + 30 - 20);
         });
     });
 
