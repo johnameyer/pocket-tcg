@@ -9,6 +9,7 @@ import { shuffleEffectHandler } from './shuffle-effect-handler.js';
 import { switchEffectHandler } from './switch-effect-handler.js';
 import { energyTransferEffectHandler } from './energy-transfer-effect-handler.js';
 import { evolutionSkipEffectHandler } from './evolution-skip-effect-handler.js';
+import { settleAttackEffectHandler } from './settle-attack-effect-handler.js';
 import { endTurnEffectHandler } from './end-turn-effect-handler.js';
 import { coinFlipManipulationEffectHandler } from './coin-flip-manipulation-effect-handler.js';
 import { toolDiscardEffectHandler } from './tool-discard-effect-handler.js';
@@ -38,6 +39,7 @@ export const effectHandlers: EffectHandlerMap = {
     'energy-transfer': energyTransferEffectHandler,
     'evolution-skip': evolutionSkipEffectHandler,
     'end-turn': endTurnEffectHandler,
+    'settle-attack': settleAttackEffectHandler,
     'coin-flip-manipulation': coinFlipManipulationEffectHandler,
     'tool-discard': toolDiscardEffectHandler,
     'stadium-discard': stadiumDiscardEffectHandler,

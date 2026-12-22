@@ -1,11 +1,11 @@
-import { Effect } from '../repository/effect-types.js';
+import { ExecutableEffect } from '../repository/effect-types.js';
 
 // Base context shared by all effect call sites
 type BaseEffectContext = {
     sourcePlayer: number;
     effectName: string; // TODO: consider removing from trigger contexts (name varies per source; two .includes() flag checks in attack-damage-resolver/field-target-resolver need replacing first)
     /** Optional effects to resume after a wrapped choice/selection chain completes */
-    selectionContinuationEffects?: Effect[];
+    selectionContinuationEffects?: ExecutableEffect[];
     /** How many cards the latest move-cards effect earlier in this sequence of effects moved; absent until one has */
     movedCount?: number;
     // sourceInstanceId and sourceToolInstanceId are NOT on the base type — each context type

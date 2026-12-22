@@ -678,6 +678,26 @@ export type Effect<TContextualRefs extends string = string> =
     | RegisterPassiveEffect;
 
 /**
+ * Closes an attack: lands all the damage the attack gathered, then processes what that damage triggers, any knockouts
+ * and the attack's result. Engine-internal: it is not part of `Effect`, so card data cannot declare it. The engine appends it as the last effect of an attack's own
+ * effects (see `ExecutableEffect`), so it waits for every effect before it, including ones that wait on a player's choice.
+ * @property {string} type - Always 'settle-attack' to identify this effect type
+ * @property {string} attackerName - Name of the attacking creature, for the attack's result message
+ * @property {string} attackName - Name of the attack, for the attack's result message
+ */
+export type SettleAttackEffect = {
+    type: 'settle-attack';
+    attackerName: string;
+    attackName: string;
+};
+
+/** Effects only the engine creates; card data cannot declare them */
+export type InternalEffect = SettleAttackEffect;
+
+/** Anything the engine can run: the effects cards declare, and the engine's own */
+export type ExecutableEffect = Effect | InternalEffect;
+
+/**
  * Represents an effect that requires target selection before it can be applied.
  * These effects are stored in a pending state until the target is selected.
  * @property {number} sourcePlayer - The player who initiated the effect

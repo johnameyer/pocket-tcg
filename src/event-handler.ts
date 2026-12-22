@@ -3,10 +3,11 @@ import { EventHandler, buildEventHandler } from '@cards-ts/core';
 import { Controllers } from './controllers/controllers.js';
 import { ResponseMessage } from './messages/response-message.js';
 import { SelectActiveCardResponseMessage, SetupCompleteResponseMessage, EvolveResponseMessage, AttackResponseMessage, PlayCardResponseMessage, EndTurnResponseMessage, AttachEnergyResponseMessage, UseAbilityResponseMessage, SelectTargetResponseMessage, RetreatResponseMessage, SelectEnergyResponseMessage, SelectCardResponseMessage, SelectChoiceResponseMessage } from './messages/response/index.js';
-import { AttackResultMessage, EvolutionMessage, CardPlayedMessage, ToolPlayedMessage, SwitchMessage, ConfusionSelfDamageMessage, TurnEndedMessage, EnergyAttachedMessage } from './messages/status/index.js';
+import { EvolutionMessage, CardPlayedMessage, ToolPlayedMessage, SwitchMessage, ConfusionSelfDamageMessage, TurnEndedMessage, EnergyAttachedMessage } from './messages/status/index.js';
 import { GameCard } from './controllers/card-types.js';
 import { EffectApplier } from './effects/effect-applier.js';
 import { AttackEffectContext, AbilityEffectContext, CardPlayedEffectContext } from './effects/effect-context.js';
+import { InternalEffect } from './repository/effect-types.js';
 import { TriggerProcessor } from './effects/trigger-processor.js';
 import { EnergyRequirementType } from './controllers/energy-controller.js';
 import { AttackDamageResolver } from './effects/attack-damage-resolver.js';
@@ -174,42 +175,13 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
             // Process any on-attack triggered effects before the attack's own effects
             EffectQueueProcessor.processQueue(controllers);
 
-            // Process the attack's effects, including the ones they hand on (a coin flip's bonus damage, say), so all their damage is gathered
-            EffectApplier.applyEffects(attack.effects ?? [], controllers, context);
-            EffectQueueProcessor.processQueue(controllers);
-            const damageDealt = CreatureDamage.settleAttack(controllers, context);
+            /*
+             * The attack's effects, then its settling: queued behind the effects so that damage from any of them,
+             * including ones that wait on a player's choice, is gathered before it lands
+             */
+            const settle: InternalEffect = { type: 'settle-attack', attackerName: playerCard.data.name, attackName: attack.name };
+            EffectApplier.applyEffects([ ...(attack.effects ?? []), settle ], controllers, context);
 
-            // Process any effects triggered by the attack's damage (Rocky Helmet, Poison Barb, etc.)
-            EffectQueueProcessor.processQueue(controllers);
-
-            // Process before-knockout triggers for any cards knocked out during this attack
-            for (let playerId = 0; playerId < controllers.players.count; playerId++) {
-                for (const [ fieldIndex, card ] of controllers.field.getCards(playerId).entries()) {
-                    if (card.damageTaken >= controllers.field.getMaxHp(playerId, fieldIndex)) {
-                        TriggerProcessor.processBeforeKnockout(
-                            controllers,
-                            playerId,
-                            card.instanceId,
-                            card.templateId,
-                            playerCard.instanceId,
-                            sourceHandler,
-                        );
-                    }
-                }
-            }
-            EffectQueueProcessor.processQueue(controllers);
-            
-            // The Defending creature may have been moved by the attack's effects
-            const defenderIndex = controllers.field.getCards(targetId).findIndex(card => card.instanceId === targetCard.instanceId);
-            const remainingHp = Math.max(0, controllers.field.getMaxHp(targetId, defenderIndex) - controllers.field.getCardByPosition(targetId, defenderIndex).damageTaken);
-            controllers.players.messageAll(new AttackResultMessage(
-                playerCard.data.name,
-                attack.name,
-                damageDealt,
-                targetCard.data.name,
-                remainingHp,
-            ));
-            
             controllers.turnState.setShouldEndTurn(true);
         },
     },

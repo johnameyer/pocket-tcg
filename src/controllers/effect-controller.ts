@@ -1,5 +1,5 @@
 import { GlobalController, GenericControllerProvider } from '@cards-ts/core';
-import { Effect, ModifierEffect } from '../repository/effect-types.js';
+import { Effect, ExecutableEffect, ModifierEffect } from '../repository/effect-types.js';
 import { EffectContext } from '../effects/effect-context.js';
 import { Duration } from '../repository/duration-types.js';
 import { getRelativePlayer } from '../utils/player-target-utils.js';
@@ -10,7 +10,7 @@ import type { Controllers } from './controllers.js';
  * Used for effects that trigger other effects (e.g., damage effects triggering reactions).
  */
 export type PendingEffect = {
-    effects: Effect[];
+    effects: ExecutableEffect[];
     context: EffectContext;
 };
 
@@ -102,7 +102,7 @@ export type ScheduledDelayedEffect = {
     id: string;
     sourcePlayer: number;
     effectName: string;
-    effects: Effect[];
+    effects: ExecutableEffect[];
     context: EffectContext;
     createdTurn: number;
     dueTurn: number;
@@ -143,7 +143,7 @@ export class EffectController extends GlobalController<EffectState, EffectContro
      * @param effects Array of effects to apply
      * @param context Context for the effects
      */
-    public pushPendingEffect(effects: Effect[], context: EffectContext): void {
+    public pushPendingEffect(effects: ExecutableEffect[], context: EffectContext): void {
         this.state.immediatelyPendingEffects.push({ effects, context });
     }
 

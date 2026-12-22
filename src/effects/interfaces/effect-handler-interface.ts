@@ -1,6 +1,6 @@
 import { Controllers } from '../../controllers/controllers.js';
 import { HandlerData } from '../../game-handler.js';
-import { Effect, ModifierEffect } from '../../repository/effect-types.js';
+import { Effect, ExecutableEffect, ModifierEffect } from '../../repository/effect-types.js';
 import { FieldTarget } from '../../repository/targets/field-target.js';
 import { EnergyTarget } from '../../repository/targets/energy-target.js';
 import { CardTarget } from '../../repository/targets/card-target.js';
@@ -15,7 +15,7 @@ import { FieldCard } from '../../controllers/field-controller.js';
  * This ensures that we have a handler for each effect type.
  */
 export type EffectHandlerMap = {
-    [K in Effect['type']]: EffectHandler<Extract<Effect, { type: K }>>;
+    [K in ExecutableEffect['type']]: EffectHandler<Extract<ExecutableEffect, { type: K }>>;
 };
 
 /**
@@ -97,7 +97,7 @@ export interface ResolutionRequirement {
  * Each handler is responsible for a specific effect type and encapsulates
  * all logic related to that effect type.
  */
-export interface EffectHandler<T extends Effect | ModifierEffect> {
+export interface EffectHandler<T extends ExecutableEffect | ModifierEffect> {
     /**
      * Get the resolution requirements for an effect.
      * This defines what targets need to be resolved before the effect can be applied.
@@ -134,7 +134,7 @@ export interface EffectHandler<T extends Effect | ModifierEffect> {
  * Abstract base class for effect handlers.
  * Provides common functionality for all handlers.
  */
-export abstract class AbstractEffectHandler<T extends Effect | ModifierEffect> implements EffectHandler<T> {
+export abstract class AbstractEffectHandler<T extends ExecutableEffect | ModifierEffect> implements EffectHandler<T> {
     abstract getResolutionRequirements(effect: T): ResolutionRequirement[];
     abstract apply(controllers: Controllers, effect: T, context: EffectContext): EffectOutcome | void;
     
