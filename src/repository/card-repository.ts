@@ -1,7 +1,33 @@
 import { getCreatureTypes } from '../utils/creature-utils.js';
 import { CreatureData, SupporterData, ItemData, ToolData, StadiumData } from './card-types.js';
 
+/**
+ * The creature a Fossil item is while it is in play: a Colorless Basic with no attacks, no weakness, that cannot
+ * retreat and that its player may discard from play at any time during their turn (a manual ability, so it
+ * leaves through the same removal path as any other card leaving the field).
+ */
+function fossilAsCreature(item: ItemData & { fossil: NonNullable<ItemData['fossil']> }): CreatureData {
+    return {
+        templateId: item.templateId,
+        name: item.name,
+        maxHp: item.fossil.maxHp,
+        type: 'colorless',
+        retreatCost: 0,
+        cannotRetreat: true,
+        attacks: [],
+        ability: {
+            name: 'Discard from play',
+            description: 'Discard this card from play.',
+            trigger: { type: 'manual', unlimited: true },
+            effects: [{ type: 'remove-field-card', target: { type: 'fixed', player: 'self', position: 'source' }, destination: 'discard' }],
+        },
+    };
+}
+
 export class CardRepository {
+    /** Every card that can be on the field as a creature: the declared creatures and the Fossil items, which play as creatures */
+    private fieldCreatureData: Record<string, CreatureData> = {};
+
     private creatureNameMap: Record<string, CreatureData> = {};
 
     private evolutionsOfMap: Record<string, string[]> = {};
@@ -15,8 +41,15 @@ export class CardRepository {
         private fieldCardToolData: Record<string, ToolData> = {},
         private stadiumData: Record<string, StadiumData> = {},
     ) {
+        this.fieldCreatureData = { ...creatureData };
+        for (const [ templateId, item ] of Object.entries(itemData)) {
+            if (item.fossil) {
+                this.fieldCreatureData[templateId] = fossilAsCreature({ ...item, fossil: item.fossil });
+            }
+        }
+
         // Build name-to-creature map at instantiation time for efficient lookups
-        for (const creature of Object.values(creatureData)) {
+        for (const creature of Object.values(this.fieldCreatureData)) {
             // Store first occurrence of each name (multiple creatures may share the same name)
             if (!(creature.name in this.creatureNameMap)) {
                 this.creatureNameMap[creature.name] = creature;
@@ -24,7 +57,7 @@ export class CardRepository {
         }
         
         // Build reverse evolution map: creatureName -> [IDs that evolve from it]
-        for (const [ templateId, creature ] of Object.entries(creatureData)) {
+        for (const [ templateId, creature ] of Object.entries(this.fieldCreatureData)) {
             if (creature.previousStageName) {
                 if (!(creature.previousStageName in this.evolutionsOfMap)) {
                     this.evolutionsOfMap[creature.previousStageName] = [];
@@ -34,7 +67,7 @@ export class CardRepository {
         }
         
         // Build type map: creatureType -> [IDs of that type]
-        for (const [ templateId, creature ] of Object.entries(creatureData)) {
+        for (const [ templateId, creature ] of Object.entries(this.fieldCreatureData)) {
             for (const type of getCreatureTypes(creature)) {
                 if (!(type in this.typeMap)) {
                     this.typeMap[type] = [];
@@ -45,13 +78,16 @@ export class CardRepository {
     }
 
     public getCreature(templateId: string): CreatureData {
-        const fieldCard = this.creatureData[templateId];
+        const fieldCard = this.fieldCreatureData[templateId];
         if (!fieldCard) {
             throw new Error(`FieldCard not found: ${templateId}`);
         }
         return fieldCard;
     }
     
+    /**
+     * The ids of the creature cards (not the Fossil items, which are in `getAllItemIds`).
+     */
     public getAllCreatureIds(): string[] {
         return Object.keys(this.creatureData);
     }

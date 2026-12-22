@@ -135,6 +135,8 @@ export type CreatureData = {
     ability?: CreatureAbility;
     stage?: number;
     previousStageName?: string;
+    /** When set, this creature can never retreat (e.g. a played Fossil) */
+    cannotRetreat?: boolean;
     attributes?: {
         ex?: boolean;
         mega?: boolean;
@@ -156,14 +158,26 @@ export type SupporterData = {
 };
 
 /**
+ * How a Fossil item plays as a creature. A Fossil is played onto the Bench as a Colorless Basic creature
+ * with this much HP; its other creature fields (no attacks, no retreat, discardable) are the same for every Fossil.
+ */
+export type FossilData = {
+    maxHp: number;
+};
+
+/**
  * Represents an item card.
  * Item effects have no execution context, so contextual refs are disallowed.
+ *
+ * An item with `fossil` is a Fossil: playing it puts the item itself on the Bench as a creature
+ * instead of resolving `effects` (which should be empty). Creatures name it as their `previousStageName`.
  */
 export type ItemData = {
     templateId: string;
     name: string;
     description?: string;
     effects: Effect<never>[];
+    fossil?: FossilData;
 };
 
 /**

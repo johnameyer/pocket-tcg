@@ -1,5 +1,6 @@
 import { GenericControllerProvider, GlobalController } from '@cards-ts/core';
 import { CardRepository } from '../repository/card-repository.js';
+import { GameCard } from './card-types.js';
 
 export type CardRepositoryState = {};
 
@@ -69,6 +70,14 @@ export class CardRepositoryController extends GlobalController<CardRepositorySta
 
     getCard(id: string) {
         return this.repository.getCard(id);
+    }
+
+    /**
+     * A card leaving the field, as the card it is in a hand, deck or discard pile
+     * (a Fossil item is an item there, though it was a creature on the field).
+     */
+    toGameCard(templateId: string, instanceId: string): GameCard {
+        return { instanceId, templateId, type: this.repository.getCard(templateId).type };
     }
 
     /**

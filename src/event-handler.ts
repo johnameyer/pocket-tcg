@@ -27,6 +27,40 @@ const getSetupCreatureIds = (controllers: Controllers, playerId: number): string
     .map(card => card.templateId);
 
 /** Turn actions have to wait until the player has made any selection an effect asked for */
+/**
+ * Puts a card played from hand onto the Bench as a creature, then runs what happens when a creature enters play.
+ */
+const playToBench = (controllers: Controllers, playerId: number, templateId: string, instanceId: string, cardType: 'creature' | 'item'): void => {
+    controllers.field.addToBench(playerId, templateId, instanceId);
+    const { name } = controllers.cardRepository.getCreature(templateId);
+    controllers.players.messageAll(new CardPlayedMessage(
+        playerId,
+        `Player ${playerId + 1}`,
+        templateId,
+        name,
+        cardType,
+    ));
+
+    // Trigger on-play effects for the played creature
+    const justPlayedCard = controllers.field.getCards(playerId).find(c => c?.instanceId === instanceId);
+    if (justPlayedCard) {
+        TriggerProcessor.processOnPlay(
+            controllers,
+            playerId,
+            justPlayedCard.instanceId,
+            justPlayedCard.templateId,
+            false, // Not an evolution
+        );
+
+        // Process any effects that were triggered by on-play
+        EffectQueueProcessor.processQueue(controllers);
+
+        // Register the creature's passive ability, if it has one
+        const fieldPosition = controllers.field.getCards(playerId).findIndex(c => c.instanceId === justPlayedCard.instanceId);
+        registerPassiveAbility(controllers, playerId, fieldPosition);
+    }
+};
+
 const canTakeTurnAction = [
     EventHandler.isTurn('turn'),
     (controllers: Controllers) => !controllers.turnState.getPendingSelection(),
@@ -249,7 +283,8 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                     return false;
                 }),
                 EventHandler.validate('Bench is full', (controllers: Controllers, source: number, message: PlayCardResponseMessage) => {
-                    return message.cardType === 'creature' && !controllers.field.hasBenchSpace(source);
+                    const playsToBench = message.cardType === 'creature' || (message.cardType === 'item' && !!controllers.cardRepository.getItem(message.templateId).fossil);
+                    return playsToBench && !controllers.field.hasBenchSpace(source);
                 }),
                 EventHandler.validate('Cannot attach tool when creature already has one', (controllers: Controllers, source: number, message: PlayCardResponseMessage) => {
                     if (message.cardType !== 'tool') {
@@ -314,48 +349,18 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
             let cardInstanceId: string | undefined;
             let playedCard: GameCard | undefined;
             if (cardIndex !== -1) {
-                if (message.cardType === 'supporter' || message.cardType === 'item') {
+                if (message.cardType === 'supporter' || (message.cardType === 'item' && !controllers.cardRepository.getItem(message.templateId).fossil)) {
                     // For supporters and items, play and discard in one operation
                     playedCard = controllers.hand.playCardAndDiscard(sourceHandler, cardIndex);
                 } else {
-                    // For creatures and tools, just play (they go to field/attached)
+                    // For creatures, Fossils and tools, just play (they go to field/attached)
                     playedCard = controllers.hand.playCard(sourceHandler, cardIndex);
                 }
                 cardInstanceId = playedCard?.instanceId;
             }
             
             if (message.cardType === 'creature') {
-                controllers.field.addToBench(sourceHandler, message.templateId, cardInstanceId);
-                const { name } = controllers.cardRepository.getCreature(message.templateId);
-                controllers.players.messageAll(new CardPlayedMessage(
-                    sourceHandler,
-                    `Player ${sourceHandler + 1}`,
-                    message.templateId,
-                    name,
-                    'creature',
-                ));
-                
-                // Trigger on-play effects for the played creature
-                const justPlayedCards = controllers.field.getCards(sourceHandler);
-                const justPlayedCard = justPlayedCards.find(c => c?.instanceId === cardInstanceId);
-                if (justPlayedCard) {
-                    TriggerProcessor.processOnPlay(
-                        controllers,
-                        sourceHandler,
-                        justPlayedCard.instanceId,
-                        justPlayedCard.templateId,
-                        false, // Not an evolution
-                    );
-                    
-                    // Process any effects that were triggered by on-play
-                    EffectQueueProcessor.processQueue(controllers);
-                }
-                
-                // Register the creature's passive ability, if it has one
-                if (justPlayedCard) {
-                    const fieldPosition = controllers.field.getCards(sourceHandler).findIndex(c => c.instanceId === justPlayedCard.instanceId);
-                    registerPassiveAbility(controllers, sourceHandler, fieldPosition);
-                }
+                playToBench(controllers, sourceHandler, message.templateId, cardInstanceId!, 'creature');
             } else if (message.cardType === 'supporter') {
                 controllers.turnState.setSupporterPlayedThisTurn(true);
                 
@@ -380,6 +385,11 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
             } else if (message.cardType === 'item') {
                 // Apply item effects
                 const itemData = controllers.cardRepository.getItem(message.templateId);
+                if (itemData.fossil) {
+                    // A Fossil stays in play as a creature rather than resolving effects
+                    playToBench(controllers, sourceHandler, message.templateId, cardInstanceId!, 'item');
+                    return;
+                }
                 controllers.players.messageAll(new CardPlayedMessage(
                     sourceHandler,
                     `Player ${sourceHandler + 1}`,
@@ -873,7 +883,7 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                 }),
                 EventHandler.validate('Retreat is prevented', (controllers: Controllers, source: number, message: RetreatResponseMessage) => {
                     const handlerData = ControllerUtils.createPlayerView(controllers, source);
-                    return ActionValidator.isRetreatPrevented(handlerData, source);
+                    return ActionValidator.isRetreatPrevented(handlerData, controllers.cardRepository.cardRepository, source);
                 }),
                 EventHandler.validate('Insufficient energy to retreat', (controllers: Controllers, source: number, message: RetreatResponseMessage) => {
                     const handlerData = ControllerUtils.createPlayerView(controllers, source);

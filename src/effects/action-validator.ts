@@ -89,7 +89,7 @@ export class ActionValidator {
             return false; 
         }
         
-        if (this.isRetreatPrevented(handlerData, playerId)) {
+        if (this.isRetreatPrevented(handlerData, cardRepository, playerId)) {
             return false;
         }
         
@@ -97,14 +97,16 @@ export class ActionValidator {
     }
 
     /**
-     * Checks if the active creature is kept from retreating by a status condition or a retreat prevention effect.
+     * Checks if the active creature is kept from retreating by a status condition, a retreat prevention effect
+     * or being a creature that cannot retreat.
      */
-    static isRetreatPrevented(handlerData: HandlerData, playerId: number): boolean {
+    static isRetreatPrevented(handlerData: HandlerData, cardRepository: CardRepository, playerId: number): boolean {
+        const cannotRetreat = !!cardRepository.getCreature(getCurrentTemplateId(handlerData.field.creatures[playerId][0])).cannotRetreat;
         const statusEffects = (handlerData.statusEffects?.activeStatusEffects[playerId] as unknown as StatusEffect[]) || [];
         const isAsleep = statusEffects.some((e: StatusEffect) => e.type === 'sleep');
         const isParalyzed = statusEffects.some((e: StatusEffect) => e.type === 'paralysis');
         
-        return isAsleep || isParalyzed || PassiveEffectMatcher.getApplicableRetreatPreventions(handlerData, playerId, 0).length > 0;
+        return cannotRetreat || isAsleep || isParalyzed || PassiveEffectMatcher.getApplicableRetreatPreventions(handlerData, playerId, 0).length > 0;
     }
 
     /**
@@ -236,6 +238,10 @@ export class ActionValidator {
             return false; 
         }
         
+        if (itemData.fossil) {
+            return fieldHasBenchSpace(handlerData.field.creatures[playerId]);
+        }
+
         if (itemData.effects && itemData.effects.length > 0) {
             return EffectValidator.canApplyCardEffects(itemData.effects, this.withoutPlayedCard(handlerData, cardId, playerId), playerId, itemData.name, 'item', cardRepository);
         }

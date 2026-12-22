@@ -232,16 +232,10 @@ export class FieldController extends GlobalController<FieldState, FieldDependenc
 
     // Move a card (with its whole evolution stack) that has left the field to its destination
     private sendToDestination(playerId: number, card: InstancedFieldCard, destination: FieldCardDestination): void {
+        const gameCards = card.evolutionStack.map(stackCard => this.controllers.cardRepository.toGameCard(stackCard.templateId, stackCard.instanceId));
         if (destination === 'discard') {
-            this.controllers.discard.discardFieldCard(playerId, card);
-            return;
-        }
-        const gameCards = card.evolutionStack.map(stackCard => ({
-            instanceId: stackCard.instanceId,
-            templateId: stackCard.templateId,
-            type: 'creature' as const,
-        }));
-        if (destination === 'hand') {
+            this.controllers.discard.discardCards(playerId, gameCards);
+        } else if (destination === 'hand') {
             this.controllers.hand.getHand(playerId).push(...gameCards);
         } else {
             for (const gameCard of gameCards) {
