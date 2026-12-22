@@ -211,6 +211,7 @@ describe('Default bot only makes moves the game accepts', () => {
     it('does something else when a cost increase makes its attack unaffordable', () => {
         const state = playOneMove(twoFire, basicInHand, withPassive({
             type: 'attack-energy-cost-modifier',
+            energyType: 'fire',
             amount: { type: 'constant', value: 1 },
             target: { player: 'opponent' },
             duration: { type: 'until-end-of-next-turn' },
@@ -226,6 +227,7 @@ describe('Default bot only makes moves the game accepts', () => {
             StateBuilder.withEnergy('double-cost-creature-0', { fire: 1 }),
             withPassive({
                 type: 'attack-energy-cost-modifier',
+                energyType: 'fire',
                 amount: { type: 'constant', value: -1 },
                 target: { player: 'opponent' },
                 duration: { type: 'until-end-of-next-turn' },

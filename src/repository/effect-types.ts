@@ -495,16 +495,18 @@ export type PreventEnergyAttachmentEffect = {
 };
 
 /**
- * Represents an effect that modifies attack energy cost.
+ * Represents an effect that modifies the attack energy cost of one energy type.
  * @property {string} type - Always 'attack-energy-cost-modifier' to identify this effect type
- * @property {EffectValue} amount - The amount to modify attack energy costs by (positive to increase, negative to decrease)
+ * @property {EnergyRequirementType} energyType - The energy type whose requirement changes; other requirements are untouched
+ * @property {EffectValue} amount - The amount to modify that requirement by (positive to increase, negative to decrease)
  * @property {FieldTargetCriteria} target - Criteria for which creatures have modified attack costs (evaluated passively)
  * @property {Duration} duration - How long the modifier persists
- * @example { type: 'attack-energy-cost-modifier', amount: { type: 'constant', value: -1 }, target: { player: 'self', position: 'active' }, duration: 'this-turn' }
- * // Your active creature's attacks cost 1 less energy this turn
+ * @example { type: 'attack-energy-cost-modifier', energyType: 'colorless', amount: { type: 'constant', value: -1 }, target: { player: 'self', position: 'active' }, duration: 'this-turn' }
+ * // Your active creature's attacks cost 1 less Colorless Energy this turn
  */
 export type AttackEnergyCostModifierEffect = {
     type: 'attack-energy-cost-modifier';
+    energyType: EnergyRequirementType;
     amount: EffectValue;
     target: FieldTargetCriteria;
     duration: Duration;
