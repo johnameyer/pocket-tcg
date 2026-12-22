@@ -3,10 +3,12 @@ import { AttachableEnergyType } from '../repository/energy-types.js';
 import { GameParams } from '../game-params.js';
 import { GameCard } from './card-types.js';
 import { CardRepositoryController } from './card-repository-controller.js';
+import { CardInstanceController } from './card-instance-controller.js';
 
 // Dependencies for this controller
 type DeckDependencies = {
     cardRepository: CardRepositoryController;
+    cardInstances: CardInstanceController;
     params: ParamsController<GameParams>;
 };
 
@@ -20,7 +22,7 @@ export class DeckControllerProvider implements GenericControllerProvider<GameCar
     }
     
     dependencies() {
-        return { cardRepository: true, params: true } as const;
+        return { cardRepository: true, cardInstances: true, params: true } as const;
     }
 }
 
@@ -35,8 +37,6 @@ export type DeckHandlerData = {
 export class DeckController extends AbstractController<GameCard[][], DeckDependencies, DeckHandlerData> {
     private playerCount: number = 0;
 
-    private nextCardInstanceId: number = 1;
-    
     initialize(playerCount: number, initialDecks?: GameCard[][] | string[][]): void {
         this.playerCount = playerCount;
         this.state = [];
@@ -48,16 +48,7 @@ export class DeckController extends AbstractController<GameCard[][], DeckDepende
                 if (initialDecks[i].length > 0 && typeof initialDecks[i][0] === 'string') {
                     // Convert string IDs to GameCard objects
                     const stringDecks = initialDecks as string[][];
-                    this.state[i] = stringDecks[i].map(templateId => {
-                        // Use getCard to determine correct type (already validated above)
-                        const { type } = this.controllers.cardRepository.getCard(templateId);
-                        
-                        return {
-                            instanceId: `card-${this.nextCardInstanceId++}`,
-                            type: type as 'creature' | 'supporter' | 'item' | 'tool',
-                            templateId: templateId,
-                        } as GameCard;
-                    });
+                    this.state[i] = stringDecks[i].map(templateId => this.controllers.cardInstances.mintCard(templateId));
                 } else {
                     // Use GameCard objects directly
                     this.state[i] = [ ...(initialDecks as GameCard[][])[i] ];

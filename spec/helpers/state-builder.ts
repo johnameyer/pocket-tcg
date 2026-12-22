@@ -61,6 +61,7 @@ export class StateBuilder {
                 maxTurns: 30,
             },
             data: [],
+            cardInstances: { nextInstanceId: 1, created: [] },
             turnCounter: {
                 turnNumber: 2, // Start at turn 2 to avoid first turn restrictions
                 playerCount: 2,
