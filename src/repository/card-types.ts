@@ -1,5 +1,6 @@
 import { Effect, RegisterPassiveEffect } from './effect-types.js';
 import { EffectValue } from './effect-value-types.js';
+import { CreatureType } from './energy-types.js';
 
 /**
  * Type for operation types in effects.
@@ -126,7 +127,7 @@ export type CreatureData = {
     templateId: string;
     name: string;
     maxHp: number;
-    type: string;
+    type: CreatureType;
     weakness?: string;
     retreatCost: number;
     attacks: CreatureAttack[];

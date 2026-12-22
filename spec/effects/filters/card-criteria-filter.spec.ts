@@ -112,6 +112,36 @@ describe('CardCriteriaFilter', () => {
         });
     });
 
+    describe('isType dragon', () => {
+        it('should match only dragon creatures by dragon type', () => {
+            const cardRepository = new MockCardRepository({
+                creatures: {
+                    'dragon-creature': {
+                        templateId: 'dragon-creature',
+                        name: 'Dragon Creature',
+                        maxHp: 100,
+                        type: 'dragon',
+                        retreatCost: 2,
+                        attacks: [{ name: 'Dragon Claw', damage: 60, energyRequirements: [{ type: 'colorless', amount: 2 }] }],
+                    },
+                },
+            });
+            const cards: GameCard[] = [
+                { instanceId: '1', type: 'creature', templateId: 'dragon-creature' },
+                { instanceId: '2', type: 'creature', templateId: 'basic-creature' },
+                { instanceId: '3', type: 'creature', templateId: 'tank-creature' },
+            ];
+
+            const result = CardCriteriaFilter.filter(
+                cards,
+                { cardType: 'creature', isType: 'dragon' },
+                cardRepository,
+            );
+
+            expect(result.map(card => card.templateId)).to.deep.equal([ 'dragon-creature' ]);
+        });
+    });
+
     describe('names', () => {
         const cardRepository = new MockCardRepository();
         const cards: GameCard[] = [
