@@ -695,7 +695,7 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                     return !canAttach;
                 }),
                 EventHandler.validate('First turn restriction', (controllers: Controllers, source: number, message: AttachEnergyResponseMessage) => {
-                    return controllers.turnCounter.isFirstTurnOfGame();
+                    return controllers.energy.isFirstTurnRestricted();
                 }),
                 EventHandler.validate('Energy attachment is prevented', (controllers: Controllers, source: number, message: AttachEnergyResponseMessage) => {
                     const handlerData = ControllerUtils.createPlayerView(controllers, source);

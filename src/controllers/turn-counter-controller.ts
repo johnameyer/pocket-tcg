@@ -32,17 +32,19 @@ export class TurnCounterControllerProvider implements GenericControllerProvider<
 }
 
 export class TurnCounterController extends GlobalController<TurnCounterState, TurnCounterDependencies> {
-    /** Whether it is the very first turn of the game, taken by the player going first */
-    static isFirstTurnOfGame(turnCounterState: TurnCounterState): boolean {
+    /** Players take one turn each per round, so a round is `playerCount` consecutive turns */
+    static getRound(turnCounterState: TurnCounterState): number {
+        return Math.floor(turnCounterState.turnNumber / turnCounterState.playerCount);
+    }
+    
+    /** Whether it is the opening turn of the game, which belongs to the player going first */
+    static isOpeningTurn(turnCounterState: TurnCounterState): boolean {
         return turnCounterState.turnNumber === 0;
     }
     
-    /**
-     * Whether it is the given player's own first turn: players take turns in order, so each has
-     * their first turn during the first round, whether they went first or not.
-     */
+    /** Whether it is the given player's own first turn, which every player takes during the first round */
     static isFirstTurnOf(turnCounterState: TurnCounterState, playerId: number, currentPlayer: number): boolean {
-        return playerId === currentPlayer && turnCounterState.turnNumber < turnCounterState.playerCount;
+        return playerId === currentPlayer && TurnCounterController.getRound(turnCounterState) === 0;
     }
     
     validate() {
@@ -53,8 +55,8 @@ export class TurnCounterController extends GlobalController<TurnCounterState, Tu
         return this.state.turnNumber;
     }
     
-    public isFirstTurnOfGame(): boolean {
-        return TurnCounterController.isFirstTurnOfGame(this.state);
+    public isOpeningTurn(): boolean {
+        return TurnCounterController.isOpeningTurn(this.state);
     }
     
     public isFirstTurnOf(playerId: number, currentPlayer: number): boolean {

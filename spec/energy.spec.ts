@@ -1,6 +1,7 @@
 import { expect } from 'chai';
 import { AttackResponseMessage } from '../src/messages/response/attack-response-message.js';
 import { AttachEnergyResponseMessage } from '../src/messages/response/attach-energy-response-message.js';
+import { EnergyController } from '../src/controllers/energy-controller.js';
 import { StateBuilder } from './helpers/state-builder.js';
 import { runTestGame } from './helpers/test-helpers.js';
 
@@ -60,6 +61,12 @@ describe('Energy System', () => {
             const attachedEnergy = state.energy.attachedEnergyByInstance['basic-creature-0'];
             const totalEnergy = attachedEnergy ? Object.values(attachedEnergy).reduce((sum, count) => sum + count, 0) : 0;
             expect(totalEnergy).to.equal(0, 'Should not attach energy on first turn');
+        });
+
+        it('restricts only the opening turn, which belongs to the player going first', () => {
+            expect(EnergyController.isFirstTurnRestricted({ turnNumber: 0, playerCount: 2 })).to.equal(true, 'The player going first cannot attach on their first turn');
+            expect(EnergyController.isFirstTurnRestricted({ turnNumber: 1, playerCount: 2 })).to.equal(false, 'The second player can attach on their first turn');
+            expect(EnergyController.isFirstTurnRestricted({ turnNumber: 2, playerCount: 3 })).to.equal(false, 'So can every later player');
         });
 
         it('should allow the second player to attach energy on their first turn', () => {

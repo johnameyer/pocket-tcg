@@ -45,7 +45,7 @@ export class ActionValidator {
             return false;
         }
         
-        if (TurnCounterController.isFirstTurnOfGame(handlerData.turnCounter)) {
+        if (EnergyController.isFirstTurnRestricted(handlerData.turnCounter)) {
             return false; 
         }
         

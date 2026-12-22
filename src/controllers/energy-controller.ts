@@ -7,7 +7,7 @@ import { GameHandlerParams } from '../game-handler-params.js';
  * Can we create a string const array and define off that as typeof?
  */
 import { AttachableEnergyType, EnergyRequirementType } from '../repository/energy-types.js';
-import { TurnCounterController } from './turn-counter-controller.js';
+import { TurnCounterController, TurnCounterState } from './turn-counter-controller.js';
 
 export { AttachableEnergyType };
 
@@ -188,10 +188,22 @@ export class EnergyController extends GlobalController<EnergyState, EnergyDepend
         return next === energyType ? 1 : 0;
     }
 
+    /**
+     * The player going first cannot attach Energy on their first turn (the opening turn of the game).
+     * Every other player's first turn is unrestricted.
+     */
+    public isFirstTurnRestricted(): boolean {
+        return this.controllers.turnCounter.isOpeningTurn();
+    }
+
+    /** The same rule, read from a player's view of the game */
+    public static isFirstTurnRestricted(turnCounter: TurnCounterState): boolean {
+        return TurnCounterController.isOpeningTurn(turnCounter);
+    }
+
     // Attach energy to a card by instance ID
     public attachEnergyToInstance(playerId: number, instanceId: string, energyType: AttachableEnergyType): boolean {
-        // The player going first cannot attach energy on the first turn of the game
-        if (this.controllers.turnCounter.isFirstTurnOfGame()) {
+        if (this.isFirstTurnRestricted()) {
             return false;
         }
 

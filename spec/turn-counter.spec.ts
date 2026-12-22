@@ -2,10 +2,18 @@ import { expect } from 'chai';
 import { TurnCounterController } from '../src/controllers/turn-counter-controller.js';
 
 describe('Turn Counter', () => {
-    describe('isFirstTurnOfGame', () => {
-        it('is the first turn of the game only on turn 0', () => {
-            expect(TurnCounterController.isFirstTurnOfGame({ turnNumber: 0, playerCount: 2 })).to.equal(true, 'Turn 0 is the first turn of the game');
-            expect(TurnCounterController.isFirstTurnOfGame({ turnNumber: 1, playerCount: 2 })).to.equal(false, 'Turn 1 is the second player\'s turn');
+    describe('getRound', () => {
+        it('counts one turn per player in each round', () => {
+            expect(TurnCounterController.getRound({ turnNumber: 1, playerCount: 2 })).to.equal(0, 'Both players take their first turn in round 0');
+            expect(TurnCounterController.getRound({ turnNumber: 2, playerCount: 2 })).to.equal(1, 'The first player starts round 1');
+            expect(TurnCounterController.getRound({ turnNumber: 5, playerCount: 3 })).to.equal(1, 'Three players take three turns per round');
+        });
+    });
+
+    describe('isOpeningTurn', () => {
+        it('is the opening turn of the game only on turn 0', () => {
+            expect(TurnCounterController.isOpeningTurn({ turnNumber: 0, playerCount: 2 })).to.equal(true, 'Turn 0 is the opening turn, taken by the player going first');
+            expect(TurnCounterController.isOpeningTurn({ turnNumber: 1, playerCount: 2 })).to.equal(false, 'Turn 1 is the second player\'s turn');
         });
     });
 
