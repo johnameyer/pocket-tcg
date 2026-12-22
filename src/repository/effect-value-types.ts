@@ -2,6 +2,7 @@ import { FieldCriteria, FieldTargetCriteria } from './criteria/field-target-crit
 import { BaseCardCriteria, CardCriteria } from './criteria/card-criteria.js';
 import { EnergyCriteria } from './targets/energy-target.js';
 import { CardZone } from './targets/card-target.js';
+import { DamageSource } from './damage-source-types.js';
 
 /**
  * Represents a constant numeric value.
@@ -167,9 +168,38 @@ export type StadiumInPlayValue = {
 };
 
 /**
+ * The span of the game a history count looks at: the whole game, the current turn, or the most recent
+ * turn before this one taken by a player ('self' is the player whose effect it is).
+ * @example { type: 'last-turn', of: 'opponent' } // "during your opponent's last turn"
+ */
+export type TurnWindow =
+    | { type: 'game' }
+    | { type: 'this-turn' }
+    | { type: 'last-turn', of: 'self' | 'opponent' };
+
+/**
+ * Represents counting how many times a player's creatures have been knocked out within a window of the game.
+ * Knockouts are public, so this can be read from a handler view too.
+ * @example { type: 'count', countType: 'knockout', player: 'self', window: { type: 'last-turn', of: 'opponent' }, damageSource: 'attack' } // "Pokemon of yours were Knocked Out by damage from an attack during your opponent's last turn" (compare > 0)
+ * @example { type: 'count', countType: 'knockout', player: 'self', window: { type: 'game' }, damageSource: 'any' } // "each time your Pokemon have been Knocked Out during this game"
+ * @example { type: 'count', countType: 'knockout', player: 'self', window: { type: 'last-turn', of: 'opponent' }, damageSource: 'attack', criteria: { cardType: 'creature', isType: 'darkness' } } // Only Darkness creatures
+ */
+export type KnockoutCountValue = {
+    type: 'count';
+    countType: 'knockout';
+    /** Whose creatures were knocked out */
+    player: 'self' | 'opponent';
+    window: TurnWindow;
+    /** 'attack' counts only knockouts whose last damage came from an attack; 'any' counts every knockout */
+    damageSource: DamageSource | 'any';
+    /** Only count knocked out creatures matching these criteria (as the creature was when it was knocked out) */
+    criteria?: CardCriteria;
+};
+
+/**
  * Union type for all count value types.
  */
-export type CountValue = FieldCountValue | EnergyCountValue | CardCountValue | DamageCountValue;
+export type CountValue = FieldCountValue | EnergyCountValue | CardCountValue | DamageCountValue | KnockoutCountValue;
 
 /**
  * Union type representing all possible effect values.

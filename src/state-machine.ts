@@ -76,48 +76,41 @@ const getPlayerNeedingSelection = (controllers: Controllers) => {
 // Check if any card was knocked out or any Active left the field and needs replacing
 const needsKnockoutHandling = (controllers: Controllers) => isCardKnockedOut(controllers) || getPlayerNeedingSelection(controllers) !== -1;
 
+// Knock out the creature at a field position: tell the players, record it, award its points and discard it
+const knockOut = (controllers: Controllers, playerId: number, fieldIndex: number) => {
+    const card = controllers.field.getCardByPosition(playerId, fieldIndex)!;
+    const cardData = controllers.cardRepository.getCreature(card.templateId);
+    controllers.players.messageAll(new KnockedOutMessage(cardData.name, fieldIndex === 0 ? 'active' : 'bench'));
+
+    controllers.knockouts.recordKnockout(playerId, {
+        instanceId: controllers.field.getFieldInstanceId(playerId, fieldIndex)!,
+        templateId: card.templateId,
+        damageSource: controllers.field.getLastDamageSource(playerId, fieldIndex),
+    });
+
+    // Award points to the opponent
+    const opponentId = (playerId + 1) % controllers.players.count;
+    controllers.points.increaseScore(opponentId, calculateKnockoutPoints(cardData));
+
+    // A knocked out Active stays as the departing Active until a Benched card is promoted
+    controllers.field.removeFieldCard(playerId, fieldIndex, 'discard');
+};
+
 // Process knockouts and award points
 const processKnockouts = { 
     name: 'processKnockouts', 
     run: (controllers: Controllers) => {
         // Check each player
         for (let i = 0; i < controllers.players.count; i++) {
-            // Check active card knockout
             if (controllers.field.isKnockedOut(i)) {
-                // Send knockout message
-                const targetCard = controllers.field.getCardByPosition(i, 0);
-                if (targetCard) {
-                    const cardData = controllers.cardRepository.getCreature(targetCard.templateId);
-                    controllers.players.messageAll(new KnockedOutMessage(cardData.name, 'active'));
-                    
-                    // Award points to the opponent
-                    const opponentId = (i + 1) % controllers.players.count;
-                    const pointsToAward = calculateKnockoutPoints(cardData);
-                    controllers.points.increaseScore(opponentId, pointsToAward);
-
-                    // Discard the knocked out card (it stays as the departing Active until a Benched card is promoted)
-                    controllers.field.removeFieldCard(i, 0, 'discard');
-                }
+                knockOut(controllers, i, 0);
             }
             
-            // Check bench card knockouts
-            const benchCards = controllers.field.getCards(i).slice(1); // Skip active card
-            // Last first, so removing a card doesn't shift the positions still to be checked
-            for (let benchIndex = benchCards.length - 1; benchIndex >= 0; benchIndex--) {
-                const benchCard = benchCards[benchIndex];
-                
-                if (benchCard.damageTaken >= controllers.field.getMaxHp(i, benchIndex + 1)) {
-                    // Send knockout message
-                    const cardData = controllers.cardRepository.getCreature(benchCard.templateId);
-                    controllers.players.messageAll(new KnockedOutMessage(cardData.name, 'bench'));
-                    
-                    // Award points to the opponent
-                    const opponentId = (i + 1) % controllers.players.count;
-                    const pointsToAward = calculateKnockoutPoints(cardData);
-                    controllers.points.increaseScore(opponentId, pointsToAward);
-
-                    // Discard the knocked out bench card (benchIndex + 1 because bench starts at position 1)
-                    controllers.field.removeFieldCard(i, benchIndex + 1, 'discard');
+            // Check bench card knockouts, last first so removing a card doesn't shift the positions still to be checked
+            const benchSize = controllers.field.getCards(i).length - 1;
+            for (let benchIndex = benchSize - 1; benchIndex >= 0; benchIndex--) {
+                if (controllers.field.getCardByPosition(i, benchIndex + 1)!.damageTaken >= controllers.field.getMaxHp(i, benchIndex + 1)) {
+                    knockOut(controllers, i, benchIndex + 1);
                 }
             }
         }
@@ -523,12 +516,12 @@ const gameTurn = loop<Controllers>({
                         const activeCard = controllers.field.getCardByPosition(playerId, 0);
                         if (activeCard) {
                             if (damageResult.poisonDamage > 0) {
-                                const actualDamage = controllers.field.applyDamage(playerId, damageResult.poisonDamage);
+                                const actualDamage = controllers.field.applyDamage(playerId, damageResult.poisonDamage, 0, 'other');
                                 controllers.players.messageAll(new StatusEffectDamageMessage(playerId, 'poison', damageResult.poisonDamage));
                             }
                         
                             if (damageResult.burnDamage > 0) {
-                                const actualDamage = controllers.field.applyDamage(playerId, damageResult.burnDamage);
+                                const actualDamage = controllers.field.applyDamage(playerId, damageResult.burnDamage, 0, 'other');
                                 controllers.players.messageAll(new StatusEffectDamageMessage(playerId, 'burn', damageResult.burnDamage));
                             }
                         }

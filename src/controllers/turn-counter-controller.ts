@@ -47,10 +47,25 @@ export class TurnCounterController extends GlobalController<TurnCounterState, Tu
         return playerId === currentPlayer && TurnCounterController.getRound(turnCounterState) === 0;
     }
     
+    /**
+     * The number of the most recent turn before the current one that belongs to the given player.
+     * Players take turns in order, so it is one round back when it is the player's own turn now
+     * and the current player's turn number minus the seats between otherwise. Negative before the game's first such turn.
+     */
+    static getLastTurnOf(turnCounterState: TurnCounterState, playerId: number, currentPlayer: number): number {
+        const turnsAgo = (currentPlayer - playerId + turnCounterState.playerCount) % turnCounterState.playerCount || turnCounterState.playerCount;
+        return turnCounterState.turnNumber - turnsAgo;
+    }
+
     validate() {
         // No validation needed
     }
     
+    /** The counter's state, for the static helpers that also work on a handler's view of it */
+    public getState(): TurnCounterState {
+        return this.state;
+    }
+
     public getTurnNumber(): number {
         return this.state.turnNumber;
     }

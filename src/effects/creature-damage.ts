@@ -89,7 +89,7 @@ export class CreatureDamage {
         reportedByAttackResult: boolean = false,
     ): number {
         const creature = controllers.field.getCardByPosition(playerId, fieldIndex)!;
-        const dealt = controllers.field.applyDamage(playerId, amount, fieldIndex);
+        const dealt = controllers.field.applyDamage(playerId, amount, fieldIndex, context.type === 'attack' ? 'attack' : 'other');
         if (dealt <= 0) {
             return 0;
         }

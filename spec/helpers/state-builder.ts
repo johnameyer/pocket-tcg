@@ -95,6 +95,7 @@ export class StateBuilder {
                     [{ fieldInstanceId: 'basic-creature-2', evolutionStack: [{ templateId: 'basic-creature', instanceId: 'basic-creature-2' }], damageTaken: 0, turnLastPlayed: 0 }],
                 ],
                 activeDepartures: [{ type: 'none' }, { type: 'none' }],
+                lastDamageSources: {},
             },
             energy: {
                 currentEnergy: [ null, null ],
@@ -119,6 +120,7 @@ export class StateBuilder {
             stadium: {
                 activeStadium: undefined,
             },
+            knockouts: [[], []], // Knockout records for each player's creatures
         } satisfies ControllerState<Controllers>;
         
         // Apply customization if provided

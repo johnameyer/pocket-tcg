@@ -6,4 +6,5 @@ export * from './targets/field-target.js';
 export * from './criteria/card-criteria.js';
 export * from './energy-types.js';
 export * from './duration-types.js';
+export * from './damage-source-types.js';
 export * from './card-repository.js';

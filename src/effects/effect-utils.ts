@@ -9,6 +9,7 @@ import { HandlerData } from '../game-handler.js';
 import { CardRepository } from '../repository/card-repository.js';
 import { EnergyController } from '../controllers/energy-controller.js';
 import { StadiumState } from '../controllers/stadium-controller.js';
+import { KnockoutController } from '../controllers/knockout-controller.js';
 import { toFieldCard, getFieldInstanceId, getCurrentInstanceId } from '../utils/field-card-utils.js';
 import { getRelativePlayer } from '../utils/player-target-utils.js';
 import { EffectContext, isTriggerContext } from './effect-context.js';
@@ -173,6 +174,8 @@ function getCountValue(countValue: CountValue, controllers: Controllers, context
     } else if (countValue.countType === 'damage') {
         // Count damage on a specific creature
         return countDamage(countValue.fieldCriteria, controllers, context);
+    } else if (countValue.countType === 'knockout') {
+        return controllers.knockouts.count(countValue, context.sourcePlayer, controllers.turn.get(), controllers.cardRepository.cardRepository);
     }
     return 0;
 }
@@ -357,7 +360,7 @@ function getContextCreaturePosition(controllers: Controllers, context: EffectCon
 
 /**
  * Resolves the values used by passive costs from a handler view, so that handlers and the event handler agree.
- * Only constants, arithmetic, comparisons and field / energy counts and Stadium presence can be read from a view (see `isResolvableFromView`).
+ * Only constants, arithmetic, comparisons and field / energy / knockout counts and Stadium presence can be read from a view (see `isResolvableFromView`).
  */
 export function getEffectValueFromView(effectValue: EffectValue, handlerData: HandlerData, cardRepository: CardRepository, sourcePlayer: number): number {
     const evaluate = (value: EffectValue) => getEffectValueFromView(value, handlerData, cardRepository, sourcePlayer);
@@ -397,6 +400,9 @@ export function getEffectValueFromView(effectValue: EffectValue, handlerData: Ha
     }
     if (effectValue.type === 'stadium-in-play') {
         return stadiumInPlay(effectValue.criteria, handlerData.stadium.activeStadium, sourcePlayer);
+    }
+    if (effectValue.type === 'count' && effectValue.countType === 'knockout') {
+        return KnockoutController.count(handlerData.knockouts, handlerData.turnCounter, handlerData.turn, sourcePlayer, effectValue, cardRepository);
     }
     throw new Error(`Cannot resolve ${effectValue.type} value from a handler view`);
 }
@@ -449,7 +455,7 @@ export function isResolvableFromView(effectValue: EffectValue): boolean {
         case 'comparison':
             return [ effectValue.left, effectValue.right, effectValue.trueValue, effectValue.falseValue ].every(isResolvableFromView);
         case 'count':
-            return effectValue.countType === 'field' || effectValue.countType === 'energy';
+            return effectValue.countType === 'field' || effectValue.countType === 'energy' || effectValue.countType === 'knockout';
         case 'stadium-in-play':
             return true;
         default:

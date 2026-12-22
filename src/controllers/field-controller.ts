@@ -1,6 +1,7 @@
 import { GenericControllerProvider, GenericHandlerController, GlobalController, SystemHandlerParams } from '@cards-ts/core';
 import { CreatureData, InstancedFieldCard } from '../repository/card-types.js';
 import { FieldCardDestination } from '../repository/effect-types.js';
+import { DamageSource } from '../repository/damage-source-types.js';
 import { ResponseMessage } from '../messages/response-message.js';
 import { GameHandlerParams } from '../game-handler-params.js';
 import { getCurrentTemplateId, getFieldInstanceId, toFieldCard, createInstancedFieldCard, addEvolution } from '../utils/field-card-utils.js';
@@ -55,6 +56,8 @@ export type FieldState = {
     canEvolveActive?: boolean[];
     // Whether each player's Active is leaving the field and awaiting a promotion
     activeDepartures: ActiveDeparture[];
+    // Where the latest damage to each creature on the field came from, by field instance id (for knockout records)
+    lastDamageSources: Record<string, DamageSource>;
 };
 
 type FieldDependencies = {
@@ -83,6 +86,7 @@ export class FieldControllerProvider implements GenericControllerProvider<FieldS
             canEvolveActive: new Array(controllers.players.count).fill(false),
             activeDepartures: new Array(controllers.players.count).fill(undefined)
                 .map((): ActiveDeparture => ({ type: 'none' })),
+            lastDamageSources: {},
         };
     }
 
@@ -220,6 +224,7 @@ export class FieldController extends GlobalController<FieldState, FieldDependenc
     // Clean up energy, passive effects and tools attached to a card leaving the field
     private detachFromField(playerId: number, card: InstancedFieldCard): void {
         const { fieldInstanceId } = card;
+        delete this.state.lastDamageSources[fieldInstanceId];
         this.controllers.energy.removeAllEnergyFromInstance(playerId, fieldInstanceId);
         this.controllers.effects.clearEffectsForInstance(fieldInstanceId);
         const attachedTool = this.controllers.tools.getAttachedTool(fieldInstanceId);
@@ -274,8 +279,8 @@ export class FieldController extends GlobalController<FieldState, FieldDependenc
         return getFieldInstanceId(card);
     }
 
-    // Apply damage to a card at any position and return the actual damage applied
-    public applyDamage(playerId: number, damage: number, position: number = 0): number {
+    // Apply damage from the given source to a card at any position and return the actual damage applied
+    public applyDamage(playerId: number, damage: number, position: number, source: DamageSource): number {
         if (playerId < 0 || playerId >= this.state.creatures.length) {
             throw new Error(`Invalid player ID: ${playerId}`);
         }
@@ -300,9 +305,15 @@ export class FieldController extends GlobalController<FieldState, FieldDependenc
         const actualDamage = Math.min(totalMaxHp - card.damageTaken, damage);
         if (actualDamage > 0) {
             this.state.creatures[playerId][position].damageTaken += actualDamage;
+            this.state.lastDamageSources[getFieldInstanceId(card)] = source;
         }
         
         return actualDamage;
+    }
+
+    // Where the latest damage to the creature at a position came from; 'other' if it has never been damaged
+    public getLastDamageSource(playerId: number, position: number): DamageSource {
+        return this.state.lastDamageSources[this.getFieldInstanceId(playerId, position)!] ?? 'other';
     }
     
     // Heal a card and return the actual healing done

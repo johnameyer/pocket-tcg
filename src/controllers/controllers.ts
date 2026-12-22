@@ -19,6 +19,7 @@ import { ToolControllerProvider } from './tool-controller.js';
 import { DiscardControllerProvider } from './discard-controller.js';
 import { EffectControllerProvider } from './effect-controller.js';
 import { StadiumControllerProvider } from './stadium-controller.js';
+import { KnockoutControllerProvider } from './knockout-controller.js';
 
 type TypedDefaultControllers = DefaultControllers<GameParams, typeof STANDARD_STATES, ResponseMessage, GameHandlerParams & SystemHandlerParams>;
 
@@ -42,6 +43,7 @@ export const buildProviders = (cardRepository: CardRepository) => {
         discard: new DiscardControllerProvider(),
         effects: new EffectControllerProvider(),
         stadium: new StadiumControllerProvider(),
+        knockouts: new KnockoutControllerProvider(),
     };
     return providers as Omit<ValidatedProviders<typeof providers & ControllersProviders<TypedDefaultControllers>>, DefaultControllerKeys> & {};
 };

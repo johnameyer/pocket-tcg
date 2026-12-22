@@ -43,7 +43,7 @@ export class HandlerDataBuilder {
             deck: { sizes: [ 0, 0 ] },
             hand: { hand: [], sizes: [ 0, 0 ], maxSize: 10 },
             discard: [[], []],
-            field: { creatures: [[], []], activeDepartures: [{ type: 'none' }, { type: 'none' }] },
+            field: { creatures: [[], []], activeDepartures: [{ type: 'none' }, { type: 'none' }], lastDamageSources: {}},
             turnCounter: { turnNumber: 2, playerCount: 2 },
             turnState: { 
                 shouldEndTurn: false,
@@ -71,6 +71,7 @@ export class HandlerDataBuilder {
             statusEffects: {
                 activeStatusEffects: [[], []],
             },
+            knockouts: [[], []],
             effects: {
                 immediatelyPendingEffects: [],
                 activePassiveEffects: [],
