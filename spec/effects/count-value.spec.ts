@@ -17,7 +17,7 @@ describe('Count Effect Value', () => {
                             amount: {
                                 type: 'count',
                                 countType: 'field',
-                                criteria: {}, // Count all creatures
+                                criteria: { player: 'either' }, // Count all creatures
                             },
                             target: { type: 'fixed', player: 'self', position: 'active' },
                             operation: 'heal',
@@ -120,7 +120,7 @@ describe('Count Effect Value', () => {
                             amount: {
                                 type: 'count',
                                 countType: 'field',
-                                criteria: { position: 'bench' },
+                                criteria: { player: 'either', position: 'bench' },
                             },
                             target: { type: 'fixed', player: 'self', position: 'active' },
                             operation: 'heal',
@@ -189,7 +189,7 @@ describe('Count Effect Value', () => {
                             amount: {
                                 type: 'count',
                                 countType: 'field',
-                                criteria: { position: 'active' },
+                                criteria: { player: 'either', position: 'active' },
                             },
                             target: { type: 'fixed', player: 'self', position: 'active' },
                             operation: 'heal',

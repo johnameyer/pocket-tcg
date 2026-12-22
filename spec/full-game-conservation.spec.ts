@@ -73,7 +73,7 @@ describe('Full Game Conservation', () => {
             'tool-removal': { templateId: 'tool-removal', name: 'Tool Removal', effects: [{ type: 'tool-discard', target: { type: 'single-choice', chooser: 'self', criteria: { player: 'opponent', location: 'field' }}}] },
         },
         tools: {
-            'test-tool': { templateId: 'test-tool', name: 'Test Tool', effects: [{ type: 'passive', modifier: { type: 'hp-bonus', amount: { type: 'constant', value: 10 }, target: {}, duration: { type: 'while-in-play' }}}] },
+            'test-tool': { templateId: 'test-tool', name: 'Test Tool', effects: [{ type: 'passive', modifier: { type: 'hp-bonus', amount: { type: 'constant', value: 10 }, target: { player: 'either' }, duration: { type: 'while-in-play' }}}] },
         },
         stadiums: {
             'stadium-one': { templateId: 'stadium-one', name: 'Stadium One', effects: [] },

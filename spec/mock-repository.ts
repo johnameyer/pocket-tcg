@@ -155,7 +155,7 @@ mockStadiumData['hp-boost-stadium'] = {
         modifier: {
             type: 'hp-bonus',
             amount: { type: 'constant', value: 20 },
-            target: {},
+            target: { player: 'either' },
             duration: { type: 'while-in-play' },
         },
     }],
@@ -169,7 +169,7 @@ mockStadiumData['retreat-cost-stadium'] = {
         modifier: {
             type: 'retreat-cost-modification', operation: 'decrease',
             amount: { type: 'constant', value: 1 },
-            target: {},
+            target: { player: 'either' },
             duration: { type: 'while-in-play' },
         },
     }],

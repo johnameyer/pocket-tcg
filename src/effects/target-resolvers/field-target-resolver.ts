@@ -1,6 +1,6 @@
 import { Controllers } from '../../controllers/controllers.js';
 import { getChoosingPlayer } from '../chooser-utils.js';
-import { getRelativePlayer } from '../../utils/player-target-utils.js';
+import { getRelativePlayer, getPlayersInScope } from '../../utils/player-target-utils.js';
 import { FieldTarget, FixedFieldTarget, FieldTargetCriteria, SingleFieldTarget, ResolvedFieldTarget, ContextualFieldTarget, SingleChoiceFieldTarget, MultiChoiceFieldTarget } from '../../repository/targets/field-target.js';
 import { CardRepository } from '../../repository/card-repository.js';
 import { HandlerData } from '../../game-handler.js';
@@ -84,13 +84,7 @@ export class FieldTargetResolver {
             const criteria = target.criteria;
             
             // Determine which players to check based on criteria
-            const playerIds: number[] = [];
-            if (!criteria.player || criteria.player === 'self') {
-                playerIds.push(context.sourcePlayer);
-            }
-            if (!criteria.player || criteria.player === 'opponent') {
-                playerIds.push(getRelativePlayer('opponent', context.sourcePlayer));
-            }
+            const playerIds = getPlayersInScope(criteria.player, context.sourcePlayer);
             
             // Find all matching creature
             for (const playerId of playerIds) {
@@ -317,15 +311,7 @@ export class FieldTargetResolver {
             const criteria = target.criteria;
             
             // Field targets are always on the field, whether or not the criteria say so (as in the availability check)
-            const playerIds = [];
-            
-            if (!criteria.player || criteria.player === 'self') {
-                playerIds.push(context.sourcePlayer);
-            }
-            
-            if (!criteria.player || criteria.player === 'opponent') {
-                playerIds.push(getRelativePlayer('opponent', context.sourcePlayer));
-            }
+            const playerIds = getPlayersInScope(criteria.player, context.sourcePlayer);
             
             // Create HandlerData view for accessing creature
             const handlerData = ControllerUtils.createPlayerView(controllers, context.sourcePlayer);
@@ -415,13 +401,7 @@ export class FieldTargetResolver {
             const criteria = target.criteria;
             
             // Determine which players to check based on criteria
-            const playerIds = [];
-            if (!criteria.player || criteria.player === 'self') {
-                playerIds.push(context.sourcePlayer);
-            }
-            if (!criteria.player || criteria.player === 'opponent') {
-                playerIds.push(getRelativePlayer('opponent', context.sourcePlayer));
-            }
+            const playerIds = getPlayersInScope(criteria.player, context.sourcePlayer);
             
             // Check if any creature matches criteria AND passes validation
             for (const playerId of playerIds) {
@@ -484,13 +464,7 @@ export class FieldTargetResolver {
             const criteria = target.criteria;
             
             // Determine which players to check based on criteria
-            const playerIds = [];
-            if (!criteria.player || criteria.player === 'self') {
-                playerIds.push(context.sourcePlayer);
-            }
-            if (!criteria.player || criteria.player === 'opponent') {
-                playerIds.push(getRelativePlayer('opponent', context.sourcePlayer));
-            }
+            const playerIds = getPlayersInScope(criteria.player, context.sourcePlayer);
             
             // Check if any creature matches the criteria
             for (const playerId of playerIds) {

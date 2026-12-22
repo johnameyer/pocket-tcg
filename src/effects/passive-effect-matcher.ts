@@ -2,7 +2,7 @@ import { Controllers } from '../controllers/controllers.js';
 import { PassiveEffect } from '../controllers/effect-controller.js';
 import { PreventDamageEffect } from '../repository/effect-types.js';
 import { ControllerUtils } from '../utils/controller-utils.js';
-import { getRelativePlayer, matchesPlayerTarget } from '../utils/player-target-utils.js';
+import { matchesPlayerScope, matchesPlayerTarget } from '../utils/player-target-utils.js';
 import { HandlerData } from '../game-handler.js';
 import { CardRepository } from '../repository/card-repository.js';
 import { GameCard } from '../controllers/card-types.js';
@@ -37,11 +37,8 @@ export class PassiveEffectMatcher {
         const retreatEffect = effect.effect;
         
         // Check player criteria
-        if (retreatEffect.target.player) {
-            const targetPlayer = getRelativePlayer(retreatEffect.target.player, effect.sourcePlayer);
-            if (targetPlayer !== playerId) {
-                return false;
-            }
+        if (!matchesPlayerScope(playerId, retreatEffect.target.player, effect.sourcePlayer)) {
+            return false;
         }
         
         // Check position criteria
@@ -316,8 +313,7 @@ export class PassiveEffectMatcher {
             }
             
             // Check player targeting
-            if (effect.target.player
-                && !matchesPlayerTarget(playerId, effect.target.player, passiveEffect.sourcePlayer)) {
+            if (!matchesPlayerScope(playerId, effect.target.player, passiveEffect.sourcePlayer)) {
                 continue;
             }
             
@@ -378,11 +374,8 @@ export class PassiveEffectMatcher {
         return preventEffects.some(passiveEffect => {
             const eff = passiveEffect.effect;
             // Check player criteria
-            if (eff.target.player) {
-                const expectedPlayerId = getRelativePlayer(eff.target.player, passiveEffect.sourcePlayer);
-                if (expectedPlayerId !== playerId) {
-                    return false;
-                }
+            if (!matchesPlayerScope(playerId, eff.target.player, passiveEffect.sourcePlayer)) {
+                return false;
             }
             // Check position criteria
             if (eff.target.position) {

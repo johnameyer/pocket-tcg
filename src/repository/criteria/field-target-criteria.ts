@@ -1,5 +1,6 @@
 import { EnergyRequirementType } from '../energy-types.js';
 import { StatusCondition } from '../effect-types.js';
+import { PlayerScope } from '../targets/player-target.js';
 import { CreatureCardCriteria } from './card-criteria.js';
 
 /**
@@ -32,11 +33,11 @@ export type FieldCriteria = {
  * 
  * @example { player: 'opponent', location: 'field', position: 'active' } // Opponent's active creature
  * @example { player: 'self', location: 'field', fieldCriteria: { hasDamage: true } } // Own damaged creatures
- * @example { location: 'field', fieldCriteria: { cardCriteria: { stage: 0 } } } // Any basic creatures on field
+ * @example { player: 'either', location: 'field', fieldCriteria: { cardCriteria: { stage: 0 } } } // Any basic creatures on field
  */
 export type FieldTargetCriteria = {
-    /** Player to match: resolved against `PassiveEffect.sourcePlayer` for passive effects */
-    player?: 'self' | 'opponent';
+    /** Player(s) to match: resolved against `PassiveEffect.sourcePlayer` for passive effects. Required: `'either'` matches both fields. */
+    player: PlayerScope;
     position?: 'active' | 'bench';
     location?: 'field' | 'hand' | 'deck';
     fieldCriteria?: FieldCriteria;

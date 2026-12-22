@@ -349,7 +349,7 @@ describe('Offering only options that can apply', () => {
                             name: 'Discard Tool',
                             effects: [{
                                 type: 'tool-discard',
-                                target: { type: 'single-choice', chooser: 'self', criteria: { location: 'field', fieldCriteria: { hasTool: true }}},
+                                target: { type: 'single-choice', chooser: 'self', criteria: { player: 'either', location: 'field', fieldCriteria: { hasTool: true }}},
                             }],
                         },
                         {

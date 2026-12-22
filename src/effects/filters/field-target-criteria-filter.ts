@@ -6,8 +6,11 @@ import { getFieldInstanceId } from '../../utils/field-card-utils.js';
 import { EnergyRequirementType } from '../../repository/energy-types.js';
 import { FieldCriteria } from '../../repository/criteria/field-target-criteria.js';
 import { PassiveEffect } from '../../controllers/effect-controller.js';
-import { getRelativePlayer } from '../../utils/player-target-utils.js';
+import { matchesPlayerScope } from '../../utils/player-target-utils.js';
 import { CardCriteriaFilter } from './card-criteria-filter.js';
+
+/** Criteria for cards already narrowed to one player's field, so there is no player to match */
+type PlayerlessCriteria = Omit<FieldTargetCriteria, 'player'>;
 
 /**
  * Filters field cards (creatures) based on targeting criteria.
@@ -43,7 +46,7 @@ export class FieldTargetCriteriaFilter {
      */
     static filter(
         cards: (FieldCard | undefined)[],
-        criteria: FieldTargetCriteria | undefined,
+        criteria: PlayerlessCriteria | undefined,
         handlerData: HandlerData,
         cardRepository: CardRepository,
         playerId: number,
@@ -76,7 +79,7 @@ export class FieldTargetCriteriaFilter {
      */
     private static matchesCriteria(
         card: FieldCard,
-        criteria: FieldTargetCriteria,
+        criteria: PlayerlessCriteria,
         handlerData: HandlerData,
         cardRepository: CardRepository,
         playerId: number,
@@ -147,11 +150,8 @@ export class FieldTargetCriteriaFilter {
     ): boolean {
         const effectSourcePlayer = passiveEffect.sourcePlayer;
 
-        if (criteria.player !== undefined) {
-            const expectedPlayerId = getRelativePlayer(criteria.player, effectSourcePlayer);
-            if (expectedPlayerId !== creaturePlayerId) {
-                return false;
-            }
+        if (!matchesPlayerScope(creaturePlayerId, criteria.player, effectSourcePlayer)) {
+            return false;
         }
 
         /*

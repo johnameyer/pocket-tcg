@@ -1,3 +1,5 @@
+import { PlayerScope } from '../repository/targets/player-target.js';
+
 /**
  * Utility functions for resolving player targets and checking player-based effects.
  */
@@ -31,4 +33,25 @@ export function matchesPlayerTarget(
     }
 
     return playerId === getRelativePlayer(target, sourcePlayer);
+}
+
+/**
+ * Checks if a player is within a scope, which is the single place `'either'` is interpreted.
+ *
+ * @param playerId The player ID to check
+ * @param scope The scope ('self', 'opponent' or 'either')
+ * @param sourcePlayer The player ID that the effect originates from
+ */
+export function matchesPlayerScope(playerId: number, scope: PlayerScope, sourcePlayer: number): boolean {
+    return scope === 'either' || playerId === getRelativePlayer(scope, sourcePlayer);
+}
+
+/**
+ * The players within a scope, the source player first.
+ *
+ * @param scope The scope ('self', 'opponent' or 'either')
+ * @param sourcePlayer The player ID that the effect originates from
+ */
+export function getPlayersInScope(scope: PlayerScope, sourcePlayer: number): number[] {
+    return [ sourcePlayer, getRelativePlayer('opponent', sourcePlayer) ].filter(playerId => matchesPlayerScope(playerId, scope, sourcePlayer));
 }

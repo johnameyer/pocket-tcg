@@ -64,7 +64,7 @@ describe('Prevent Energy Attachment Effect', () => {
                     type: 'passive',
                     modifier: {
                         type: 'prevent-energy-attachment',
-                        target: {},
+                        target: { player: 'either' },
                         duration: { type: 'until-end-of-next-turn' },
                     },
                 }],

@@ -432,7 +432,7 @@ describe('Effect Value Calculation', () => {
                                 amount: {
                                     type: 'count',
                                     countType: 'field',
-                                    criteria: {},
+                                    criteria: { player: 'either' },
                                 },
                                 target: { type: 'fixed', player: 'self', position: 'active' },
                                 operation: 'heal',
@@ -467,7 +467,7 @@ describe('Effect Value Calculation', () => {
                                 amount: {
                                     type: 'count',
                                     countType: 'field',
-                                    criteria: { position: 'bench' },
+                                    criteria: { player: 'either', position: 'bench' },
                                 },
                                 target: { type: 'fixed', player: 'self', position: 'active' },
                                 operation: 'heal',

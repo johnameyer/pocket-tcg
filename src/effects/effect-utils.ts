@@ -9,7 +9,7 @@ import { HandlerData } from '../game-handler.js';
 import { CardRepository } from '../repository/card-repository.js';
 import { EnergyController } from '../controllers/energy-controller.js';
 import { toFieldCard, getFieldInstanceId, getCurrentInstanceId } from '../utils/field-card-utils.js';
-import { getRelativePlayer } from '../utils/player-target-utils.js';
+import { getRelativePlayer, matchesPlayerScope } from '../utils/player-target-utils.js';
 import { EffectContext, isTriggerContext } from './effect-context.js';
 import { FieldTargetResolver } from './target-resolvers/field-target-resolver.js';
 import { CardTargetResolver } from './target-resolvers/card-target-resolver.js';
@@ -339,8 +339,7 @@ function getContextCreaturePosition(controllers: Controllers, context: EffectCon
 export function getEffectValueFromView(effectValue: EffectValue, handlerData: HandlerData, cardRepository: CardRepository, sourcePlayer: number): number {
     const evaluate = (value: EffectValue) => getEffectValueFromView(value, handlerData, cardRepository, sourcePlayer);
     const matchingCreatures = (criteria: FieldTargetCriteria) => handlerData.field.creatures.flatMap((creatures, playerId) => {
-        const isOwn = playerId === sourcePlayer;
-        if (criteria.player === 'self' && !isOwn || criteria.player === 'opponent' && isOwn) {
+        if (!matchesPlayerScope(playerId, criteria.player, sourcePlayer)) {
             return [];
         }
         return creatures.filter((creature, fieldIndex) => FieldTargetResolver.creatureMatchesCriteria(toFieldCard(creature), criteria, handlerData, cardRepository, playerId, fieldIndex));
