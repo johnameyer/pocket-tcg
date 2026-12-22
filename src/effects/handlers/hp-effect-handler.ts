@@ -12,7 +12,7 @@ import { InstancedFieldCard } from '../../repository/card-types.js';
 import { HandlerData } from '../../game-handler.js';
 import { FieldTargetResolver } from '../target-resolvers/field-target-resolver.js';
 import { toFieldCard } from '../../utils/field-card-utils.js';
-import { TriggerProcessor } from '../trigger-processor.js';
+import { CreatureDamage } from '../creature-damage.js';
 
 /**
  * Handler for HP effects (healing and damage).
@@ -91,7 +91,7 @@ export class HpEffectHandler extends AbstractEffectHandler<HpEffect> {
             if (effect.operation === 'heal') {
                 this.applyHealing(controllers, targetCreature, playerId, fieldIndex, totalAmount, context.effectName);
             } else {
-                this.applyDamage(controllers, targetCreature, playerId, fieldIndex, totalAmount, context);
+                CreatureDamage.deal(controllers, { context, playerId, fieldIndex, amount: totalAmount });
             }
         }
     }
@@ -205,67 +205,6 @@ export class HpEffectHandler extends AbstractEffectHandler<HpEffect> {
             ));
         }
     }
-    
-    /**
-     * Helper function to apply damage to a creature
-     * 
-     * @param controllers Game controllers
-     * @param creature The creature to damage
-     * @param playerId The player ID
-     * @param fieldIndex The index of the creature (0 for active, 1+ for bench)
-     * @param amount The amount of damage to apply
-     * @param context The effect context
-     * @param customName Optional custom name for the creature
-     */
-    private applyDamage(
-        controllers: Controllers,
-        creature: FieldCard,
-        playerId: number,
-        fieldIndex: number,
-        amount: number,
-        context: EffectContext,
-        customName?: string,
-    ): void {
-        // creature is guaranteed to exist at this point
-        
-        // Use the controller's applyDamage method and get the actual amount applied
-        const damageDealt = controllers.field.applyDamage(playerId, amount, fieldIndex);
-        
-        // Send damage message if any damage was dealt
-        if (damageDealt > 0) {
-            // Get the creature data - will throw an error if not found
-            const creatureData = controllers.cardRepository.getCreature(creature.templateId);
-            const creatureName = customName || creatureData.name;
-            
-            controllers.players.messageAll(new HpEffectMessage(context.effectName, customName
-                ? { type: 'damaged-named', amount: damageDealt, targetName: customName }
-                : { type: 'damaged', amount: damageDealt }));
-            
-            /*
-             * Trigger when-damaged effects by calling TriggerProcessor
-             * which will push them to the queue for processing.
-             * Pass attacker info from context when available so 'attacker' contextual refs resolve.
-             */
-            const attackerInstanceId = context.type === 'attack' ? context.attackerInstanceId
-                : (context.type === 'damaged-trigger' || context.type === 'before-knockout-trigger')
-                    ? context.attackerInstanceId
-                    : undefined;
-            const attackerPlayerId = context.type === 'attack' ? context.sourcePlayer
-                : (context.type === 'damaged-trigger' || context.type === 'before-knockout-trigger')
-                    ? context.attackerPlayerId
-                    : undefined;
-            TriggerProcessor.processWhenDamaged(
-                controllers,
-                playerId,
-                creature.instanceId,
-                creature.templateId,
-                damageDealt,
-                attackerInstanceId,
-                attackerPlayerId,
-            );
-        }
-    }
-    
     
 }
 

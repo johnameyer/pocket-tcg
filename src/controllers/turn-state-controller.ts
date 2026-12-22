@@ -1,6 +1,17 @@
 import { AbstractController, GenericControllerProvider } from '@cards-ts/core';
 import { PendingSelection } from '../effects/pending-selection-types.js';
 
+/** Damage an attack has dealt to a creature that is yet to land: all of it lands together once the attack's effects have resolved */
+export type PendingAttackDamage = {
+    playerId: number;
+    /** Identifies the damaged creature wherever the attack's effects later move it */
+    instanceId: string;
+    /** The creature's field position when the damage was dealt, which is where its position-based passives are judged */
+    fieldIndex: number;
+    attackerFieldIndex: number;
+    amount: number;
+};
+
 export type TurnStateData = {
     shouldEndTurn: boolean;
     supporterPlayedThisTurn: boolean;
@@ -8,6 +19,9 @@ export type TurnStateData = {
     retreatedThisTurn: boolean;
     evolvedInstancesThisTurn: string[]; // Track evolved creatures by instance ID
     usedAbilitiesThisTurn: string[]; // Track ability usage by "instanceId-abilityName"
+    /** Whether an attack is gathering the damage it deals; empty and closed outside of an attack */
+    attackDamageOpen: boolean;
+    attackDamage: PendingAttackDamage[];
     pendingSelection?: PendingSelection;
 };
 
@@ -26,6 +40,8 @@ export class TurnStateControllerProvider implements GenericControllerProvider<Tu
             retreatedThisTurn: false,
             evolvedInstancesThisTurn: [],
             usedAbilitiesThisTurn: [],
+            attackDamageOpen: false,
+            attackDamage: [],
             pendingSelection: undefined,
         };
     }
@@ -108,6 +124,26 @@ export class TurnStateController extends AbstractController<TurnStateData, TurnS
     public hasAbilityBeenUsedThisTurn(instanceId: string, abilityName: string): boolean {
         const abilityKey = `${instanceId}-${abilityName}`;
         return this.state.usedAbilitiesThisTurn?.includes(abilityKey) || false;
+    }
+
+    public openAttackDamage(): void {
+        this.state.attackDamageOpen = true;
+    }
+
+    public isAttackDamageOpen(): boolean {
+        return this.state.attackDamageOpen;
+    }
+
+    public addAttackDamage(damage: PendingAttackDamage): void {
+        this.state.attackDamage.push(damage);
+    }
+
+    /** Closes the attack's damage gathering and hands over what it gathered */
+    public closeAttackDamage(): PendingAttackDamage[] {
+        const damage = this.state.attackDamage;
+        this.state.attackDamage = [];
+        this.state.attackDamageOpen = false;
+        return damage;
     }
 
     public setRetreatedThisTurn(value: boolean): void {

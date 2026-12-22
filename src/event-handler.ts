@@ -10,6 +10,7 @@ import { AttackEffectContext, AbilityEffectContext, CardPlayedEffectContext } fr
 import { TriggerProcessor } from './effects/trigger-processor.js';
 import { EnergyRequirementType } from './controllers/energy-controller.js';
 import { AttackDamageResolver } from './effects/attack-damage-resolver.js';
+import { CreatureDamage } from './effects/creature-damage.js';
 import { ActionValidator } from './effects/action-validator.js';
 import { ControllerUtils } from './utils/controller-utils.js';
 import { EffectQueueProcessor } from './effects/effect-queue-processor.js';
@@ -146,15 +147,19 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
              * and initializePassiveEffectsForTestState helper.
              */
             
-            // Use AttackDamageResolver to calculate damage including coin flips
-            const resolvedDamage = AttackDamageResolver.resolveDamage(
-                controllers,
-                sourceHandler,
-                message.attackIndex,
-                playerCard.instanceId,
-            );
-            
-            const attackResult = controllers.field.attack(sourceHandler, message.attackIndex, resolvedDamage);
+            /*
+             * The attack's damage, printed and from its effects alike, is gathered as the attack goes,
+             * then lands once per creature so that every part of it is judged against the state before the attack
+             */
+            const effectName = `${playerCard.data.name}'s ${attack.name}`;
+            const context: AttackEffectContext = { type: 'attack', sourcePlayer: sourceHandler, effectName, attackerInstanceId: playerCard.instanceId, defenderInstanceId: targetCard.instanceId, defenderPlayerId: targetId };
+            CreatureDamage.openAttack(controllers);
+            CreatureDamage.deal(controllers, {
+                context,
+                playerId: targetId,
+                fieldIndex: 0,
+                amount: AttackDamageResolver.resolvePrintedDamage(controllers, sourceHandler, message.attackIndex, playerCard.instanceId)!,
+            });
 
             // Trigger on-attack effects for tools/abilities on the attacker (e.g. effects that reference the defender)
             TriggerProcessor.processOnAttack(
@@ -166,38 +171,15 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                 targetId,
             );
 
-            // Process any on-attack triggered effects before the damage-triggered ones
+            // Process any on-attack triggered effects before the attack's own effects
             EffectQueueProcessor.processQueue(controllers);
 
-            // Trigger when-damaged effects for tools (Rocky Helmet, Poison Barb, etc.)
-            if (attackResult.damage > 0 && attackResult.target.instanceId) {
-                TriggerProcessor.processWhenDamaged(
-                    controllers,
-                    targetId,
-                    attackResult.target.instanceId,
-                    attackResult.target.templateId,
-                    attackResult.damage,
-                    playerCard.instanceId,
-                    sourceHandler,
-                );
-                
-                // Process any effects that were triggered by the damage
-                EffectQueueProcessor.processQueue(controllers);
-            }
-            
-            // Process all non-damage boost attack effects AFTER the attack
-            if (attack.effects) {
-                const effectName = `${playerCard.data.name}'s ${attack.name}`;
-                const context: AttackEffectContext = { type: 'attack', sourcePlayer: sourceHandler, effectName, attackerInstanceId: playerCard.instanceId, defenderInstanceId: targetCard.instanceId, defenderPlayerId: targetId };
-                
-                // Apply all attack effects (no damage boost effects to filter)
-                if (attack.effects && attack.effects.length > 0) {
-                    EffectApplier.applyEffects(attack.effects, controllers, context);
-                    
-                    // Process any effects that were triggered by the attack effects
-                    EffectQueueProcessor.processQueue(controllers);
-                }
-            }
+            // Process the attack's effects
+            EffectApplier.applyEffects(attack.effects ?? [], controllers, context);
+            const damageDealt = CreatureDamage.settleAttack(controllers, context);
+
+            // Process any effects triggered by the attack's effects or by its damage (Rocky Helmet, Poison Barb, etc.)
+            EffectQueueProcessor.processQueue(controllers);
 
             // Process before-knockout triggers for any cards knocked out during this attack
             for (let playerId = 0; playerId < controllers.players.count; playerId++) {
@@ -216,12 +198,15 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
             }
             EffectQueueProcessor.processQueue(controllers);
             
+            // The Defending creature may have been moved by the attack's effects
+            const defenderIndex = controllers.field.getCards(targetId).findIndex(card => card.instanceId === targetCard.instanceId);
+            const remainingHp = Math.max(0, controllers.field.getMaxHp(targetId, defenderIndex) - controllers.field.getCardByPosition(targetId, defenderIndex).damageTaken);
             controllers.players.messageAll(new AttackResultMessage(
                 playerCard.data.name,
                 attack.name,
-                attackResult.damage,
+                damageDealt,
                 targetCard.data.name,
-                Math.max(0, controllers.field.getMaxHp((sourceHandler + 1) % controllers.players.count, 0) - attackResult.target!.damageTaken),
+                remainingHp,
             ));
             
             controllers.turnState.setShouldEndTurn(true);

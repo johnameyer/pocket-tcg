@@ -3,6 +3,7 @@ import { CreatureAttack } from '../repository/card-types.js';
 import { FieldCard } from '../controllers/field-controller.js';
 import { DamageBoostEffect, DamageReductionEffect } from '../repository/effect-types.js';
 import { PassiveEffect } from '../controllers/effect-controller.js';
+import { PendingAttackDamage } from '../controllers/turn-state-controller.js';
 import { getCreatureTypes } from '../utils/creature-utils.js';
 import { EffectContext, AttackEffectContext } from './effect-context.js';
 import { getEffectValue } from './effect-utils.js';
@@ -15,7 +16,8 @@ import { PassiveEffectMatcher } from './passive-effect-matcher.js';
  */
 export class AttackDamageResolver {
     /**
-     * Resolves the damage for an attack based on its damage calculation type.
+     * Resolves the damage an attack prints (its base damage, however calculated, plus boosts its own effects give),
+     * before weakness, passives and the damaged creature's defences, which AttackDamageResolver.modifyDamage applies.
      * 
      * @param controllers Game controllers
      * @param currentPlayer Current player ID
@@ -23,7 +25,7 @@ export class AttackDamageResolver {
      * @param playercreature The creature using the attack
      * @returns The resolved damage amount or undefined if no damage calculation is needed
      */
-    static resolveDamage(
+    static resolvePrintedDamage(
         controllers: Controllers,
         currentPlayer: number,
         attackIndex: number,
@@ -74,89 +76,100 @@ export class AttackDamageResolver {
             defenderPlayerId: targetId,
         };
         
-        // Calculate base damage
-        let baseDamage: number;
-        if (typeof attack.damage === 'number' || attack.damage === undefined) {
-            baseDamage = attack.damage || 0;
-        } else {
-            baseDamage = this.resolveDynamicDamage(attack, controllers, context);
-        }
-        
+        // The damage the attack prints, before anything about the creatures involved modifies it
+        const baseDamage = typeof attack.damage === 'number' || attack.damage === undefined
+            ? attack.damage || 0
+            : this.resolveDynamicDamage(attack, controllers, context);
+
+        // Attack effects that raise the attack's own damage
         let totalDamage = baseDamage;
-        
-        // Apply weakness bonus (+20 damage if target is weak to attacker's type)
-        const targetcreature = targetCreatureForContext;
-        if (targetcreature && totalDamage > 0) {
-            const attackerData = controllers.cardRepository.getCreature(playercreature.templateId);
-            const targetData = controllers.cardRepository.getCreature(targetcreature.templateId);
-            if (targetData.weakness !== undefined && (getCreatureTypes(attackerData) as string[]).includes(targetData.weakness)) {
-                totalDamage += 20; // +20 weakness damage
+        for (const effect of attack.effects ?? []) {
+            if (effect.type === 'passive' && effect.modifier.type === 'damage-boost') {
+                totalDamage += getEffectValue(effect.modifier.amount, controllers, context);
             }
         }
-        
-        // Apply damage boosts from passive effects (with condition checking)
-        const damageBoostEffects = controllers.effects.getPassiveEffectsByType('damage-boost');
-        for (const passiveEffect of damageBoostEffects) {
-            const boost = passiveEffect.effect;
-            if (this.shouldApplyDamageBoost(boost, passiveEffect, playercreature, currentPlayer, targetcreature, targetId, controllers)) {
-                const amount = getEffectValue(boost.amount, controllers, { ...context, sourcePlayer: passiveEffect.sourcePlayer });
-                totalDamage += amount;
-            }
-        }
-        
-        // Apply damage boosts from attack effects (with condition checking)
-        if (attack.effects) {
-            for (const effect of attack.effects) {
-                if (effect.type === 'passive' && effect.modifier.type === 'damage-boost') {
-                    const boostAmount = getEffectValue(effect.modifier.amount, controllers, context);
-                    totalDamage += boostAmount;
-                }
-            }
-        }
-        
-        /*
-         * Apply damage reductions from passive effects
-         * Only apply reductions belonging to the DEFENDING player (opponent of currentPlayer)
-         */
-        const defendingPlayer = 1 - currentPlayer;
-        const damageReductionEffects = controllers.effects.getPassiveEffectsByType('damage-reduction');
-        for (const passiveEffect of damageReductionEffects) {
-            if (!this.shouldApplyDamageReduction(
-                passiveEffect.effect,
-                passiveEffect,
-                playercreature,
-                targetcreature,
-                currentPlayer,
-                defendingPlayer,
-                controllers,
-            )) {
-                continue;
-            }
-            
-            const reduction = passiveEffect.effect;
-            const amount = getEffectValue(reduction.amount, controllers, { ...context, sourcePlayer: passiveEffect.sourcePlayer });
-            totalDamage = Math.max(0, totalDamage - amount);
-        }
-        
-        // Check for damage prevention from passive effects
-        if (playercreature) {
-            // The attacker is always the active creature (position 0)
-            const applicablePreventions = PassiveEffectMatcher.getApplicableDamagePreventions(
-                controllers,
-                currentPlayer,
-                0, // Active creature is always at position 0
-                targetId,
-                0,
-            );
-            if (applicablePreventions.length > 0) {
-                totalDamage = 0;
-            }
-        }
-        
-        // Ensure damage is not negative
-        totalDamage = Math.max(0, totalDamage);
-        
+
         return totalDamage;
+    }
+
+    /**
+     * What a creature takes from the damage an attack has dealt it, once all of that damage is known.
+     * This is the one place the order of operations lives:
+     * weakness, then damage boosts (both only to the Defending creature, the opponent's Active at the time of the attack),
+     * then damage prevention, then damage reduction (once, however many parts the damage arrived in).
+     * Prevention and reduction belong to the damaged side and are scoped by their own source and target criteria,
+     * so they reach any creature of the opponent those criteria allow. Damage to the attacker's own creatures is unmodified.
+     *
+     * @param controllers Game controllers
+     * @param context The attack's effect context
+     * @param damage All the damage the attack dealt to one creature
+     * @returns The damage to apply
+     */
+    static modifyDamage(controllers: Controllers, context: AttackEffectContext, damage: PendingAttackDamage): number {
+        if (damage.amount <= 0 || damage.playerId === context.sourcePlayer) {
+            return Math.max(0, damage.amount);
+        }
+
+        const attacker = this.findCreature(controllers, context.sourcePlayer, context.attackerInstanceId);
+        const target = this.findCreature(controllers, damage.playerId, damage.instanceId);
+
+        let totalDamage = damage.amount;
+        if (damage.instanceId === context.defenderInstanceId) {
+            totalDamage += this.weaknessBonus(controllers, attacker, target);
+            totalDamage += this.damageBoost(controllers, context, damage, attacker, target);
+        }
+
+        const prevented = PassiveEffectMatcher.getApplicableDamagePreventions(
+            controllers, context.sourcePlayer, damage.attackerFieldIndex, damage.playerId, damage.fieldIndex,
+        ).length > 0;
+        if (prevented) {
+            return 0;
+        }
+
+        return Math.max(0, totalDamage - this.damageReduction(controllers, context, damage, attacker, target));
+    }
+
+    private static findCreature(controllers: Controllers, playerId: number, instanceId: string): FieldCard {
+        return controllers.field.getCards(playerId).find(card => card.instanceId === instanceId)!;
+    }
+
+    // +20 when the damaged creature is weak to the attacker's type
+    private static weaknessBonus(controllers: Controllers, attacker: FieldCard, target: FieldCard): number {
+        const attackerData = controllers.cardRepository.getCreature(attacker.templateId);
+        const targetData = controllers.cardRepository.getCreature(target.templateId);
+        return targetData.weakness !== undefined && (getCreatureTypes(attackerData) as string[]).includes(targetData.weakness) ? 20 : 0;
+    }
+
+    private static damageBoost(
+        controllers: Controllers,
+        context: AttackEffectContext,
+        damage: PendingAttackDamage,
+        attacker: FieldCard,
+        target: FieldCard,
+    ): number {
+        let boost = 0;
+        for (const passiveEffect of controllers.effects.getPassiveEffectsByType('damage-boost')) {
+            if (this.shouldApplyDamageBoost(passiveEffect.effect, passiveEffect, attacker, damage.attackerFieldIndex, context.sourcePlayer, target, damage.fieldIndex, damage.playerId, controllers)) {
+                boost += getEffectValue(passiveEffect.effect.amount, controllers, { ...context, sourcePlayer: passiveEffect.sourcePlayer });
+            }
+        }
+        return boost;
+    }
+
+    private static damageReduction(
+        controllers: Controllers,
+        context: AttackEffectContext,
+        damage: PendingAttackDamage,
+        attacker: FieldCard,
+        target: FieldCard,
+    ): number {
+        let reduction = 0;
+        for (const passiveEffect of controllers.effects.getPassiveEffectsByType('damage-reduction')) {
+            if (this.shouldApplyDamageReduction(passiveEffect.effect, passiveEffect, attacker, damage.attackerFieldIndex, context.sourcePlayer, target, damage.fieldIndex, damage.playerId, controllers)) {
+                reduction += getEffectValue(passiveEffect.effect.amount, controllers, { ...context, sourcePlayer: passiveEffect.sourcePlayer });
+            }
+        }
+        return reduction;
     }
     
     /**
@@ -175,83 +188,51 @@ export class AttackDamageResolver {
     }
 
     /**
-     * Check if a damage boost should apply to the current target.
+     * Check if a damage boost should apply to the damaged creature.
      */
     private static shouldApplyDamageBoost(
         boost: DamageBoostEffect,
         passiveEffect: Pick<PassiveEffect, 'sourcePlayer' | 'toolInstanceId' | 'cardInstanceId'>,
-        sourceCreature: FieldCard | undefined,
+        sourceCreature: FieldCard,
+        sourceFieldIndex: number,
         attackingPlayerId: number,
-        targetCreature: FieldCard | undefined,
+        targetCreature: FieldCard,
+        targetFieldIndex: number,
         defendingPlayerId: number,
         controllers: Controllers,
     ): boolean {
-        if (!sourceCreature || !targetCreature) {
-            return false;
-        }
         return FieldTargetCriteriaFilter.matchesContextual(
-            boost.damageSource, sourceCreature, 0, attackingPlayerId, passiveEffect,
-            controllers.field.getFieldInstanceId(attackingPlayerId, 0), controllers.cardRepository.cardRepository,
+            boost.damageSource, sourceCreature, sourceFieldIndex, attackingPlayerId, passiveEffect,
+            controllers.field.getFieldInstanceId(attackingPlayerId, sourceFieldIndex), controllers.cardRepository.cardRepository,
         ) && FieldTargetCriteriaFilter.matchesContextual(
-            boost.target, targetCreature, 0, defendingPlayerId, passiveEffect,
-            controllers.field.getFieldInstanceId(defendingPlayerId, 0), controllers.cardRepository.cardRepository,
+            boost.target, targetCreature, targetFieldIndex, defendingPlayerId, passiveEffect,
+            controllers.field.getFieldInstanceId(defendingPlayerId, targetFieldIndex), controllers.cardRepository.cardRepository,
         );
     }
 
     private static shouldApplyDamageReduction(
         reduction: DamageReductionEffect,
         passiveEffect: Pick<PassiveEffect, 'sourcePlayer' | 'toolInstanceId' | 'cardInstanceId'>,
-        sourceCreature: FieldCard | undefined,
-        targetCreature: FieldCard | undefined,
+        sourceCreature: FieldCard,
+        sourceFieldIndex: number,
         attackingPlayerId: number,
+        targetCreature: FieldCard,
+        targetFieldIndex: number,
         defendingPlayerId: number,
         controllers: Controllers,
     ): boolean {
-        if (!sourceCreature || !targetCreature) {
-            return false;
-        }
         if (passiveEffect.sourcePlayer !== defendingPlayerId) {
             return false;
         }
         if (!FieldTargetCriteriaFilter.matchesContextual(
-            reduction.target, targetCreature, 0, defendingPlayerId, passiveEffect,
-            controllers.field.getFieldInstanceId(defendingPlayerId, 0), controllers.cardRepository.cardRepository,
+            reduction.target, targetCreature, targetFieldIndex, defendingPlayerId, passiveEffect,
+            controllers.field.getFieldInstanceId(defendingPlayerId, targetFieldIndex), controllers.cardRepository.cardRepository,
         )) {
             return false;
         }
         return FieldTargetCriteriaFilter.matchesContextual(
-            reduction.damageSource, sourceCreature, 0, attackingPlayerId, passiveEffect,
-            controllers.field.getFieldInstanceId(attackingPlayerId, 0), controllers.cardRepository.cardRepository,
+            reduction.damageSource, sourceCreature, sourceFieldIndex, attackingPlayerId, passiveEffect,
+            controllers.field.getFieldInstanceId(attackingPlayerId, sourceFieldIndex), controllers.cardRepository.cardRepository,
         );
     }
-    
-    /**
-     * Check if damage should be prevented based on the source creature.
-     */
-    private static shouldPreventDamage(
-        prevention: { sourcePlayer: number; effectName: string },
-        sourcecreature: FieldCard | undefined,
-        controllers: Controllers,
-        context: EffectContext,
-    ): boolean {
-        if (!sourcecreature) {
-            return false; 
-        }
-        
-        /*
-         * Find the original effect that created this prevention to check its source restrictions
-         * For now, we'll use a simple heuristic based on the effect name
-         */
-        const sourceData = controllers.cardRepository.getCreature(sourcecreature.templateId);
-        
-        // Check if this prevention only applies to ex sources
-        if (prevention.effectName.includes('Prevent Ex')) {
-            // Only prevent damage from ex creatures
-            return sourceData.attributes?.ex === true;
-        }
-        
-        // Default: prevent all damage (no source restrictions)
-        return true;
-    }
-    
 }

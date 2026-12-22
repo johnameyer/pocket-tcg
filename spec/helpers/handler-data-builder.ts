@@ -51,6 +51,8 @@ export class HandlerDataBuilder {
                 retreatedThisTurn: false,
                 evolvedInstancesThisTurn: [],
                 usedAbilitiesThisTurn: [],
+                attackDamageOpen: false,
+                attackDamage: [],
                 pendingTargetSelection: undefined,
                 damageBoosts: [],
                 damageReductions: [],
