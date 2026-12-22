@@ -172,15 +172,48 @@ describe('CardCriteriaFilter', () => {
         });
 
         it('filters creatures by name without a card type', () => {
-            expect(ids({ name: [ 'Evolution Creature' ] })).to.deep.equal([ '5' ]);
+            expect(ids({ names: [ 'Evolution Creature' ] })).to.deep.equal([ '5' ]);
         });
 
-        it('matches creature names regardless of case', () => {
-            expect(ids({ name: [ 'basic creature' ] })).to.deep.equal([ '4' ]);
+        it('matches names across card types without a card type', () => {
+            expect(ids({ names: [ 'Basic Item', 'Basic Supporter', 'Basic Creature' ] })).to.deep.equal([ '1', '3', '4' ]);
         });
 
-        it('does not match non-creature cards by creature name', () => {
-            expect(ids({ name: [ 'Basic Item' ] })).to.deep.equal([]);
+        it('matches names case-sensitively', () => {
+            expect(ids({ names: [ 'basic creature' ] })).to.deep.equal([]);
+            expect(ids({ names: { contains: 'basic' }})).to.deep.equal([]);
+        });
+
+        it('matches names exactly rather than partially for lists', () => {
+            expect(ids({ names: [ 'Basic' ] })).to.deep.equal([]);
+        });
+
+        it('matches names containing text across card types', () => {
+            expect(ids({ names: { contains: 'Basic' }})).to.deep.equal([ '1', '3', '4', '6' ]);
+            expect(ids({ names: { contains: 'Item' }})).to.deep.equal([ '1', '2' ]);
+        });
+
+        it('limits contains to the given card type', () => {
+            expect(ids({ cardType: 'item', names: { contains: 'Basic' }})).to.deep.equal([ '1' ]);
+        });
+
+        it('excludes names containing text', () => {
+            expect(ids({ excludeNames: { contains: 'Basic' }})).to.deep.equal([ '2', '5' ]);
+            expect(ids({ cardType: 'creature', excludeNames: { contains: 'Evolution' }})).to.deep.equal([ '4' ]);
+        });
+
+        it('combines names with excludeNames', () => {
+            expect(ids({ names: { contains: 'Item' }, excludeNames: [ 'Basic Item' ] })).to.deep.equal([ '2' ]);
+        });
+
+        it('combines names with creature criteria', () => {
+            expect(ids({ cardType: 'creature', names: { contains: 'Creature' }, stage: 0 })).to.deep.equal([ '4' ]);
+            expect(ids({ names: { contains: 'Basic' }, stage: 0 })).to.deep.equal([ '4' ], 'Creature criteria without a card type only match creatures');
+            expect(ids({ names: { contains: 'Item' }, stage: 0 })).to.deep.equal([]);
+        });
+
+        it('matches creature names exactly via names without a card type', () => {
+            expect(ids({ names: [ 'Basic Item' ], stage: 0 })).to.deep.equal([], 'A non-creature never satisfies creature criteria');
         });
 
         it('filters stadium cards by type', () => {

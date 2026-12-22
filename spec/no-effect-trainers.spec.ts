@@ -77,7 +77,7 @@ describe('Trainers known to have no effect', () => {
                 name: 'Partner Energy Discard Supporter',
                 effects: [{
                     type: 'conditional-delegation',
-                    condition: { type: 'count', countType: 'field', criteria: { player: 'self', location: 'field', fieldCriteria: { cardCriteria: { name: [ 'Partner Creature' ] }}}},
+                    condition: { type: 'count', countType: 'field', criteria: { player: 'self', location: 'field', fieldCriteria: { cardCriteria: { names: [ 'Partner Creature' ] }}}},
                     trueEffects: [{
                         type: 'energy-discard',
                         energySource: { type: 'field', fieldTarget: { type: 'fixed', player: 'opponent', position: 'active' }, count: 2, random: true },

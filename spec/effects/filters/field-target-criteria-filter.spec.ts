@@ -534,7 +534,7 @@ describe('FieldTargetCriteriaFilter', () => {
 
             const result = FieldTargetCriteriaFilter.filter(
                 field as unknown as (FieldCard | undefined)[],
-                { fieldCriteria: { cardCriteria: { name: [ 'Evolution Creature' ] }}},
+                { fieldCriteria: { cardCriteria: { names: [ 'Evolution Creature' ] }}},
                 handlerData,
                 cardRepository,
                 0,
@@ -544,7 +544,7 @@ describe('FieldTargetCriteriaFilter', () => {
             expect(result[0].fieldIndex).to.equal(1);
         });
 
-        it('should filter by card name case-insensitively for in-play creatures', () => {
+        it('should filter by card name case-sensitively for in-play creatures', () => {
             const cardRepository = new MockCardRepository();
             const handlerData = HandlerDataBuilder.default();
 
@@ -554,14 +554,13 @@ describe('FieldTargetCriteriaFilter', () => {
 
             const result = FieldTargetCriteriaFilter.filter(
                 field as unknown as (FieldCard | undefined)[],
-                { fieldCriteria: { cardCriteria: { name: [ 'evolution creature' ] }}},
+                { fieldCriteria: { cardCriteria: { names: [ 'evolution creature' ] }}},
                 handlerData,
                 cardRepository,
                 0,
             );
 
-            expect(result.length).to.equal(1);
-            expect(result[0].fieldIndex).to.equal(1);
+            expect(result.length).to.equal(0);
         });
     });
 
@@ -732,7 +731,7 @@ describe('FieldTargetCriteriaFilter', () => {
         });
     });
 
-    describe('hasName criteria', () => {
+    describe('names criteria', () => {
         const cardRepository = new MockCardRepository({
             creatures: {
                 'creature-alpha': {
@@ -773,7 +772,7 @@ describe('FieldTargetCriteriaFilter', () => {
 
             const result = FieldTargetCriteriaFilter.filter(
                 field as unknown as (FieldCard | undefined)[],
-                { fieldCriteria: { cardCriteria: { hasName: 'Alpha' }}},
+                { fieldCriteria: { cardCriteria: { names: [ 'Alpha' ] }}},
                 handlerData,
                 cardRepository,
                 0,
@@ -792,7 +791,7 @@ describe('FieldTargetCriteriaFilter', () => {
 
             const result = FieldTargetCriteriaFilter.filter(
                 field as unknown as (FieldCard | undefined)[],
-                { fieldCriteria: { cardCriteria: { hasName: [ 'Alpha', 'Gamma' ] }}},
+                { fieldCriteria: { cardCriteria: { names: [ 'Alpha', 'Gamma' ] }}},
                 handlerData,
                 cardRepository,
                 0,
@@ -802,6 +801,71 @@ describe('FieldTargetCriteriaFilter', () => {
             expect(result.map(r => r.card.templateId)).to.include.members([ 'creature-alpha', 'creature-gamma' ]);
         });
 
+        it('should match creatures whose name contains the given text', () => {
+            const handlerData = HandlerDataBuilder.default();
+            const alpha = { templateId: 'creature-alpha', type: 'creature' as const, instanceId: '1', damageTaken: 0 };
+            const beta = { templateId: 'creature-beta', type: 'creature' as const, instanceId: '2', damageTaken: 0 };
+            const gamma = { templateId: 'creature-gamma', type: 'creature' as const, instanceId: '3', damageTaken: 0 };
+            const field = [ alpha, beta, gamma ];
+
+            const result = FieldTargetCriteriaFilter.filter(
+                field as unknown as (FieldCard | undefined)[],
+                { fieldCriteria: { cardCriteria: { names: { contains: 'amm' }}}},
+                handlerData,
+                cardRepository,
+                0,
+            );
+
+            expect(result.map(r => r.card.templateId)).to.deep.equal([ 'creature-gamma' ]);
+        });
+
+        it('should not match a contains name with different casing', () => {
+            const handlerData = HandlerDataBuilder.default();
+            const gamma = { templateId: 'creature-gamma', type: 'creature' as const, instanceId: '1', damageTaken: 0 };
+
+            const result = FieldTargetCriteriaFilter.filter(
+                [ gamma ] as unknown as (FieldCard | undefined)[],
+                { fieldCriteria: { cardCriteria: { names: { contains: 'gamma' }}}},
+                handlerData,
+                cardRepository,
+                0,
+            );
+
+            expect(result.length).to.equal(0);
+        });
+
+        it('should exclude creatures whose name contains the given text', () => {
+            const handlerData = HandlerDataBuilder.default();
+            const alpha = { templateId: 'creature-alpha', type: 'creature' as const, instanceId: '1', damageTaken: 0 };
+            const gamma = { templateId: 'creature-gamma', type: 'creature' as const, instanceId: '2', damageTaken: 0 };
+
+            const result = FieldTargetCriteriaFilter.filter(
+                [ alpha, gamma ] as unknown as (FieldCard | undefined)[],
+                { fieldCriteria: { cardCriteria: { excludeNames: { contains: 'amm' }}}},
+                handlerData,
+                cardRepository,
+                0,
+            );
+
+            expect(result.map(r => r.card.templateId)).to.deep.equal([ 'creature-alpha' ]);
+        });
+
+        it('should combine names with other creature criteria', () => {
+            const handlerData = HandlerDataBuilder.default();
+            const alpha = { templateId: 'creature-alpha', type: 'creature' as const, instanceId: '1', damageTaken: 0 };
+            const gamma = { templateId: 'creature-gamma', type: 'creature' as const, instanceId: '2', damageTaken: 0 };
+
+            const result = FieldTargetCriteriaFilter.filter(
+                [ alpha, gamma ] as unknown as (FieldCard | undefined)[],
+                { fieldCriteria: { cardCriteria: { names: { contains: 'a' }, maxHp: { max: 50 }}}},
+                handlerData,
+                cardRepository,
+                0,
+            );
+
+            expect(result.length).to.equal(0, 'Both names contain "a" but neither has max HP of 50 or less');
+        });
+
         it('should not match creatures whose name is not in the given array', () => {
             const handlerData = HandlerDataBuilder.default();
             const beta = { templateId: 'creature-beta', type: 'creature' as const, instanceId: '1', damageTaken: 0 };
@@ -809,7 +873,7 @@ describe('FieldTargetCriteriaFilter', () => {
 
             const result = FieldTargetCriteriaFilter.filter(
                 field as unknown as (FieldCard | undefined)[],
-                { fieldCriteria: { cardCriteria: { hasName: [ 'Alpha', 'Gamma' ] }}},
+                { fieldCriteria: { cardCriteria: { names: [ 'Alpha', 'Gamma' ] }}},
                 handlerData,
                 cardRepository,
                 0,

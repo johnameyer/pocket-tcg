@@ -40,7 +40,7 @@ const testRepository = new MockCardRepository({
                     damage: 0,
                     energyRequirements: [],
                     effects: [
-                        { type: 'pull-to-bench', source: { type: 'random', player: 'self', location: 'deck', criteria: { cardType: 'creature', name: [ 'Bench Puller' ] }, count: 1 }},
+                        { type: 'pull-to-bench', source: { type: 'random', player: 'self', location: 'deck', criteria: { cardType: 'creature', names: [ 'Bench Puller' ] }, count: 1 }},
                     ],
                 },
             ],
@@ -58,7 +58,7 @@ const testRepository = new MockCardRepository({
                     damage: 0,
                     energyRequirements: [],
                     effects: [
-                        { type: 'pull-to-bench', source: { type: 'random', player: 'self', location: 'deck', criteria: { cardType: 'creature', name: [ 'Multi Bench Puller', 'Bench Puller' ] }, count: 3 }},
+                        { type: 'pull-to-bench', source: { type: 'random', player: 'self', location: 'deck', criteria: { cardType: 'creature', names: [ 'Multi Bench Puller', 'Bench Puller' ] }, count: 3 }},
                     ],
                 },
             ],

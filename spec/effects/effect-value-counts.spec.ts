@@ -602,7 +602,7 @@ describe('Effect value counts', () => {
     });
 
     describe('pull-to-bench count', () => {
-        const pull = (count: number | EffectValue) => [{ type: 'pull-to-bench' as const, source: { type: 'random' as const, player: 'self' as const, location: 'deck' as const, criteria: { cardType: 'creature' as const, name: [ 'Basic Creature' ] }, count }}];
+        const pull = (count: number | EffectValue) => [{ type: 'pull-to-bench' as const, source: { type: 'random' as const, player: 'self' as const, location: 'deck' as const, criteria: { cardType: 'creature' as const, names: [ 'Basic Creature' ] }, count }}];
         const repository = new MockCardRepository({
             creatures: {
                 'bench-caller': {

@@ -1,4 +1,5 @@
 import { CreatureType } from '../energy-types.js';
+import { NameFilter } from './name-filter.js';
 import { NumberFilter } from './number-filter.js';
 
 
@@ -6,11 +7,16 @@ import { NumberFilter } from './number-filter.js';
  * Base criteria shared by all card types.
  */
 export type BaseCardCriteria = {
-    /** Specific card names (exact match) */
-    names?: string[];
-    /** Card names that never match (exact match), e.g. a card excluding copies of itself */
-    excludeNames?: string[];
+    /** The card's name must match (case-sensitive): an exact list or a substring */
+    names?: NameFilter;
+    /** The card's name must not match (case-sensitive), e.g. a card excluding copies of itself */
+    excludeNames?: NameFilter;
 };
+
+/**
+ * Criteria matching cards of any type by name alone.
+ */
+export type NameCardCriteria = BaseCardCriteria;
 
 /**
  * Criteria for tool cards.
@@ -44,8 +50,7 @@ export type StadiumCardCriteria = BaseCardCriteria & {
  * Represents criteria for creature cards (from card definition).
  * Used for filtering creatures by their card properties in any location.
  */
-export type CreatureCardCriteria = {
-    name?: string[];
+export type CreatureCardCriteria = BaseCardCriteria & {
     stage?: NumberFilter;
     maxHp?: NumberFilter;
     retreatCost?: NumberFilter;
@@ -56,8 +61,6 @@ export type CreatureCardCriteria = {
     hasAbility?: boolean | string;
     /** string or array of strings — creature must have a move with that exact name */
     hasAttack?: string | string[];
-    /** string or array of strings — creature name must match at least one */
-    hasName?: string | string[];
     attributes?: {
         ex?: boolean;
         mega?: boolean;
@@ -71,7 +74,7 @@ export type CreatureCardCriteria = {
  * Criteria for creature cards (by card type).
  * Can optionally include creature-specific property filters.
  */
-export type CreatureCardTypeCriteria = BaseCardCriteria & CreatureCardCriteria & {
+export type CreatureCardTypeCriteria = CreatureCardCriteria & {
     cardType: 'creature';
 };
 
@@ -86,4 +89,4 @@ export type TrainerCardCriteria = BaseCardCriteria & {
  * Represents criteria for targeting cards in hand, deck, or discard.
  * Used to filter which cards can be selected.
  */
-export type CardCriteria = CreatureCardTypeCriteria | CreatureCardCriteria | ToolCardCriteria | SupporterCardCriteria | ItemCardCriteria | StadiumCardCriteria | TrainerCardCriteria;
+export type CardCriteria = CreatureCardTypeCriteria | CreatureCardCriteria | NameCardCriteria | ToolCardCriteria | SupporterCardCriteria | ItemCardCriteria | StadiumCardCriteria | TrainerCardCriteria;
