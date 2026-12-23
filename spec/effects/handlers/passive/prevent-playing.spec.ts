@@ -4,7 +4,7 @@ import { EndTurnResponseMessage } from '../../../../src/messages/response/end-tu
 import { StateBuilder } from '../../../helpers/state-builder.js';
 import { expectRejected, runTestGame } from '../../../helpers/test-helpers.js';
 import { MockCardRepository } from '../../../mock-repository.js';
-import { constant, creatureCard, itemCard, passiveItem, supporterCard, toolCard } from '../../../helpers/card-fixtures.js';
+import { constant, whileInPlay, creatureCard, itemCard, passiveItem, supporterCard, toolCard } from '../../../helpers/card-fixtures.js';
 
 describe('Prevent Playing Effect', () => {
     const basicCreature = creatureCard('basic-creature');
@@ -14,75 +14,33 @@ describe('Prevent Playing Effect', () => {
     const supporter = supporterCard('supporter');
     const tool = toolCard('tool');
 
+    // Every prevent-playing item lasts until the end of the opponent's next turn and targets the opponent unless told otherwise
+    const preventPlaying = (templateId: string, name: string, cardTypes: Array<'creature' | 'item' | 'supporter' | 'tool'>, target: 'self' | 'opponent' = 'opponent') => passiveItem(templateId, {
+        type: 'prevent-playing',
+        cardTypes,
+        target,
+        duration: { type: 'until-end-of-next-turn' },
+    }, name);
+
     const testRepository = new MockCardRepository({
-        creatures: {
-            'basic-creature': {
-                templateId: 'basic-creature',
-                name: 'Basic Creature',
-                maxHp: 80,
-                type: 'fire',
-                weakness: 'water',
-                retreatCost: 1,
-                attacks: [{ name: 'Basic Attack', damage: 20, energyRequirements: [{ type: 'fire', amount: 1 }] }],
-            },
-            'high-hp-creature': {
-                templateId: 'high-hp-creature',
-                name: 'High HP Creature',
-                maxHp: 180,
-                type: 'water',
-                weakness: 'grass',
-                retreatCost: 2,
-                attacks: [{ name: 'Water Attack', damage: 30, energyRequirements: [{ type: 'water', amount: 2 }] }],
-            },
-        },
         items: {
-            'prevent-item': passiveItem('prevent-item', {
-                type: 'prevent-playing',
-                cardTypes: [ 'item' ],
-                target: 'opponent',
-                duration: { type: 'until-end-of-next-turn' },
-            }, 'Prevent Item'),
-            'prevent-items-supporters': passiveItem('prevent-items-supporters', {
-                type: 'prevent-playing',
-                cardTypes: [ 'item', 'supporter' ],
-                target: 'opponent',
-                duration: { type: 'until-end-of-next-turn' },
-            }, 'Prevent Items and Supporters'),
-            'prevent-creatures': passiveItem('prevent-creatures', {
-                type: 'prevent-playing',
-                cardTypes: [ 'creature' ],
-                target: 'opponent',
-                duration: { type: 'until-end-of-next-turn' },
-            }, 'Prevent Creatures'),
-            'prevent-tools': passiveItem('prevent-tools', {
-                type: 'prevent-playing',
-                cardTypes: [ 'tool' ],
-                target: 'opponent',
-                duration: { type: 'until-end-of-next-turn' },
-            }, 'Prevent Tools'),
-            'prevent-all': passiveItem('prevent-all', {
-                type: 'prevent-playing',
-                cardTypes: [ 'creature', 'item', 'supporter', 'tool' ],
-                target: 'opponent',
-                duration: { type: 'until-end-of-next-turn' },
-            }, 'Prevent All'),
-            'self-prevent-item': passiveItem('self-prevent-item', {
-                type: 'prevent-playing',
-                cardTypes: [ 'supporter' ],
-                target: 'self',
-                duration: { type: 'until-end-of-next-turn' },
-            }, 'Self Prevent Item'),
+            'prevent-item': preventPlaying('prevent-item', 'Prevent Item', [ 'item' ]),
+            'prevent-items-supporters': preventPlaying('prevent-items-supporters', 'Prevent Items and Supporters', [ 'item', 'supporter' ]),
+            'prevent-creatures': preventPlaying('prevent-creatures', 'Prevent Creatures', [ 'creature' ]),
+            'prevent-tools': preventPlaying('prevent-tools', 'Prevent Tools', [ 'tool' ]),
+            'prevent-all': preventPlaying('prevent-all', 'Prevent All', [ 'creature', 'item', 'supporter', 'tool' ]),
+            'self-prevent-item': preventPlaying('self-prevent-item', 'Self Prevent Item', [ 'supporter' ], 'self'),
             'normal-item': {
                 templateId: 'normal-item',
                 name: 'Normal Item',
-                effects: [{ type: 'draw', amount: { type: 'constant', value: 1 }}],
+                effects: [{ type: 'draw', amount: constant(1)}],
             },
         },
         supporters: {
             supporter: {
                 templateId: 'supporter',
                 name: 'Supporter',
-                effects: [{ type: 'draw', amount: { type: 'constant', value: 2 }}],
+                effects: [{ type: 'draw', amount: constant(2)}],
             },
         },
         tools: {
@@ -93,20 +51,20 @@ describe('Prevent Playing Effect', () => {
                     type: 'passive',
                     modifier: {
                         type: 'hp-bonus', 
-                        amount: { type: 'constant', value: 10 },
+                        amount: constant(10),
                         target: { player: 'self', location: 'field', position: 'active' },
-                        duration: { type: 'while-in-play' },
+                        duration: whileInPlay,
                     },
                 }],
             },
         },
     });
 
-    const preventItemsSupporters = { templateId: 'prevent-items-supporters', type: 'item' as const };
-    const preventCreatures = { templateId: 'prevent-creatures', type: 'item' as const };
-    const preventTools = { templateId: 'prevent-tools', type: 'item' as const };
-    const preventAll = { templateId: 'prevent-all', type: 'item' as const };
-    const selfPreventItem = { templateId: 'self-prevent-item', type: 'item' as const };
+    const preventItemsSupporters = itemCard('prevent-items-supporters');
+    const preventCreatures = itemCard('prevent-creatures');
+    const preventTools = itemCard('prevent-tools');
+    const preventAll = itemCard('prevent-all');
+    const selfPreventItem = itemCard('self-prevent-item');
 
     it('should prevent opponent from playing items (basic operation)', () => {
         const { state, getExecutedCount } = runTestGame({
@@ -143,7 +101,7 @@ describe('Prevent Playing Effect', () => {
                     StateBuilder.withCreatures(1, 'high-hp-creature'),
                     StateBuilder.withHand(0, [ preventItemsSupporters ]),
                     StateBuilder.withHand(1, [ normalItem, supporter ]),
-                    StateBuilder.withDeck(1, [{ templateId: 'basic-creature', type: 'creature' }, { templateId: 'basic-creature', type: 'creature' }]),
+                    StateBuilder.withDeck(1, [ basicCreature, basicCreature ]),
                 ),
             });
 
@@ -213,7 +171,7 @@ describe('Prevent Playing Effect', () => {
                     StateBuilder.withCreatures(1, 'high-hp-creature'),
                     StateBuilder.withHand(0, [ preventAll ]),
                     StateBuilder.withHand(1, [ basicCreature, normalItem, supporter ]),
-                    StateBuilder.withDeck(1, [{ templateId: 'basic-creature', type: 'creature' }, { templateId: 'basic-creature', type: 'creature' }]),
+                    StateBuilder.withDeck(1, [ basicCreature, basicCreature ]),
                 ),
             });
 
@@ -235,7 +193,7 @@ describe('Prevent Playing Effect', () => {
                 StateBuilder.withCreatures(0, 'basic-creature'),
                 StateBuilder.withCreatures(1, 'high-hp-creature'),
                 StateBuilder.withHand(0, [ selfPreventItem, supporter ]),
-                StateBuilder.withDeck(0, [{ templateId: 'basic-creature', type: 'creature' }, { templateId: 'basic-creature', type: 'creature' }]),
+                StateBuilder.withDeck(0, [ basicCreature, basicCreature ]),
             ),
         });
 
@@ -257,7 +215,7 @@ describe('Prevent Playing Effect', () => {
                 StateBuilder.withCreatures(1, 'high-hp-creature'),
                 StateBuilder.withHand(0, [ preventItem ]),
                 StateBuilder.withHand(1, [ supporter ]),
-                StateBuilder.withDeck(1, [{ templateId: 'basic-creature', type: 'creature' }, { templateId: 'basic-creature', type: 'creature' }]),
+                StateBuilder.withDeck(1, [ basicCreature, basicCreature ]),
             ),
         });
 
@@ -277,7 +235,7 @@ describe('Prevent Playing Effect', () => {
                 StateBuilder.withCreatures(0, 'basic-creature'),
                 StateBuilder.withCreatures(1, 'high-hp-creature'),
                 StateBuilder.withHand(0, [ preventItem, normalItem ]),
-                StateBuilder.withDeck(0, [{ templateId: 'basic-creature', type: 'creature' }]),
+                StateBuilder.withDeck(0, [ basicCreature ]),
             ),
         });
 
