@@ -7,6 +7,7 @@ import { HandlerData } from '../game-handler.js';
 import { CardRepository } from '../repository/card-repository.js';
 import { GameCard } from '../controllers/card-types.js';
 import { EnergyRequirement } from '../repository/card-types.js';
+import { EnergyRequirementType } from '../repository/energy-types.js';
 import { toFieldCard, getFieldInstanceId } from '../utils/field-card-utils.js';
 import { FieldTargetCriteriaFilter } from './filters/field-target-criteria-filter.js';
 import { getEffectValueFromView } from './effect-utils.js';
@@ -294,8 +295,8 @@ export class PassiveEffectMatcher {
         }
         const creature = toFieldCard(instancedCreature);
         
-        // Collect all applicable modifiers
-        let totalModifier = 0;
+        // Collect the total applicable modifier of each energy type
+        const totalModifiers = new Map<EnergyRequirementType, number>();
         
         for (const passiveEffect of handlerData.effects.activePassiveEffects) {
             const effect = passiveEffect.effect;
@@ -333,18 +334,43 @@ export class PassiveEffectMatcher {
             }
             
             // Extract the modifier amount
-            totalModifier += getEffectValueFromView(effect.amount, handlerData, cardRepository, passiveEffect.sourcePlayer);
+            const amount = getEffectValueFromView(effect.amount, handlerData, cardRepository, passiveEffect.sourcePlayer);
+            totalModifiers.set(effect.energyType, (totalModifiers.get(effect.energyType) ?? 0) + amount);
         }
         
-        // Apply modifiers to each requirement
-        if (totalModifier === 0) {
-            return baseRequirements;
+        return [ ...totalModifiers ].reduce(
+            (requirements, [ energyType, modifier ]) => PassiveEffectMatcher.applyEnergyTypeModifier(requirements, energyType, modifier),
+            baseRequirements,
+        );
+    }
+
+    /**
+     * Change the requirements of one energy type by a total amount, applied once across that type's entries.
+     * Reductions come off the type's entries in order down to zero; an increase is added to the first entry of the type,
+     * or becomes a new entry when the attack has none. 'any' requirements count as colorless, as in payment.
+     */
+    private static applyEnergyTypeModifier(
+        requirements: EnergyRequirement[],
+        energyType: EnergyRequirementType,
+        modifier: number,
+    ): EnergyRequirement[] {
+        const isOfType = (req: EnergyRequirement) => req.type === energyType || (energyType === 'colorless' && req.type === 'any');
+        if (modifier > 0) {
+            const firstIndex = requirements.findIndex(isOfType);
+            if (firstIndex === -1) {
+                return [ ...requirements, { type: energyType, amount: modifier }];
+            }
+            return requirements.map((req, index) => index === firstIndex ? { ...req, amount: req.amount + modifier } : req);
         }
-        
-        return baseRequirements.map(req => ({
-            ...req,
-            amount: Math.max(0, req.amount + totalModifier),
-        }));
+        let remainingReduction = -modifier;
+        return requirements.map(req => {
+            if (!isOfType(req)) {
+                return req;
+            }
+            const reduction = Math.min(req.amount, remainingReduction);
+            remainingReduction -= reduction;
+            return { ...req, amount: req.amount - reduction };
+        });
     }
 
     /**

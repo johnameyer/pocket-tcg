@@ -4,7 +4,13 @@ import { AttackResponseMessage } from '../../../../src/messages/response/attack-
 import { EndTurnResponseMessage } from '../../../../src/messages/response/end-turn-response-message.js';
 import { StateBuilder } from '../../../helpers/state-builder.js';
 import { expectRejected, runTestGame } from '../../../helpers/test-helpers.js';
-import { MockCardRepository } from '../../../mock-repository.js';
+import { MockCardRepository, mockRepository } from '../../../mock-repository.js';
+import { HandlerDataBuilder } from '../../../helpers/handler-data-builder.js';
+import { HandlerData } from '../../../../src/game-handler.js';
+import { PassiveEffectMatcher } from '../../../../src/effects/passive-effect-matcher.js';
+import { EnergyController } from '../../../../src/controllers/energy-controller.js';
+import { EnergyRequirement } from '../../../../src/repository/card-types.js';
+import { EnergyRequirementType } from '../../../../src/repository/energy-types.js';
 
 describe('Attack Energy Cost Modifier Effect', () => {
     const basicCreature = { templateId: 'basic-creature', type: 'creature' as const };
@@ -38,7 +44,7 @@ describe('Attack Energy Cost Modifier Effect', () => {
                 type: 'grass',
                 weakness: 'fire',
                 retreatCost: 1,
-                attacks: [{ name: 'Swift Attack', damage: 15, energyRequirements: [{ type: 'grass', amount: 1 }] }],
+                attacks: [{ name: 'Swift Attack', damage: 15, energyRequirements: [{ type: 'water', amount: 1 }] }],
             },
         },
         items: {
@@ -49,6 +55,7 @@ describe('Attack Energy Cost Modifier Effect', () => {
                     type: 'passive',
                     modifier: {
                         type: 'attack-energy-cost-modifier',
+                        energyType: 'fire',
                         amount: { type: 'constant', value: -1 },
                         target: { player: 'self', location: 'field' },
                         duration: { type: 'until-end-of-next-turn' },
@@ -62,6 +69,7 @@ describe('Attack Energy Cost Modifier Effect', () => {
                     type: 'passive',
                     modifier: {
                         type: 'attack-energy-cost-modifier',
+                        energyType: 'fire',
                         amount: { type: 'constant', value: 1 },
                         target: { player: 'opponent', location: 'field' },
                         duration: { type: 'until-end-of-next-turn' },
@@ -75,6 +83,7 @@ describe('Attack Energy Cost Modifier Effect', () => {
                     type: 'passive',
                     modifier: {
                         type: 'attack-energy-cost-modifier',
+                        energyType: 'water',
                         amount: { type: 'constant', value: -2 },
                         target: { player: 'self', location: 'field' },
                         duration: { type: 'until-end-of-next-turn' },
@@ -88,6 +97,7 @@ describe('Attack Energy Cost Modifier Effect', () => {
                     type: 'passive',
                     modifier: {
                         type: 'attack-energy-cost-modifier',
+                        energyType: 'fire',
                         // 1 less energy while the opponent has a benched creature
                         amount: {
                             type: 'comparison',
@@ -109,6 +119,7 @@ describe('Attack Energy Cost Modifier Effect', () => {
                     type: 'passive',
                     modifier: {
                         type: 'attack-energy-cost-modifier',
+                        energyType: 'fire',
                         amount: { type: 'constant', value: -1 },
                         target: { player: 'self', location: 'field', position: 'active' },
                         duration: { type: 'until-end-of-next-turn' },
@@ -284,6 +295,7 @@ describe('Attack Energy Cost Modifier Effect', () => {
                         type: 'passive',
                         modifier: {
                             type: 'attack-energy-cost-modifier',
+                            energyType: 'fire',
                             amount: { type: 'constant', value: -1 },
                             target: { player: 'self', location: 'field' },
                             duration: { type: 'until-end-of-turn' }, // Expires at start of NEXT turn
@@ -397,6 +409,86 @@ describe('Attack Energy Cost Modifier Effect', () => {
             const { state } = run([], 'Insufficient energy for attack');
 
             expect(state.field.creatures[1][0].damageTaken).to.equal(0, 'The attack should still need 2 energy');
+        });
+    });
+
+    describe('per energy type requirements', () => {
+        const modifier = (energyType: EnergyRequirementType, value: number) => (data: HandlerData) => {
+            data.effects.activePassiveEffects.push({
+                id: `${data.effects.nextEffectId++}`,
+                sourcePlayer: 0,
+                effectName: 'Test Effect',
+                effect: {
+                    type: 'attack-energy-cost-modifier',
+                    energyType,
+                    amount: { type: 'constant', value },
+                    target: { player: 'self', position: 'active' },
+                    duration: { type: 'until-end-of-next-turn' },
+                },
+                duration: { type: 'until-end-of-next-turn' },
+                createdTurn: 0,
+            });
+        };
+        const modified = (base: EnergyRequirement[], ...modifiers: Array<(data: HandlerData) => void>) => PassiveEffectMatcher.getModifiedAttackEnergyRequirements(
+            HandlerDataBuilder.default(HandlerDataBuilder.withCreatures(0, 'basic-creature'), ...modifiers),
+            mockRepository,
+            0,
+            0,
+            base,
+        );
+
+        it('leaves typed requirements alone when reducing colorless', () => {
+            expect(modified([{ type: 'psychic', amount: 1 }, { type: 'colorless', amount: 2 }], modifier('colorless', -1)))
+                .to.deep.equal([{ type: 'psychic', amount: 1 }, { type: 'colorless', amount: 1 }]);
+        });
+
+        it('does not change an attack that has only typed requirements', () => {
+            expect(modified([{ type: 'psychic', amount: 2 }], modifier('colorless', -1)))
+                .to.deep.equal([{ type: 'psychic', amount: 2 }]);
+        });
+
+        it('reduces a colorless-only attack once', () => {
+            expect(modified([{ type: 'colorless', amount: 2 }], modifier('colorless', -1)))
+                .to.deep.equal([{ type: 'colorless', amount: 1 }]);
+        });
+
+        it('applies the reduction once across several entries of the type', () => {
+            expect(modified([{ type: 'colorless', amount: 1 }, { type: 'any', amount: 2 }], modifier('colorless', -2)))
+                .to.deep.equal([{ type: 'colorless', amount: 0 }, { type: 'any', amount: 1 }]);
+        });
+
+        it('floors the requirement at zero', () => {
+            expect(modified([{ type: 'colorless', amount: 1 }], modifier('colorless', -3)))
+                .to.deep.equal([{ type: 'colorless', amount: 0 }]);
+        });
+
+        it('sums modifiers of the same type', () => {
+            expect(modified([{ type: 'colorless', amount: 3 }], modifier('colorless', -1), modifier('colorless', -1)))
+                .to.deep.equal([{ type: 'colorless', amount: 1 }]);
+        });
+
+        it('applies modifiers of different types independently', () => {
+            expect(modified([{ type: 'fire', amount: 2 }, { type: 'colorless', amount: 2 }], modifier('colorless', -1), modifier('fire', -1)))
+                .to.deep.equal([{ type: 'fire', amount: 1 }, { type: 'colorless', amount: 1 }]);
+        });
+
+        it('increases an existing requirement of the type', () => {
+            expect(modified([{ type: 'fire', amount: 1 }], modifier('fire', 1)))
+                .to.deep.equal([{ type: 'fire', amount: 2 }]);
+        });
+
+        it('adds a requirement when the attack has none of the type', () => {
+            expect(modified([{ type: 'fire', amount: 1 }], modifier('colorless', 1)))
+                .to.deep.equal([{ type: 'fire', amount: 1 }, { type: 'colorless', amount: 1 }]);
+        });
+
+        const noEnergy = { grass: 0, fire: 0, water: 0, lightning: 0, psychic: 0, fighting: 0, darkness: 0, metal: 0, colorless: 0 };
+
+        it('yields a cost that Colorless Energy pays through the shared payment rule', () => {
+            const reduced = modified([{ type: 'psychic', amount: 1 }, { type: 'colorless', amount: 2 }], modifier('colorless', -1));
+
+            expect(EnergyController.getEnergyShortfall({ ...noEnergy, psychic: 1, colorless: 1 }, reduced)).to.equal(0);
+            expect(EnergyController.getEnergyShortfall({ ...noEnergy, colorless: 2 }, reduced)).to.equal(1);
         });
     });
 
