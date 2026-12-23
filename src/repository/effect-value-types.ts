@@ -1,5 +1,5 @@
 import { FieldCriteria, FieldTargetCriteria } from './criteria/field-target-criteria.js';
-import { CardCriteria } from './criteria/card-criteria.js';
+import { BaseCardCriteria, CardCriteria } from './criteria/card-criteria.js';
 import { EnergyCriteria } from './targets/energy-target.js';
 import { CardZone } from './targets/card-target.js';
 
@@ -144,6 +144,29 @@ export type DamageCountValue = {
 };
 
 /**
+ * Criteria for matching the Stadium in play.
+ * @property player - Who played the Stadium, relative to the source player; absent means either player
+ * @property names - The Stadium's name must match this filter
+ * @property excludeNames - The Stadium's name must not match this filter
+ */
+export type StadiumCriteria = {
+    player?: 'self' | 'opponent';
+} & Pick<BaseCardCriteria, 'names' | 'excludeNames'>;
+
+/**
+ * A presence check for the Stadium in play: 1 if a Stadium matching the criteria is in play, otherwise 0.
+ * Usable anywhere a number or condition is accepted, e.g. as the `multiplier` of a `multiplication` for
+ * "+N damage if a Stadium is in play", or as a conditional-delegation condition (non-zero means true).
+ * @example { type: 'stadium-in-play' } // Whether any Stadium is in play
+ * @example { type: 'stadium-in-play', criteria: { player: 'opponent' } } // Whether your opponent's Stadium is in play
+ * @example { type: 'stadium-in-play', criteria: { names: { contains: 'Gym' } } } // Whether a Gym Stadium is in play
+ */
+export type StadiumInPlayValue = {
+    type: 'stadium-in-play';
+    criteria?: StadiumCriteria;
+};
+
+/**
  * Union type for all count value types.
  */
 export type CountValue = FieldCountValue | EnergyCountValue | CardCountValue | DamageCountValue;
@@ -152,4 +175,4 @@ export type CountValue = FieldCountValue | EnergyCountValue | CardCountValue | D
  * Union type representing all possible effect values.
  * Used to define dynamic values in effects that can be resolved at runtime.
  */
-export type EffectValue = ConstantValue | PlayerContextResolvedValue | MovedCountValue | MultiplicationValue | CoinFlipValue | FlipUntilTailsValue | AdditionValue | ConditionalValue | ComparisonValue | CountValue;
+export type EffectValue = ConstantValue | PlayerContextResolvedValue | MovedCountValue | MultiplicationValue | CoinFlipValue | FlipUntilTailsValue | AdditionValue | ConditionalValue | ComparisonValue | CountValue | StadiumInPlayValue;

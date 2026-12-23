@@ -287,4 +287,95 @@ describe('Conditional Delegation Effect', () => {
             expect(state.energy.attachedEnergyByInstance['lightning-bench-0-1']?.lightning).to.equal(1, 'Should attach Lightning Energy to the selected bench creature');
         });
     });
+
+    describe('stadium in play condition', () => {
+        const testRepository = new MockCardRepository({
+            creatures: {
+                'stadium-healer': {
+                    templateId: 'stadium-healer',
+                    name: 'Stadium Healer',
+                    maxHp: 100,
+                    type: 'water',
+                    retreatCost: 1,
+                    attacks: [{
+                        name: 'Rain Splash',
+                        damage: 10,
+                        energyRequirements: [{ type: 'water', amount: 1 }],
+                        effects: [{
+                            type: 'conditional-delegation',
+                            condition: { type: 'stadium-in-play' },
+                            trueEffects: [{
+                                type: 'hp',
+                                amount: { type: 'constant', value: 20 },
+                                target: { type: 'fixed', player: 'self', position: 'active' },
+                                operation: 'heal',
+                            }],
+                            falseEffects: [],
+                        }],
+                    }],
+                },
+                'stadium-sleeper': {
+                    templateId: 'stadium-sleeper',
+                    name: 'Stadium Sleeper',
+                    maxHp: 100,
+                    type: 'water',
+                    retreatCost: 1,
+                    attacks: [{
+                        name: 'Snow Splash',
+                        damage: 10,
+                        energyRequirements: [{ type: 'water', amount: 1 }],
+                        effects: [{
+                            type: 'conditional-delegation',
+                            condition: { type: 'stadium-in-play' },
+                            trueEffects: [{
+                                type: 'status',
+                                condition: 'sleep',
+                                target: { type: 'fixed', player: 'opponent', position: 'active' },
+                            }],
+                            falseEffects: [],
+                        }],
+                    }],
+                },
+            },
+        });
+
+        const attackWith = (attacker: string, ...customizers: Parameters<typeof StateBuilder.combine>) => runTestGame({
+            actions: [ new AttackResponseMessage(0) ],
+            customRepository: testRepository,
+            stateCustomizer: StateBuilder.combine(
+                StateBuilder.withCreatures(0, attacker),
+                StateBuilder.withCreatures(1, 'high-hp-creature'),
+                StateBuilder.withEnergy(`${attacker}-0`, { water: 1 }),
+                StateBuilder.withDamage(`${attacker}-0`, 50),
+                ...customizers,
+            ),
+        }).state;
+
+        it('should heal when a stadium is in play', () => {
+            const state = attackWith('stadium-healer', StateBuilder.withStadium('basic-stadium', 1));
+
+            expect(state.field.creatures[1][0].damageTaken).to.equal(10, 'Should still deal the attack damage');
+            expect(state.field.creatures[0][0].damageTaken).to.equal(30, 'Should heal 20 damage with a stadium in play');
+        });
+
+        it('should not heal when no stadium is in play', () => {
+            const state = attackWith('stadium-healer');
+
+            expect(state.field.creatures[1][0].damageTaken).to.equal(10, 'Should still deal the attack damage');
+            expect(state.field.creatures[0][0].damageTaken).to.equal(50, 'Should not heal without a stadium');
+        });
+
+        it('should apply a status when a stadium is in play', () => {
+            // Tails on the between-turns check so it stays asleep
+            const state = attackWith('stadium-sleeper', StateBuilder.withStadium('basic-stadium', 0), StateBuilder.withMockedCoinFlips([ false ]));
+
+            expect(state.statusEffects.activeStatusEffects[1].map(effect => effect.type)).to.deep.equal([ 'sleep' ], 'Opponent active should be asleep');
+        });
+
+        it('should not apply a status when no stadium is in play', () => {
+            const state = attackWith('stadium-sleeper');
+
+            expect(state.statusEffects.activeStatusEffects[1]).to.be.empty;
+        });
+    });
 });

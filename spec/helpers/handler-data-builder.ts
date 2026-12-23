@@ -75,6 +75,9 @@ export class HandlerDataBuilder {
                 scheduledDelayedEffects: [],
                 nextEffectId: 0,
             },
+            stadium: {
+                activeStadium: undefined,
+            },
         };
         
         // Apply customizers
@@ -239,6 +242,18 @@ export class HandlerDataBuilder {
                 data.tools = { attachedTools: {}};
             }
             data.tools.attachedTools = attachedTools;
+        };
+    }
+
+    /**
+     * Put a stadium in play.
+     * @param templateId The stadium card template ID
+     * @param owner The player who played the stadium (0 or 1)
+     * @param name The stadium's display name
+     */
+    static withStadium(templateId: string, owner: number, name: string): HandlerDataCustomizer {
+        return (data: HandlerData) => {
+            data.stadium.activeStadium = { templateId, instanceId: `${templateId}-instance`, owner, name };
         };
     }
 }

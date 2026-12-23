@@ -3,6 +3,10 @@ import { runTestGame } from '../helpers/test-helpers.js';
 import { StateBuilder } from '../helpers/state-builder.js';
 import { PlayCardResponseMessage } from '../../src/messages/response/play-card-response-message.js';
 import { MockCardRepository } from '../mock-repository.js';
+import { AttackResponseMessage } from '../../src/messages/response/attack-response-message.js';
+import { StadiumInPlayValue } from '../../src/repository/effect-value-types.js';
+import { getEffectValueFromView, isResolvableFromView } from '../../src/effects/effect-utils.js';
+import { HandlerDataBuilder } from '../helpers/handler-data-builder.js';
 
 describe('Count Effect Value', () => {
     describe('Field Count', () => {
@@ -482,6 +486,177 @@ describe('Count Effect Value', () => {
             });
 
             expect(state.field.creatures[1][0].damageTaken).to.equal(40, 'Should deal damage equal to own damage (40)');
+        });
+    });
+
+    describe('Stadium In Play', () => {
+        const stadiumCountDamage = (templateId: string, value: StadiumInPlayValue) => ({
+            [templateId]: {
+                templateId,
+                name: templateId,
+                effects: [{
+                    type: 'hp' as const,
+                    amount: value,
+                    target: { type: 'fixed' as const, player: 'opponent' as const, position: 'active' as const },
+                    operation: 'damage' as const,
+                }],
+            },
+        });
+
+        const testRepository = new MockCardRepository({
+            supporters: {
+                ...stadiumCountDamage('any-stadium-count', { type: 'stadium-in-play' }),
+                ...stadiumCountDamage('own-stadium-count', { type: 'stadium-in-play', criteria: { player: 'self' }}),
+                ...stadiumCountDamage('opponent-stadium-count', { type: 'stadium-in-play', criteria: { player: 'opponent' }}),
+                ...stadiumCountDamage('contains-stadium-count', { type: 'stadium-in-play', criteria: { names: { contains: 'Basic' }}}),
+                ...stadiumCountDamage('excluded-stadium-count', { type: 'stadium-in-play', criteria: { excludeNames: [ 'Basic Stadium' ] }}),
+                ...stadiumCountDamage('named-stadium-count', { type: 'stadium-in-play', criteria: { names: [ 'Basic Stadium' ] }}),
+            },
+            creatures: {
+                'stadium-attacker': {
+                    templateId: 'stadium-attacker',
+                    name: 'Stadium Attacker',
+                    maxHp: 80,
+                    type: 'colorless',
+                    retreatCost: 1,
+                    attacks: [{
+                        name: 'Stadium Strike',
+                        damage: {
+                            type: 'addition',
+                            values: [
+                                { type: 'constant', value: 20 },
+                                { type: 'multiplication', base: { type: 'stadium-in-play' }, multiplier: { type: 'constant', value: 40 }},
+                            ],
+                        },
+                        energyRequirements: [{ type: 'colorless', amount: 1 }],
+                    }],
+                },
+            },
+        });
+
+        const playSupporter = (templateId: string, ...customizers: Parameters<typeof StateBuilder.combine>) => runTestGame({
+            actions: [ new PlayCardResponseMessage(templateId, 'supporter') ],
+            customRepository: testRepository,
+            stateCustomizer: StateBuilder.combine(
+                StateBuilder.withCreatures(0, 'basic-creature'),
+                StateBuilder.withCreatures(1, 'high-hp-creature'),
+                StateBuilder.withHand(0, [{ templateId, type: 'supporter' }]),
+                ...customizers,
+            ),
+        });
+
+        it('should be 1 when a stadium is in play', () => {
+            const { state } = playSupporter('any-stadium-count', StateBuilder.withStadium('basic-stadium', 1));
+
+            expect(state.field.creatures[1][0].damageTaken).to.equal(1, 'Should deal 1 damage (a stadium is in play)');
+        });
+
+        it('should be 0 when no stadium is in play', () => {
+            const { state, getExecutedCount } = playSupporter('any-stadium-count');
+
+            expect(getExecutedCount()).to.equal(1, 'Should have played the supporter');
+            expect(state.field.creatures[1][0].damageTaken).to.equal(0, 'Should deal no damage (no stadium in play)');
+        });
+
+        it('should match only a stadium played by the source player', () => {
+            expect(playSupporter('own-stadium-count', StateBuilder.withStadium('basic-stadium', 0)).state.field.creatures[1][0].damageTaken)
+                .to.equal(1, 'Should count own stadium');
+            expect(playSupporter('own-stadium-count', StateBuilder.withStadium('basic-stadium', 1)).state.field.creatures[1][0].damageTaken)
+                .to.equal(0, 'Should not count opponent stadium');
+        });
+
+        it('should match only a stadium played by the opponent', () => {
+            expect(playSupporter('opponent-stadium-count', StateBuilder.withStadium('basic-stadium', 1)).state.field.creatures[1][0].damageTaken)
+                .to.equal(1, 'Should count opponent stadium');
+            expect(playSupporter('opponent-stadium-count', StateBuilder.withStadium('basic-stadium', 0)).state.field.creatures[1][0].damageTaken)
+                .to.equal(0, 'Should not count own stadium');
+        });
+
+        it('should match only a stadium with the given names', () => {
+            expect(playSupporter('named-stadium-count', StateBuilder.withStadium('basic-stadium', 0)).state.field.creatures[1][0].damageTaken)
+                .to.equal(1, 'Should count the named stadium');
+            expect(playSupporter('named-stadium-count', StateBuilder.withStadium('hp-boost-stadium', 0)).state.field.creatures[1][0].damageTaken)
+                .to.equal(0, 'Should not count a differently named stadium');
+        });
+
+        it('should match a stadium whose name contains the given text', () => {
+            expect(playSupporter('contains-stadium-count', StateBuilder.withStadium('basic-stadium', 0)).state.field.creatures[1][0].damageTaken)
+                .to.equal(1, 'Should match a name containing the text');
+            expect(playSupporter('contains-stadium-count', StateBuilder.withStadium('hp-boost-stadium', 0)).state.field.creatures[1][0].damageTaken)
+                .to.equal(0, 'Should not match a name without the text');
+        });
+
+        it('should not match a stadium with an excluded name', () => {
+            expect(playSupporter('excluded-stadium-count', StateBuilder.withStadium('basic-stadium', 0)).state.field.creatures[1][0].damageTaken)
+                .to.equal(0, 'Should not match the excluded name');
+            expect(playSupporter('excluded-stadium-count', StateBuilder.withStadium('hp-boost-stadium', 0)).state.field.creatures[1][0].damageTaken)
+                .to.equal(1, 'Should match any other name');
+        });
+
+        it('should add attack damage when a stadium is in play', () => {
+            const attack = (...customizers: Parameters<typeof StateBuilder.combine>) => runTestGame({
+                actions: [ new AttackResponseMessage(0) ],
+                customRepository: testRepository,
+                stateCustomizer: StateBuilder.combine(
+                    StateBuilder.withCreatures(0, 'stadium-attacker'),
+                    StateBuilder.withCreatures(1, 'high-hp-creature'),
+                    StateBuilder.withEnergy('stadium-attacker-0', { fire: 1 }),
+                    ...customizers,
+                ),
+            }).state;
+
+            expect(attack(StateBuilder.withStadium('basic-stadium', 1)).field.creatures[1][0].damageTaken)
+                .to.equal(60, 'Should deal 20 + 40 damage with a stadium in play');
+            expect(attack().field.creatures[1][0].damageTaken)
+                .to.equal(20, 'Should deal only the base 20 damage without a stadium');
+        });
+
+        describe('from a handler view', () => {
+            const anyStadium: StadiumInPlayValue = { type: 'stadium-in-play' };
+
+            it('should be 1 for the stadium in play', () => {
+                const handlerData = HandlerDataBuilder.default(HandlerDataBuilder.withStadium('basic-stadium', 1, 'Basic Stadium'));
+
+                expect(getEffectValueFromView(anyStadium, handlerData, testRepository, 0)).to.equal(1);
+            });
+
+            it('should be 0 without a stadium', () => {
+                expect(getEffectValueFromView(anyStadium, HandlerDataBuilder.default(), testRepository, 0)).to.equal(0);
+            });
+
+            it('should scale the presence with arithmetic', () => {
+                const handlerData = HandlerDataBuilder.default(HandlerDataBuilder.withStadium('basic-stadium', 1, 'Basic Stadium'));
+                const bonus = { type: 'addition' as const, values: [
+                    { type: 'constant' as const, value: 20 },
+                    { type: 'multiplication' as const, base: anyStadium, multiplier: { type: 'constant' as const, value: 40 }},
+                ] };
+
+                expect(getEffectValueFromView(bonus, handlerData, testRepository, 0)).to.equal(60);
+                expect(getEffectValueFromView(bonus, HandlerDataBuilder.default(), testRepository, 0)).to.equal(20);
+            });
+
+            it('should match criteria relative to the source player', () => {
+                const handlerData = HandlerDataBuilder.default(HandlerDataBuilder.withStadium('basic-stadium', 1, 'Basic Stadium'));
+                const ownStadium: StadiumInPlayValue = { type: 'stadium-in-play', criteria: { player: 'self' }};
+                const otherName: StadiumInPlayValue = { type: 'stadium-in-play', criteria: { names: [ 'Other Stadium' ] }};
+
+                expect(getEffectValueFromView(ownStadium, handlerData, testRepository, 1)).to.equal(1, 'Should count the stadium for the player who played it');
+                expect(getEffectValueFromView(ownStadium, handlerData, testRepository, 0)).to.equal(0, 'Should not count it for the other player');
+                expect(getEffectValueFromView(otherName, handlerData, testRepository, 1)).to.equal(0, 'Should not count a differently named stadium');
+            });
+
+            it('should match names with contains and excludeNames', () => {
+                const handlerData = HandlerDataBuilder.default(HandlerDataBuilder.withStadium('basic-stadium', 1, 'Basic Stadium'));
+                const containing: StadiumInPlayValue = { type: 'stadium-in-play', criteria: { names: { contains: 'Basic' }}};
+                const excluded: StadiumInPlayValue = { type: 'stadium-in-play', criteria: { excludeNames: { contains: 'Stadium' }}};
+
+                expect(getEffectValueFromView(containing, handlerData, testRepository, 0)).to.equal(1);
+                expect(getEffectValueFromView(excluded, handlerData, testRepository, 0)).to.equal(0);
+            });
+
+            it('should be resolvable from a view', () => {
+                expect(isResolvableFromView(anyStadium)).to.equal(true);
+            });
         });
     });
 

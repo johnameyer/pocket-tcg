@@ -1,4 +1,4 @@
-import { CountValue, EffectValue } from '../repository/effect-value-types.js';
+import { CountValue, EffectValue, StadiumCriteria } from '../repository/effect-value-types.js';
 import { Controllers } from '../controllers/controllers.js';
 import { EnergyRequirementType } from '../repository/energy-types.js';
 import { FieldCriteria, FieldTargetCriteria } from '../repository/criteria/field-target-criteria.js';
@@ -8,12 +8,14 @@ import { CardCriteria } from '../repository/criteria/card-criteria.js';
 import { HandlerData } from '../game-handler.js';
 import { CardRepository } from '../repository/card-repository.js';
 import { EnergyController } from '../controllers/energy-controller.js';
+import { StadiumState } from '../controllers/stadium-controller.js';
 import { toFieldCard, getFieldInstanceId, getCurrentInstanceId } from '../utils/field-card-utils.js';
 import { getRelativePlayer } from '../utils/player-target-utils.js';
 import { EffectContext, isTriggerContext } from './effect-context.js';
 import { FieldTargetResolver } from './target-resolvers/field-target-resolver.js';
 import { CardTargetResolver } from './target-resolvers/card-target-resolver.js';
 import { CardCriteriaFilter } from './filters/card-criteria-filter.js';
+import { NameFilter } from './filters/name-filter.js';
 import { FieldTargetCriteriaFilter } from './filters/field-target-criteria-filter.js';
 
 // TODO remove
@@ -127,6 +129,8 @@ export function getEffectValue(effectValue: EffectValue, controllers: Controller
             : getEffectValue(effectValue.falseValue, controllers, context);
     } else if (effectValue.type === 'count') {
         return getCountValue(effectValue, controllers, context);
+    } else if (effectValue.type === 'stadium-in-play') {
+        return stadiumInPlay(effectValue.criteria, controllers.stadium.getActiveStadium(), context.sourcePlayer);
     }
     
     return 0;
@@ -171,6 +175,25 @@ function getCountValue(countValue: CountValue, controllers: Controllers, context
         return countDamage(countValue.fieldCriteria, controllers, context);
     }
     return 0;
+}
+
+/**
+ * Whether a Stadium matching the criteria is in play (1) or not (0).
+ * Takes the stadium state directly since the Stadium is public to both the controllers and handler views.
+ */
+function stadiumInPlay(criteria: StadiumCriteria | undefined, activeStadium: StadiumState['activeStadium'], sourcePlayer: number): number {
+    if (!activeStadium) {
+        return 0;
+    }
+    if (criteria?.player === 'self' && activeStadium.owner !== sourcePlayer
+        || criteria?.player === 'opponent' && activeStadium.owner === sourcePlayer) {
+        return 0;
+    }
+    if (criteria?.names !== undefined && !NameFilter.matches(activeStadium.name, criteria.names)
+        || criteria?.excludeNames !== undefined && NameFilter.matches(activeStadium.name, criteria.excludeNames)) {
+        return 0;
+    }
+    return 1;
 }
 
 /**
@@ -334,7 +357,7 @@ function getContextCreaturePosition(controllers: Controllers, context: EffectCon
 
 /**
  * Resolves the values used by passive costs from a handler view, so that handlers and the event handler agree.
- * Only constants, arithmetic, comparisons and field / energy counts can be read from a view (see `isResolvableFromView`).
+ * Only constants, arithmetic, comparisons and field / energy counts and Stadium presence can be read from a view (see `isResolvableFromView`).
  */
 export function getEffectValueFromView(effectValue: EffectValue, handlerData: HandlerData, cardRepository: CardRepository, sourcePlayer: number): number {
     const evaluate = (value: EffectValue) => getEffectValueFromView(value, handlerData, cardRepository, sourcePlayer);
@@ -371,6 +394,9 @@ export function getEffectValueFromView(effectValue: EffectValue, handlerData: Ha
             const counted = energyTypes ? energyTypes.map(type => attached[type]) : Object.values(attached);
             return sum + counted.reduce((total, count) => total + count, 0);
         }, 0);
+    }
+    if (effectValue.type === 'stadium-in-play') {
+        return stadiumInPlay(effectValue.criteria, handlerData.stadium.activeStadium, sourcePlayer);
     }
     throw new Error(`Cannot resolve ${effectValue.type} value from a handler view`);
 }
@@ -424,6 +450,8 @@ export function isResolvableFromView(effectValue: EffectValue): boolean {
             return [ effectValue.left, effectValue.right, effectValue.trueValue, effectValue.falseValue ].every(isResolvableFromView);
         case 'count':
             return effectValue.countType === 'field' || effectValue.countType === 'energy';
+        case 'stadium-in-play':
+            return true;
         default:
             return false;
     }

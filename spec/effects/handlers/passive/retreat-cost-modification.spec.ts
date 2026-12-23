@@ -411,4 +411,55 @@ describe('Retreat Cost Modification Effect', () => {
             expect(getCurrentTemplateId(state.field.creatures[0][0])).to.equal('low-cost-creature', 'Should have retreated with targeted reduction');
         });
     });
+
+    describe('Conditional on a stadium in play', () => {
+        const stadiumRepository = new MockCardRepository({
+            creatures: {
+                'stadium-free-retreat': {
+                    templateId: 'stadium-free-retreat',
+                    name: 'Stadium Free Retreat',
+                    maxHp: 100,
+                    type: 'lightning',
+                    retreatCost: 2,
+                    attacks: [{ name: 'Spark', damage: 20, energyRequirements: [{ type: 'lightning', amount: 1 }] }],
+                    ability: {
+                        name: 'Stadium Surfer',
+                        trigger: { type: 'passive' },
+                        effects: [{
+                            type: 'passive',
+                            modifier: {
+                                type: 'retreat-cost-modification', operation: 'decrease',
+                                // Its whole retreat cost, only while a stadium is in play
+                                amount: { type: 'multiplication', base: { type: 'stadium-in-play' }, multiplier: { type: 'constant', value: 2 }},
+                                target: { player: 'self', position: 'active' },
+                                duration: { type: 'while-in-play' },
+                            },
+                        }],
+                    },
+                },
+            },
+        });
+
+        const retreat = (action: Parameters<typeof runTestGame>[0]['actions'][number], ...customizers: Parameters<typeof StateBuilder.combine>) => runTestGame({
+            actions: [ action ],
+            customRepository: stadiumRepository,
+            stateCustomizer: StateBuilder.combine(
+                StateBuilder.withCreatures(0, 'stadium-free-retreat', [ 'basic-creature' ]),
+                ...customizers,
+            ),
+        });
+
+        it('should have no retreat cost while a stadium is in play', () => {
+            const { state, getExecutedCount } = retreat(new RetreatResponseMessage(0), StateBuilder.withStadium('basic-stadium', 1));
+
+            expect(getExecutedCount()).to.equal(1, 'Should have retreated without energy');
+            expect(getCurrentTemplateId(state.field.creatures[0][0])).to.equal('basic-creature');
+        });
+
+        it('should keep its retreat cost without a stadium', () => {
+            const { state } = retreat(expectRejected(new RetreatResponseMessage(0), 'Insufficient energy to retreat'));
+
+            expect(getCurrentTemplateId(state.field.creatures[0][0])).to.equal('stadium-free-retreat', 'Should not retreat without energy');
+        });
+    });
 });
