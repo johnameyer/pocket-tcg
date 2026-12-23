@@ -465,7 +465,8 @@ describe('Effect Targeting', () => {
             });
 
             expect(getExecutedCount()).to.equal(1);
-            expect(state.field.creatures[0][0].damageTaken).to.equal(20, 'active takes 20 damage');
+            // The attack's 20 damage to the Active creature gets weakness (+20); the bench takes none
+            expect(state.field.creatures[0][0].damageTaken).to.equal(20 + 20, 'active takes 20 damage plus weakness');
             expect(state.field.creatures[0][1].damageTaken).to.equal(10, 'bench[0] takes 10 damage');
         });
     });

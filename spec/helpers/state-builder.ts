@@ -73,6 +73,8 @@ export class StateBuilder {
                 retreatedThisTurn: false,
                 evolvedInstancesThisTurn: [],
                 usedAbilitiesThisTurn: [],
+                attackDamageOpen: false,
+                attackDamage: [],
                 pendingSelection: undefined,
             },
             statusEffects: {

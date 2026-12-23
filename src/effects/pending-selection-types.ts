@@ -1,5 +1,5 @@
 import { EnergyRequirementType } from '../repository/energy-types.js';
-import { Effect } from '../repository/effect-types.js';
+import { ExecutableEffect } from '../repository/effect-types.js';
 import { CardLocation } from '../repository/targets/card-target.js';
 import { GameCard } from '../controllers/card-types.js';
 import { EffectContext } from './effect-context.js';
@@ -22,13 +22,13 @@ export type BasePendingSelection = {
     /** The type of selection required */
     selectionType: SelectionType;
     /** The effect that requires this selection */
-    effect: Effect;
+    effect: ExecutableEffect;
     /** The original context in which the effect was triggered */
     originalContext: EffectContext;
     /** The player who makes the selection */
     playerId: number;
     /** Effects that should resume after the current selection chain resolves */
-    continuationEffects?: Effect[];
+    continuationEffects?: ExecutableEffect[];
     /** A human-readable prompt for the selection */
     prompt?: string;
     /**

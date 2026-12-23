@@ -349,54 +349,6 @@ export class FieldController extends GlobalController<FieldState, FieldDependenc
         return actualHealing;
     }
     
-    // Attack the opponent's card
-    public attack(attackerId: number, attackIndex: number, resolvedDamage?: number) {
-        // Find the target (opponent)
-        const targetId = (attackerId + 1) % this.controllers.players.count;
-        const attackerCard = this.state.creatures[attackerId]?.[0]; // Active card is at position 0
-        
-        // Check if attacker card exists
-        if (!attackerCard) {
-            throw new Error(`No active card found for attacker ${attackerId}`);
-        }
-        
-        // Check if target card exists
-        if (!this.state.creatures[targetId]?.[0]) {
-            throw new Error(`No active card found for target ${targetId}`);
-        }
-        
-        // Get card data and attack
-        const attackerTemplateId = getCurrentTemplateId(attackerCard);
-        const cardData = this.controllers.cardRepository.getCreature(attackerTemplateId);
-        if (attackIndex >= cardData.attacks.length) {
-            throw new Error(`Invalid attack index for card ID ${attackerTemplateId}`);
-        }
-        
-        const attack = cardData.attacks[attackIndex];
-        
-        // Use resolved damage if provided, otherwise calculate simple damage
-        let damageAmount: number;
-        if (resolvedDamage !== undefined) {
-            damageAmount = resolvedDamage;
-        } else {
-            // Fallback to simple damage calculation
-            damageAmount = typeof attack.damage === 'number' ? attack.damage : 0;
-        }
-        
-        const actualDamage = this.applyDamage(targetId, damageAmount);
-        
-        // Check if knocked out
-        const isKnockedOut = this.isKnockedOut(targetId);
-        
-        // Return the result of the attack
-        return {
-            attacker: this.getCardByPosition(attackerId, 0),
-            target: this.getCardByPosition(targetId, 0),
-            damage: actualDamage,
-            isKnockedOut: isKnockedOut,
-        };
-    }
-
     // Check if a player's active card is knocked out
     public isKnockedOut(playerId: number): boolean {
         const card = this.state.creatures[playerId]?.[0]; // Active card is at position 0

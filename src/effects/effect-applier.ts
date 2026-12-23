@@ -1,6 +1,6 @@
 import { Controllers } from '../controllers/controllers.js';
 import { HandlerData } from '../game-handler.js';
-import { Effect } from '../repository/effect-types.js';
+import { ExecutableEffect } from '../repository/effect-types.js';
 import { FieldTarget, ResolvedFieldTarget, SingleFieldTarget } from '../repository/targets/field-target.js';
 import { ResolvedCardTarget } from '../repository/targets/card-target.js';
 import { ResolvedChoiceTarget } from '../repository/targets/choice-target.js';
@@ -29,7 +29,7 @@ export class EffectApplier {
      * @param controllers Game controllers
      * @param context Effect context
      */
-    static applyEffects(effects: Effect[], controllers: Controllers, sequenceContext: EffectContext): void {
+    static applyEffects(effects: ExecutableEffect[], controllers: Controllers, sequenceContext: EffectContext): void {
         // Guard against undefined/null effects
         if (!effects || !Array.isArray(effects)) {
             return;
@@ -120,11 +120,11 @@ export class EffectApplier {
      * @returns The resolved effect or null if pending selection or no valid targets
      */
     private static resolveEffectRequirements(
-        effect: Effect,
+        effect: ExecutableEffect,
         requirements: ResolutionRequirement[],
         controllers: Controllers,
         context: EffectContext,
-    ): Effect | null {
+    ): ExecutableEffect | null {
         /*
          * TODO: Replace deep copy hack with proper effect cloning mechanism
          * Deep copy the effect to avoid modifying the original
@@ -372,10 +372,10 @@ export class EffectApplier {
      * prompted target so it is the number the resolver decided on.
      */
     private static pendingFieldSelection(
-        effect: Effect,
+        effect: ExecutableEffect,
         resolution: Extract<TargetResolutionResult, { type: 'requires-selection' }>,
         originalContext: EffectContext,
-        continuationEffects: Effect[] | undefined,
+        continuationEffects: ExecutableEffect[] | undefined,
     ): PendingFieldSelection {
         const { target, availableTargets } = resolution;
         return {
@@ -598,12 +598,12 @@ export class EffectApplier {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any -- handler is keyed generically across all effect types here
         handler: EffectHandler<any>,
         requirements: ResolutionRequirement[],
-        effect: Effect,
+        effect: ExecutableEffect,
         resolvedValue: ResolvedFieldTarget | ResolvedCardTarget | ResolvedChoiceTarget,
         resolutionIndex: number,
         context: EffectContext,
         originalContext: EffectContext,
-        continuationEffects: Effect[] | undefined,
+        continuationEffects: ExecutableEffect[] | undefined,
     ): boolean {
         /*
          * TODO: Replace deep copy hack with proper effect cloning mechanism
@@ -638,10 +638,10 @@ export class EffectApplier {
         controllers: Controllers,
         // eslint-disable-next-line @typescript-eslint/no-explicit-any -- handler is keyed generically across all effect types here
         handler: EffectHandler<any>,
-        resolvedEffect: Effect,
+        resolvedEffect: ExecutableEffect,
         context: EffectContext,
         originalContext: EffectContext,
-        continuationEffects: Effect[] | undefined,
+        continuationEffects: ExecutableEffect[] | undefined,
     ): boolean {
         const outcome = handler.apply(controllers, resolvedEffect, context);
 
@@ -668,7 +668,7 @@ export class EffectApplier {
      * @param context Effect context
      * @returns True if the effect can be applied, false otherwise
      */
-    static canApplyEffect(effect: Effect, handlerData: HandlerData, context: EffectContext, cardRepository: CardRepository): boolean {
+    static canApplyEffect(effect: ExecutableEffect, handlerData: HandlerData, context: EffectContext, cardRepository: CardRepository): boolean {
         // Get the handler for this effect type with proper type safety
         const handler = effectHandlers[effect.type] as EffectHandler<typeof effect>;
         
@@ -712,7 +712,7 @@ export class EffectApplier {
      * @param context Effect context
      * @returns True if the effect requires target selection, false otherwise
      */
-    static requiresTargetSelection(effect: Effect, context: EffectContext): boolean {
+    static requiresTargetSelection(effect: ExecutableEffect, context: EffectContext): boolean {
         // Get the handler for this effect type with proper type safety
         const handler = effectHandlers[effect.type] as EffectHandler<typeof effect>;
         
