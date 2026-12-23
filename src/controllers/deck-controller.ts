@@ -1,6 +1,7 @@
 import { AbstractController, GenericControllerProvider, ParamsController } from '@cards-ts/core';
 import { AttachableEnergyType } from '../repository/energy-types.js';
 import { GameParams } from '../game-params.js';
+import { CardRepository } from '../repository/card-repository.js';
 import { GameCard } from './card-types.js';
 import { CardRepositoryController } from './card-repository-controller.js';
 import { CardInstanceController } from './card-instance-controller.js';
@@ -131,6 +132,43 @@ export class DeckController extends AbstractController<GameCard[][], DeckDepende
         };
     }
     
+    /*
+     * Deck composition is fixed for a match (only order changes), but validate() runs in every controller constructor and
+     * state is rebuilt for every tree-search node, so each deck is validated once per card repository and composition.
+     * The key is the sorted templateIds, since reconstructed decks may be shuffled; the repository is part of the key
+     * because the same ids can be valid in one repository and missing in another.
+     */
+    private static readonly validatedDecks = new WeakMap<CardRepository, Set<string>>();
+
+    private validateInitialDeck(player: number, deck: string[]): void {
+        const repository = this.controllers.cardRepository.cardRepository;
+        const cacheKey = [ ...deck ].sort().join(',');
+        const validated = DeckController.validatedDecks.get(repository) ?? new Set<string>();
+        if (validated.has(cacheKey)) {
+            return;
+        }
+
+        let hasBasicCreature = false;
+        for (const templateId of deck) {
+            try {
+                const cardResult = this.controllers.cardRepository.getCard(templateId);
+                // Check if this is a basic creature (no previousStageName)
+                if (cardResult.type === 'creature' && !cardResult.data.previousStageName) {
+                    hasBasicCreature = true;
+                }
+            } catch (error) {
+                const errorMessage = error instanceof Error ? error.message : String(error);
+                throw new Error(`Invalid card in player ${player} deck: ${errorMessage}`);
+            }
+        }
+
+        if (!hasBasicCreature) {
+            throw new Error(`Player ${player} deck must contain at least one basic creature to draw initial hand`);
+        }
+
+        DeckController.validatedDecks.set(repository, validated.add(cacheKey));
+    }
+
     // Required by AbstractController
     validate(): void {
         // Validate that all cards in initial decks exist in repository
@@ -139,25 +177,7 @@ export class DeckController extends AbstractController<GameCard[][], DeckDepende
             for (let i = 0; i < params.initialDecks.length; i++) {
                 const deck = params.initialDecks[i];
                 if (deck.length > 0 && typeof deck[0] === 'string') {
-                    const stringDeck = deck as string[];
-                    let hasBasicCreature = false;
-
-                    for (const templateId of stringDeck) {
-                        try {
-                            const cardResult = this.controllers.cardRepository.getCard(templateId);
-                            // Check if this is a basic creature (no previousStageName)
-                            if (cardResult.type === 'creature' && !cardResult.data.previousStageName) {
-                                hasBasicCreature = true;
-                            }
-                        } catch (error) {
-                            const errorMessage = error instanceof Error ? error.message : String(error);
-                            throw new Error(`Invalid card in player ${i} deck: ${errorMessage}`);
-                        }
-                    }
-
-                    if (!hasBasicCreature) {
-                        throw new Error(`Player ${i} deck must contain at least one basic creature to draw initial hand`);
-                    }
+                    this.validateInitialDeck(i, deck as string[]);
                 }
             }
         }
