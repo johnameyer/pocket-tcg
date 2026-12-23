@@ -2,6 +2,7 @@ import { BaseCardCriteria, CardCriteria, CreatureCardCriteria } from '../../repo
 import { CardRepository } from '../../repository/card-repository.js';
 import { GameCard } from '../../controllers/card-types.js';
 import { CreatureData } from '../../repository/card-types.js';
+import { getCreatureTypes } from '../../utils/creature-utils.js';
 import { NameFilter } from './name-filter.js';
 import { NumberFilter } from './number-filter.js';
 
@@ -32,7 +33,7 @@ const CREATURE_PROPERTY_MATCHERS: Record<CreatureProperty, CreaturePropertyMatch
         || NumberFilter.matches(calculateStage(creature, cardRepository), criteria.stage),
     maxHp: (criteria, creature) => criteria.maxHp === undefined || NumberFilter.matches(creature.maxHp, criteria.maxHp),
     retreatCost: (criteria, creature) => criteria.retreatCost === undefined || NumberFilter.matches(creature.retreatCost, criteria.retreatCost),
-    isType: (criteria, creature) => criteria.isType === undefined || creature.type === criteria.isType,
+    isType: (criteria, creature) => criteria.isType === undefined || getCreatureTypes(creature).includes(criteria.isType),
     attributes: (criteria, creature) => criteria.attributes === undefined
         || ATTRIBUTE_KEYS.every(key => criteria.attributes![key] === undefined || criteria.attributes![key] === !!creature.attributes?.[key]),
     previousStageName: (criteria, creature) => criteria.previousStageName === undefined

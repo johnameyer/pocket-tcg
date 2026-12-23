@@ -35,6 +35,24 @@ describe('Weakness System', () => {
                 retreatCost: 1,
                 attacks: [{ name: 'Water Gun', damage: 18, energyRequirements: [{ type: 'water', amount: 1 }] }],
             },
+            'fire-water-attacker': {
+                templateId: 'fire-water-attacker',
+                name: 'Fire Water Attacker',
+                maxHp: 80,
+                type: [ 'fire', 'water' ],
+                weakness: 'lightning',
+                retreatCost: 1,
+                attacks: [{ name: 'Steam Attack', damage: 20, energyRequirements: [{ type: 'fire', amount: 1 }] }],
+            },
+            'fire-fire-attacker': {
+                templateId: 'fire-fire-attacker',
+                name: 'Fire Fire Attacker',
+                maxHp: 80,
+                type: [ 'fire', 'fire' ],
+                weakness: 'lightning',
+                retreatCost: 1,
+                attacks: [{ name: 'Flame Attack', damage: 20, energyRequirements: [{ type: 'fire', amount: 1 }] }],
+            },
             'zero-damage-attacker': {
                 templateId: 'zero-damage-attacker',
                 name: 'Zero Damage Attacker',
@@ -100,5 +118,38 @@ describe('Weakness System', () => {
         
         expect(getExecutedCount()).to.equal(1, 'Should have executed Status Move');
         expect(state.field.creatures[1][0].damageTaken).to.equal(0, 'Should deal 0 damage even with weakness (0 + 20 = 0)');
+    });
+
+    describe('multi-type attackers', () => {
+        const damageDealt = (attacker: string, defender: string) => {
+            const { state, getExecutedCount } = runTestGame({
+                actions: [ new AttackResponseMessage(0) ],
+                stateCustomizer: StateBuilder.combine(
+                    StateBuilder.withCreatures(0, attacker),
+                    StateBuilder.withCreatures(1, defender),
+                    StateBuilder.withEnergy(`${attacker}-0`, { fire: 1 }),
+                ),
+                customRepository: weaknessTestRepository,
+            });
+            expect(getExecutedCount()).to.equal(1, 'Should have executed attack');
+            return state.field.creatures[1][0].damageTaken;
+        };
+
+        it('should add weakness damage when the first of two types matches', () => {
+            expect(damageDealt('fire-water-attacker', 'grass-defender')).to.equal(40);
+        });
+
+        it('should add weakness damage when the second of two types matches', () => {
+            // water-defender is weak to lightning, so use a defender weak to water: fire-attacker (weak to water)
+            expect(damageDealt('fire-water-attacker', 'fire-attacker')).to.equal(40);
+        });
+
+        it('should not add weakness damage when neither type matches', () => {
+            expect(damageDealt('fire-water-attacker', 'psychic-defender')).to.equal(20);
+        });
+
+        it('should add weakness damage once when both listed types match', () => {
+            expect(damageDealt('fire-fire-attacker', 'grass-defender')).to.equal(40);
+        });
     });
 });

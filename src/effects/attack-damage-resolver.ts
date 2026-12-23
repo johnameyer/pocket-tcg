@@ -3,6 +3,7 @@ import { CreatureAttack } from '../repository/card-types.js';
 import { FieldCard } from '../controllers/field-controller.js';
 import { DamageBoostEffect, DamageReductionEffect } from '../repository/effect-types.js';
 import { PassiveEffect } from '../controllers/effect-controller.js';
+import { getCreatureTypes } from '../utils/creature-utils.js';
 import { EffectContext, AttackEffectContext } from './effect-context.js';
 import { getEffectValue } from './effect-utils.js';
 import { FieldTargetCriteriaFilter } from './filters/field-target-criteria-filter.js';
@@ -88,7 +89,7 @@ export class AttackDamageResolver {
         if (targetcreature && totalDamage > 0) {
             const attackerData = controllers.cardRepository.getCreature(playercreature.templateId);
             const targetData = controllers.cardRepository.getCreature(targetcreature.templateId);
-            if (targetData.weakness === attackerData.type) {
+            if (targetData.weakness !== undefined && (getCreatureTypes(attackerData) as string[]).includes(targetData.weakness)) {
                 totalDamage += 20; // +20 weakness damage
             }
         }
