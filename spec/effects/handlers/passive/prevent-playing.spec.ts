@@ -4,14 +4,15 @@ import { EndTurnResponseMessage } from '../../../../src/messages/response/end-tu
 import { StateBuilder } from '../../../helpers/state-builder.js';
 import { expectRejected, runTestGame } from '../../../helpers/test-helpers.js';
 import { MockCardRepository } from '../../../mock-repository.js';
+import { constant, creatureCard, itemCard, passiveItem, supporterCard, toolCard } from '../../../helpers/card-fixtures.js';
 
 describe('Prevent Playing Effect', () => {
-    const basicCreature = { templateId: 'basic-creature', type: 'creature' as const };
-    const highHpCreature = { templateId: 'high-hp-creature', type: 'creature' as const };
-    const preventItem = { templateId: 'prevent-item', type: 'item' as const };
-    const normalItem = { templateId: 'normal-item', type: 'item' as const };
-    const supporter = { templateId: 'supporter', type: 'supporter' as const };
-    const tool = { templateId: 'tool', type: 'tool' as const };
+    const basicCreature = creatureCard('basic-creature');
+    const highHpCreature = creatureCard('high-hp-creature');
+    const preventItem = itemCard('prevent-item');
+    const normalItem = itemCard('normal-item');
+    const supporter = supporterCard('supporter');
+    const tool = toolCard('tool');
 
     const testRepository = new MockCardRepository({
         creatures: {
@@ -35,84 +36,42 @@ describe('Prevent Playing Effect', () => {
             },
         },
         items: {
-            'prevent-item': {
-                templateId: 'prevent-item',
-                name: 'Prevent Item',
-                effects: [{
-                    type: 'passive',
-                    modifier: {
-                        type: 'prevent-playing',
-                        cardTypes: [ 'item' ],
-                        target: 'opponent',
-                        duration: { type: 'until-end-of-next-turn' },
-                    },
-                }],
-            },
-            'prevent-items-supporters': {
-                templateId: 'prevent-items-supporters',
-                name: 'Prevent Items and Supporters',
-                effects: [{
-                    type: 'passive',
-                    modifier: {
-                        type: 'prevent-playing',
-                        cardTypes: [ 'item', 'supporter' ],
-                        target: 'opponent',
-                        duration: { type: 'until-end-of-next-turn' },
-                    },
-                }],
-            },
-            'prevent-creatures': {
-                templateId: 'prevent-creatures',
-                name: 'Prevent Creatures',
-                effects: [{
-                    type: 'passive',
-                    modifier: {
-                        type: 'prevent-playing',
-                        cardTypes: [ 'creature' ],
-                        target: 'opponent',
-                        duration: { type: 'until-end-of-next-turn' },
-                    },
-                }],
-            },
-            'prevent-tools': {
-                templateId: 'prevent-tools',
-                name: 'Prevent Tools',
-                effects: [{
-                    type: 'passive',
-                    modifier: {
-                        type: 'prevent-playing',
-                        cardTypes: [ 'tool' ],
-                        target: 'opponent',
-                        duration: { type: 'until-end-of-next-turn' },
-                    },
-                }],
-            },
-            'prevent-all': {
-                templateId: 'prevent-all',
-                name: 'Prevent All',
-                effects: [{
-                    type: 'passive',
-                    modifier: {
-                        type: 'prevent-playing',
-                        cardTypes: [ 'creature', 'item', 'supporter', 'tool' ],
-                        target: 'opponent',
-                        duration: { type: 'until-end-of-next-turn' },
-                    },
-                }],
-            },
-            'self-prevent-item': {
-                templateId: 'self-prevent-item',
-                name: 'Self Prevent Item',
-                effects: [{
-                    type: 'passive',
-                    modifier: {
-                        type: 'prevent-playing',
-                        cardTypes: [ 'supporter' ],
-                        target: 'self',
-                        duration: { type: 'until-end-of-next-turn' },
-                    },
-                }],
-            },
+            'prevent-item': passiveItem('prevent-item', {
+                type: 'prevent-playing',
+                cardTypes: [ 'item' ],
+                target: 'opponent',
+                duration: { type: 'until-end-of-next-turn' },
+            }, 'Prevent Item'),
+            'prevent-items-supporters': passiveItem('prevent-items-supporters', {
+                type: 'prevent-playing',
+                cardTypes: [ 'item', 'supporter' ],
+                target: 'opponent',
+                duration: { type: 'until-end-of-next-turn' },
+            }, 'Prevent Items and Supporters'),
+            'prevent-creatures': passiveItem('prevent-creatures', {
+                type: 'prevent-playing',
+                cardTypes: [ 'creature' ],
+                target: 'opponent',
+                duration: { type: 'until-end-of-next-turn' },
+            }, 'Prevent Creatures'),
+            'prevent-tools': passiveItem('prevent-tools', {
+                type: 'prevent-playing',
+                cardTypes: [ 'tool' ],
+                target: 'opponent',
+                duration: { type: 'until-end-of-next-turn' },
+            }, 'Prevent Tools'),
+            'prevent-all': passiveItem('prevent-all', {
+                type: 'prevent-playing',
+                cardTypes: [ 'creature', 'item', 'supporter', 'tool' ],
+                target: 'opponent',
+                duration: { type: 'until-end-of-next-turn' },
+            }, 'Prevent All'),
+            'self-prevent-item': passiveItem('self-prevent-item', {
+                type: 'prevent-playing',
+                cardTypes: [ 'supporter' ],
+                target: 'self',
+                duration: { type: 'until-end-of-next-turn' },
+            }, 'Self Prevent Item'),
             'normal-item': {
                 templateId: 'normal-item',
                 name: 'Normal Item',
