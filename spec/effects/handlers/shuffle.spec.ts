@@ -9,6 +9,7 @@ import { ShuffleEffectHandler } from '../../../src/effects/handlers/shuffle-effe
 import { CardPlayedEffectContext } from '../../../src/effects/effect-context.js';
 import { ShuffleEffect } from '../../../src/repository/effect-types.js';
 import { HandlerDataBuilder } from '../../helpers/handler-data-builder.js';
+import { creatureCard, itemCard, supporterCard } from '../../helpers/card-fixtures.js';
 
 describe('Shuffle Effect', () => {
     describe('canApply', () => {
@@ -67,9 +68,9 @@ describe('Shuffle Effect', () => {
             actions: [ new PlayCardResponseMessage('shuffle-item', 'item') ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
-                StateBuilder.withHand(0, [{ templateId: 'shuffle-item', type: 'item' }]),
-                StateBuilder.withHand(1, Array(5).fill({ templateId: 'basic-creature', type: 'creature' })),
-                StateBuilder.withDeck(1, Array(10).fill({ templateId: 'basic-creature', type: 'creature' })),
+                StateBuilder.withHand(0, [ itemCard('shuffle-item') ]),
+                StateBuilder.withHand(1, Array(5).fill(creatureCard('basic-creature'))),
+                StateBuilder.withDeck(1, Array(10).fill(creatureCard('basic-creature'))),
             ),
         });
 
@@ -92,8 +93,8 @@ describe('Shuffle Effect', () => {
             actions: [ new PlayCardResponseMessage('self-shuffle', 'supporter') ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
-                StateBuilder.withHand(0, [{ templateId: 'self-shuffle', type: 'supporter' }]),
-                StateBuilder.withDeck(0, Array(5).fill({ templateId: 'basic-creature', type: 'creature' })),
+                StateBuilder.withHand(0, [ supporterCard('self-shuffle') ]),
+                StateBuilder.withDeck(0, Array(5).fill(creatureCard('basic-creature'))),
             ),
         });
 
@@ -120,9 +121,9 @@ describe('Shuffle Effect', () => {
             actions: [ new PlayCardResponseMessage('both-shuffle', 'supporter') ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
-                StateBuilder.withHand(0, [{ templateId: 'both-shuffle', type: 'supporter' }]),
-                StateBuilder.withDeck(0, Array(5).fill({ templateId: 'basic-creature', type: 'creature' })),
-                StateBuilder.withDeck(1, Array(6).fill({ templateId: 'basic-creature', type: 'creature' })),
+                StateBuilder.withHand(0, [ supporterCard('both-shuffle') ]),
+                StateBuilder.withDeck(0, Array(5).fill(creatureCard('basic-creature'))),
+                StateBuilder.withDeck(1, Array(6).fill(creatureCard('basic-creature'))),
             ),
         });
 
@@ -150,8 +151,8 @@ describe('Shuffle Effect', () => {
             actions: [ new PlayCardResponseMessage('shuffle-draw', 'supporter') ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
-                StateBuilder.withHand(0, [{ templateId: 'shuffle-draw', type: 'supporter' }]),
-                StateBuilder.withDeck(0, Array(8).fill({ templateId: 'basic-creature', type: 'creature' })),
+                StateBuilder.withHand(0, [ supporterCard('shuffle-draw') ]),
+                StateBuilder.withDeck(0, Array(8).fill(creatureCard('basic-creature'))),
             ),
         });
 
@@ -174,9 +175,9 @@ describe('Shuffle Effect', () => {
             actions: [ new PlayCardResponseMessage('pure-shuffle', 'supporter') ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
-                StateBuilder.withHand(0, [{ templateId: 'pure-shuffle', type: 'supporter' }]),
-                StateBuilder.withHand(1, Array(4).fill({ templateId: 'basic-creature', type: 'creature' })),
-                StateBuilder.withDeck(1, Array(6).fill({ templateId: 'basic-creature', type: 'creature' })),
+                StateBuilder.withHand(0, [ supporterCard('pure-shuffle') ]),
+                StateBuilder.withHand(1, Array(4).fill(creatureCard('basic-creature'))),
+                StateBuilder.withDeck(1, Array(6).fill(creatureCard('basic-creature'))),
             ),
         });
 
@@ -204,7 +205,7 @@ describe('Shuffle Effect', () => {
             actions: [ new PlayCardResponseMessage('empty-shuffle', 'supporter') ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
-                StateBuilder.withHand(0, [{ templateId: 'empty-shuffle', type: 'supporter' }]),
+                StateBuilder.withHand(0, [ supporterCard('empty-shuffle') ]),
                 StateBuilder.withDeck(0, []),
             ),
         });
@@ -213,13 +214,13 @@ describe('Shuffle Effect', () => {
     });
 
     describe('Shuffle Effects Integration', () => {
-        const shuffleSupporter = { templateId: 'shuffle-supporter', type: 'supporter' as const };
-        const discardItem = { templateId: 'discard-item', type: 'item' as const };
-        const drawSupporter = { templateId: 'draw-supporter', type: 'supporter' as const };
-        const basicCreature = { templateId: 'basic-creature', type: 'creature' as const };
-        const highHpCreature = { templateId: 'high-hp-creature', type: 'creature' as const };
-        const healingItem = { templateId: 'basic-item', type: 'item' as const };
-        const researchSupporter = { templateId: 'draw-supporter', type: 'supporter' as const };
+        const shuffleSupporter = supporterCard('shuffle-supporter');
+        const discardItem = itemCard('discard-item');
+        const drawSupporter = supporterCard('draw-supporter');
+        const basicCreature = creatureCard('basic-creature');
+        const highHpCreature = creatureCard('high-hp-creature');
+        const healingItem = itemCard('basic-item');
+        const researchSupporter = supporterCard('draw-supporter');
 
         const testRepository = new MockCardRepository({
             supporters: {

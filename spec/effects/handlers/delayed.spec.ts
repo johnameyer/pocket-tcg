@@ -4,9 +4,10 @@ import { PlayCardResponseMessage } from '../../../src/messages/response/play-car
 import { StateBuilder } from '../../helpers/state-builder.js';
 import { runTestGame } from '../../helpers/test-helpers.js';
 import { MockCardRepository } from '../../mock-repository.js';
+import { damageOn, supporterCard } from '../../helpers/card-fixtures.js';
 
 describe('Delayed Effect Handler', () => {
-    const delayedSupporter = { templateId: 'delayed-supporter', type: 'supporter' as const };
+    const delayedSupporter = supporterCard('delayed-supporter');
 
     const testRepository = new MockCardRepository({
         supporters: {
@@ -62,6 +63,6 @@ describe('Delayed Effect Handler', () => {
             playerPosition: 1,
         });
 
-        expect(state.field.creatures[1][0].damageTaken).to.equal(20, 'Should trigger on the opponent end step');
+        expect(damageOn(state, 1)).to.equal(20, 'Should trigger on the opponent end step');
     });
 });

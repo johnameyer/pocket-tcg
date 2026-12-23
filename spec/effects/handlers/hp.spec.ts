@@ -8,6 +8,7 @@ import { HpEffectHandler } from '../../../src/effects/handlers/hp-effect-handler
 import { CardPlayedEffectContext } from '../../../src/effects/effect-context.js';
 import { HpEffect } from '../../../src/repository/effect-types.js';
 import { HandlerDataBuilder } from '../../helpers/handler-data-builder.js';
+import { damageOn, itemCard, supporterCard } from '../../helpers/card-fixtures.js';
 
 describe('HP Effect', () => {
     describe('canApply', () => {
@@ -114,12 +115,12 @@ describe('HP Effect', () => {
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'basic-creature', [ 'basic-creature' ]),
-                StateBuilder.withHand(0, [{ templateId: 'heal-item', type: 'item' }]),
+                StateBuilder.withHand(0, [ itemCard('heal-item') ]),
                 StateBuilder.withDamage('basic-creature-0', 30),
             ),
         });
 
-        expect(state.field.creatures[0][0].damageTaken).to.equal(10, 'Should heal 20 damage');
+        expect(damageOn(state, 0)).to.equal(10, 'Should heal 20 damage');
     });
 
     it('should deal damage instead of heal', () => {
@@ -144,11 +145,11 @@ describe('HP Effect', () => {
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'basic-creature'),
                 StateBuilder.withCreatures(1, 'basic-creature'),
-                StateBuilder.withHand(0, [{ templateId: 'damage-supporter', type: 'supporter' }]),
+                StateBuilder.withHand(0, [ supporterCard('damage-supporter') ]),
             ),
         });
 
-        expect(state.field.creatures[1][0].damageTaken).to.equal(30, 'Should deal 30 damage');
+        expect(damageOn(state, 1)).to.equal(30, 'Should deal 30 damage');
     });
 
     it('should heal variable amounts (60 HP)', () => {
@@ -172,12 +173,12 @@ describe('HP Effect', () => {
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'basic-creature'),
-                StateBuilder.withHand(0, [{ templateId: 'big-heal', type: 'supporter' }]),
+                StateBuilder.withHand(0, [ supporterCard('big-heal') ]),
                 StateBuilder.withDamage('basic-creature-0', 50),
             ),
         });
 
-        expect(state.field.creatures[0][0].damageTaken).to.equal(0, 'Should heal 50 damage completely');
+        expect(damageOn(state, 0)).to.equal(0, 'Should heal 50 damage completely');
     });
 
     it('should target all matching creatures', () => {
@@ -204,14 +205,14 @@ describe('HP Effect', () => {
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'basic-creature', [ 'basic-creature' ]),
-                StateBuilder.withHand(0, [{ templateId: 'mass-heal', type: 'supporter' }]),
+                StateBuilder.withHand(0, [ supporterCard('mass-heal') ]),
                 StateBuilder.withDamage('basic-creature-0', 30),
                 StateBuilder.withDamage('basic-creature-0-0', 25),
             ),
         });
 
-        expect(state.field.creatures[0][0].damageTaken).to.equal(10, 'Should heal active creature');
-        expect(state.field.creatures[0][1].damageTaken).to.equal(5, 'Should heal bench creature');
+        expect(damageOn(state, 0)).to.equal(10, 'Should heal active creature');
+        expect(damageOn(state, 0, 1)).to.equal(5, 'Should heal bench creature');
     });
 
     it('should cap healing at current damage', () => {
@@ -235,12 +236,12 @@ describe('HP Effect', () => {
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'basic-creature'),
-                StateBuilder.withHand(0, [{ templateId: 'small-heal', type: 'item' }]),
+                StateBuilder.withHand(0, [ itemCard('small-heal') ]),
                 StateBuilder.withDamage('basic-creature-0', 10),
             ),
         });
 
-        expect(state.field.creatures[0][0].damageTaken).to.equal(0, 'Should heal only to 0');
+        expect(damageOn(state, 0)).to.equal(0, 'Should heal only to 0');
     });
 
     it.skip('should cap damage at remaining HP', () => {

@@ -7,6 +7,7 @@ import { EndTurnResponseMessage } from '../src/messages/response/end-turn-respon
 import { StateBuilder } from './helpers/state-builder.js';
 import { runTestGame } from './helpers/test-helpers.js';
 import { MockCardRepository } from './mock-repository.js';
+import { creatureCard } from './helpers/card-fixtures.js';
 
 describe('Knockout System', () => {
     describe('Point Awarding', () => {
@@ -127,7 +128,7 @@ describe('Knockout System', () => {
                 StateBuilder.withCreatures(0, 'basic-creature'),
                 // Start with basic creature, evolve it, then damage it near KO
                 StateBuilder.withCreatures(1, 'basic-creature', [ 'high-hp-creature' ]),
-                StateBuilder.withHand(1, [{ templateId: 'evolution-creature', type: 'creature' }]),
+                StateBuilder.withHand(1, [ creatureCard('evolution-creature') ]),
                 StateBuilder.withEnergy('basic-creature-0', { fire: 1 }),
                 StateBuilder.withCanEvolve(1, 0),
                 (state) => {

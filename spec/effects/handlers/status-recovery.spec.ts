@@ -8,6 +8,7 @@ import { StatusRecoveryEffectHandler } from '../../../src/effects/handlers/statu
 import { CardPlayedEffectContext } from '../../../src/effects/effect-context.js';
 import { StatusRecoveryEffect } from '../../../src/repository/effect-types.js';
 import { StatusEffectType } from '../../../src/controllers/status-effect-controller.js';
+import { itemCard, statusEffectsOf } from '../../helpers/card-fixtures.js';
 
 describe('Status Recovery Effect', () => {
     describe('canApply', () => {
@@ -86,14 +87,14 @@ describe('Status Recovery Effect', () => {
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'basic-creature'),
                 StateBuilder.withCreatures(1, 'basic-creature'),
-                StateBuilder.withHand(0, [{ templateId: 'full-heal-item', type: 'item' }]),
+                StateBuilder.withHand(0, [ itemCard('full-heal-item') ]),
                 StateBuilder.withStatusEffect(0, 'poison'),
                 StateBuilder.withStatusEffect(0, 'burn'),
             ),
         });
 
         // Check that all status conditions are removed
-        const effects = state.statusEffects.activeStatusEffects[0];
+        const effects = statusEffectsOf(state, 0);
         expect(effects).to.have.length(0);
     });
 
@@ -118,14 +119,14 @@ describe('Status Recovery Effect', () => {
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'basic-creature'),
                 StateBuilder.withCreatures(1, 'basic-creature'),
-                StateBuilder.withHand(0, [{ templateId: 'antidote-item', type: 'item' }]),
+                StateBuilder.withHand(0, [ itemCard('antidote-item') ]),
                 StateBuilder.withStatusEffect(0, 'poison'),
                 StateBuilder.withStatusEffect(0, 'burn'),
             ),
         });
 
         // Check that poison is removed but burn remains
-        const effects = state.statusEffects.activeStatusEffects[0];
+        const effects = statusEffectsOf(state, 0);
         expect(effects).to.have.length(1);
         expect(String(effects[0].type)).to.equal('burn');
     });
@@ -151,7 +152,7 @@ describe('Status Recovery Effect', () => {
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'basic-creature'),
                 StateBuilder.withCreatures(1, 'basic-creature'),
-                StateBuilder.withHand(0, [{ templateId: 'dual-cure-item', type: 'item' }]),
+                StateBuilder.withHand(0, [ itemCard('dual-cure-item') ]),
                 StateBuilder.withStatusEffect(0, 'poison'),
                 StateBuilder.withStatusEffect(0, 'burn'),
                 StateBuilder.withStatusEffect(0, 'paralysis'),
@@ -159,7 +160,7 @@ describe('Status Recovery Effect', () => {
         });
 
         // Check that poison and burn are removed but paralysis remains
-        const effects = state.statusEffects.activeStatusEffects[0];
+        const effects = statusEffectsOf(state, 0);
         expect(effects).to.have.length(1);
         expect(String(effects[0].type)).to.equal('paralysis');
     });
@@ -184,13 +185,13 @@ describe('Status Recovery Effect', () => {
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'basic-creature'),
                 StateBuilder.withCreatures(1, 'basic-creature'),
-                StateBuilder.withHand(0, [{ templateId: 'benevolent-heal-item', type: 'item' }]),
+                StateBuilder.withHand(0, [ itemCard('benevolent-heal-item') ]),
                 StateBuilder.withStatusEffect(1, 'poison'),
             ),
         });
 
         // Check that opponent's status condition is removed
-        const effects = state.statusEffects.activeStatusEffects[1];
+        const effects = statusEffectsOf(state, 1);
         expect(effects).to.have.length(0);
     });
 });

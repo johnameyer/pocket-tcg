@@ -4,6 +4,7 @@ import { EndTurnResponseMessage } from '../../../src/messages/response/end-turn-
 import { StateBuilder } from '../../helpers/state-builder.js';
 import { expectRejected, runTestGame } from '../../helpers/test-helpers.js';
 import { MockCardRepository } from '../../mock-repository.js';
+import { creatureCard } from '../../helpers/card-fixtures.js';
 
 describe('Use Stadium Ability', () => {
     const drawStadiumId = 'draw-stadium';
@@ -56,9 +57,9 @@ describe('Use Stadium Ability', () => {
         StateBuilder.withCreatures(0, 'basic-attacker'),
         StateBuilder.withCreatures(1, 'basic-attacker'),
         StateBuilder.withDeck(0, [
-            { templateId: 'basic-attacker', type: 'creature' },
-            { templateId: 'basic-attacker', type: 'creature' },
-            { templateId: 'basic-attacker', type: 'creature' },
+            creatureCard('basic-attacker'),
+            creatureCard('basic-attacker'),
+            creatureCard('basic-attacker'),
         ]),
     );
 
@@ -119,7 +120,7 @@ describe('Use Stadium Ability', () => {
             stateCustomizer: StateBuilder.combine(
                 setupBase,
                 StateBuilder.withStadium('shuffle-draw-stadium'),
-                StateBuilder.withHand(0, [{ templateId: 'basic-attacker', type: 'creature' }]),
+                StateBuilder.withHand(0, [ creatureCard('basic-attacker') ]),
             ),
         });
 

@@ -7,6 +7,7 @@ import { EffectValidator } from '../../../src/effects/effect-validator.js';
 import { CardPlayedEffectContext } from '../../../src/effects/effect-context.js';
 import { MoveCardsEffect } from '../../../src/repository/effect-types.js';
 import { HandlerDataBuilder } from '../../helpers/handler-data-builder.js';
+import { creatureCard, supporterCard } from '../../helpers/card-fixtures.js';
 
 describe('CardTargetResolver (via move-cards)', () => {
     describe('canApply', () => {
@@ -84,8 +85,8 @@ describe('CardTargetResolver (via move-cards)', () => {
                 actions: [ new PlayCardResponseMessage('search-supporter', 'supporter') ],
                 customRepository: testRepository,
                 stateCustomizer: StateBuilder.combine(
-                    StateBuilder.withHand(0, [{ templateId: 'search-supporter', type: 'supporter' }]),
-                    StateBuilder.withDeck(0, Array(5).fill({ templateId: 'basic-creature', type: 'creature' })),
+                    StateBuilder.withHand(0, [ supporterCard('search-supporter') ]),
+                    StateBuilder.withDeck(0, Array(5).fill(creatureCard('basic-creature'))),
                 ),
             });
 
@@ -112,8 +113,8 @@ describe('CardTargetResolver (via move-cards)', () => {
                 actions: [ new PlayCardResponseMessage('multi-search-supporter', 'supporter') ],
                 customRepository: testRepository,
                 stateCustomizer: StateBuilder.combine(
-                    StateBuilder.withHand(0, [{ templateId: 'multi-search-supporter', type: 'supporter' }]),
-                    StateBuilder.withDeck(0, Array(5).fill({ templateId: 'basic-creature', type: 'creature' })),
+                    StateBuilder.withHand(0, [ supporterCard('multi-search-supporter') ]),
+                    StateBuilder.withDeck(0, Array(5).fill(creatureCard('basic-creature'))),
                 ),
             });
 
@@ -140,8 +141,8 @@ describe('CardTargetResolver (via move-cards)', () => {
                 actions: [ new PlayCardResponseMessage('greedy-search', 'supporter') ],
                 customRepository: testRepository,
                 stateCustomizer: StateBuilder.combine(
-                    StateBuilder.withHand(0, [{ templateId: 'greedy-search', type: 'supporter' }]),
-                    StateBuilder.withDeck(0, Array(3).fill({ templateId: 'basic-creature', type: 'creature' })),
+                    StateBuilder.withHand(0, [ supporterCard('greedy-search') ]),
+                    StateBuilder.withDeck(0, Array(3).fill(creatureCard('basic-creature'))),
                 ),
             });
 

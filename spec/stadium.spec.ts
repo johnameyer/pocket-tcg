@@ -7,11 +7,12 @@ import { SelectActiveCardResponseMessage } from '../src/messages/response/select
 import { PassiveEffect } from '../src/controllers/effect-controller.js';
 import { expectRejected, runTestGame } from './helpers/test-helpers.js';
 import { StateBuilder } from './helpers/state-builder.js';
+import { stadiumCard } from './helpers/card-fixtures.js';
 
 describe('Stadium Cards', () => {
-    const basicStadium = { templateId: 'basic-stadium', type: 'stadium' as const };
-    const hpBoostStadium = { templateId: 'hp-boost-stadium', type: 'stadium' as const };
-    const retreatCostStadium = { templateId: 'retreat-cost-stadium', type: 'stadium' as const };
+    const basicStadium = stadiumCard('basic-stadium');
+    const hpBoostStadium = stadiumCard('hp-boost-stadium');
+    const retreatCostStadium = stadiumCard('retreat-cost-stadium');
 
     describe('One Stadium Per Turn Restriction', () => {
         it('should prevent playing multiple stadiums in one turn', () => {

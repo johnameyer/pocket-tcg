@@ -5,22 +5,17 @@ import { EndTurnResponseMessage } from '../../../../src/messages/response/end-tu
 import { StateBuilder } from '../../../helpers/state-builder.js';
 import { runTestGame } from '../../../helpers/test-helpers.js';
 import { MockCardRepository } from '../../../mock-repository.js';
+import { itemCard, passiveItem, statusEffectsOf, testCreature } from '../../../helpers/card-fixtures.js';
 
 describe('Status Prevention Effect', () => {
-    const poisonAttacker = { templateId: 'poison-attacker', type: 'creature' as const };
-    const basicCreature = { templateId: 'basic-creature', type: 'creature' as const };
-    const selfPreventionItem = { templateId: 'self-prevention-item', type: 'item' as const };
-    const opponentPreventionItem = { templateId: 'opponent-prevention-item', type: 'item' as const };
+    const selfPreventionItem = itemCard('self-prevention-item');
+    const opponentPreventionItem = itemCard('opponent-prevention-item');
 
     const testRepository = new MockCardRepository({
         creatures: {
-            'poison-attacker': {
-                templateId: 'poison-attacker',
-                name: 'Poison Attacker',
-                maxHp: 100,
+            'poison-attacker': testCreature('poison-attacker', {
                 type: 'grass',
                 weakness: 'fire',
-                retreatCost: 1,
                 attacks: [{
                     name: 'Poison Sting',
                     damage: 10,
@@ -31,51 +26,24 @@ describe('Status Prevention Effect', () => {
                         target: { type: 'fixed', player: 'opponent', position: 'active' },
                     }],
                 }],
-            },
-            'basic-creature': {
-                templateId: 'basic-creature',
-                name: 'Basic Creature',
-                maxHp: 100,
-                type: 'colorless',
-                weakness: 'lightning',
-                retreatCost: 1,
-                attacks: [{ name: 'Bump', damage: 10, energyRequirements: [] }],
-            },
+            }),
+            'basic-creature': testCreature('basic-creature'),
         },
         items: {
-            /**
-             * Played by player 0, targets `self` — player 0's active is protected.
-             * Uses `passiveEffect.sourcePlayer` (0) directly for the `self` branch.
-             */
-            'self-prevention-item': {
-                templateId: 'self-prevention-item',
-                name: 'Self Status Shield',
-                effects: [{
-                    type: 'passive',
-                    modifier: {
-                        type: 'status-prevention',
-                        target: { player: 'self', position: 'active' },
-                        duration: { type: 'until-end-of-next-turn' },
-                    },
-                }],
-            },
-            /**
-             * Played by player 1, targets `opponent` — resolves to player 0 via
-             * `(passiveEffect.sourcePlayer + 1) % controllers.players.count`
-             * with sourcePlayer=1 → 0.
-             */
-            'opponent-prevention-item': {
-                templateId: 'opponent-prevention-item',
-                name: 'Opponent Status Shield',
-                effects: [{
-                    type: 'passive',
-                    modifier: {
-                        type: 'status-prevention',
-                        target: { player: 'opponent', position: 'active' },
-                        duration: { type: 'until-end-of-next-turn' },
-                    },
-                }],
-            },
+            // Played by player 0, targets `self` - player 0's active is protected.
+            // Uses `passiveEffect.sourcePlayer` (0) directly for the `self` branch.
+            'self-prevention-item': passiveItem('self-prevention-item', {
+                type: 'status-prevention',
+                target: { player: 'self', position: 'active' },
+                duration: { type: 'until-end-of-next-turn' },
+            }, 'Self Status Shield'),
+            // Played by player 1, targets `opponent` - resolves to player 0 via
+            // `(passiveEffect.sourcePlayer + 1) % controllers.players.count` with sourcePlayer=1 -> 0.
+            'opponent-prevention-item': passiveItem('opponent-prevention-item', {
+                type: 'status-prevention',
+                target: { player: 'opponent', position: 'active' },
+                duration: { type: 'until-end-of-next-turn' },
+            }, 'Opponent Status Shield'),
         },
     });
 
@@ -84,41 +52,9 @@ describe('Status Prevention Effect', () => {
      */
     it('should apply poison when no prevention is active', () => {
         // Player 0 attacks player 1 with a regular poison-attacker.
-        const testRepository2 = new MockCardRepository({
-            creatures: {
-                'poison-attacker': {
-                    templateId: 'poison-attacker',
-                    name: 'Poison Attacker',
-                    maxHp: 100,
-                    type: 'grass',
-                    weakness: 'fire',
-                    retreatCost: 1,
-                    attacks: [{
-                        name: 'Poison Sting',
-                        damage: 10,
-                        energyRequirements: [{ type: 'grass', amount: 1 }],
-                        effects: [{
-                            type: 'status',
-                            condition: 'poison',
-                            target: { type: 'fixed', player: 'opponent', position: 'active' },
-                        }],
-                    }],
-                },
-                'basic-creature': {
-                    templateId: 'basic-creature',
-                    name: 'Basic Creature',
-                    maxHp: 100,
-                    type: 'colorless',
-                    weakness: 'lightning',
-                    retreatCost: 1,
-                    attacks: [{ name: 'Bump', damage: 10, energyRequirements: [] }],
-                },
-            },
-        });
-
         const { state } = runTestGame({
             actions: [ new AttackResponseMessage(0) ],
-            customRepository: testRepository2,
+            customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'poison-attacker'),
                 StateBuilder.withCreatures(1, 'basic-creature'),
@@ -127,7 +63,7 @@ describe('Status Prevention Effect', () => {
         });
 
         // Player 1 should be poisoned
-        const effects = state.statusEffects.activeStatusEffects[1];
+        const effects = statusEffectsOf(state, 1);
         expect(effects).to.have.length(1);
         expect(effects[0].type).to.equal('poison');
     });
@@ -161,7 +97,7 @@ describe('Status Prevention Effect', () => {
         });
 
         // Player 0's active was protected — no poison.
-        const effects = state.statusEffects.activeStatusEffects[0];
+        const effects = statusEffectsOf(state, 0);
         expect(effects).to.have.length(0);
     });
 
@@ -197,7 +133,7 @@ describe('Status Prevention Effect', () => {
         });
 
         // Player 0's active was protected by the opponent-targeting prevention — no poison.
-        const effects = state.statusEffects.activeStatusEffects[0];
+        const effects = statusEffectsOf(state, 0);
         expect(effects).to.have.length(0);
     });
 });

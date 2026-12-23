@@ -7,15 +7,16 @@ import { ScriptedResponse } from '../../../src/testing/scripted-responses.js';
 import { MockCardRepository } from '../../mock-repository.js';
 import { isPendingCardSelection } from '../../../src/effects/pending-selection-types.js';
 import { MoveCardsEffect } from '../../../src/repository/effect-types.js';
+import { creatureCard, itemCard, supporterCard } from '../../helpers/card-fixtures.js';
 
 /*
  * Discarding from a hand, or shuffling hand cards into a deck, is a move-cards effect with a hand as its source.
  */
 describe('Discarding from hand with move-cards', () => {
-    const basicCreature = { templateId: 'basic-creature', type: 'creature' as const };
-    const highHpCreature = { templateId: 'high-hp-creature', type: 'creature' as const };
-    const basicItem = { templateId: 'basic-item', type: 'item' as const };
-    const researchSupporter = { templateId: 'research-supporter', type: 'supporter' as const };
+    const basicCreature = creatureCard('basic-creature');
+    const highHpCreature = creatureCard('high-hp-creature');
+    const basicItem = itemCard('basic-item');
+    const researchSupporter = supporterCard('research-supporter');
     const supporter = (templateId: string) => ({ templateId, type: 'supporter' as const });
 
     const card = (templateId: string, name: string, ...effects: MoveCardsEffect[]) => ({ templateId, name, effects });
@@ -183,7 +184,7 @@ describe('Discarding from hand with move-cards', () => {
     describe('from the opponent\'s hand', () => {
         it('discards a random card whatever the size of their hand', () => {
             const { state } = play('random-hand-discard', 'item', undefined,
-                StateBuilder.withHand(0, [{ templateId: 'random-hand-discard', type: 'item' }]),
+                StateBuilder.withHand(0, [ itemCard('random-hand-discard') ]),
                 StateBuilder.withHand(1, [ basicCreature, highHpCreature, basicItem ]),
                 StateBuilder.withMockedRandomSelections([ 2 ]),
             );
@@ -205,7 +206,7 @@ describe('Discarding from hand with move-cards', () => {
 
         it('discards the supporter you choose', () => {
             const { state } = play('supporter-discard', 'item', [ 'discard-supporter' ],
-                StateBuilder.withHand(0, [{ templateId: 'supporter-discard', type: 'item' }]),
+                StateBuilder.withHand(0, [ itemCard('supporter-discard') ]),
                 StateBuilder.withHand(1, [ researchSupporter, basicItem, supporter('discard-supporter') ]),
             );
 
@@ -215,7 +216,7 @@ describe('Discarding from hand with move-cards', () => {
 
         it('is decided for you when the opponent has a single supporter', () => {
             const { state } = play('supporter-discard', 'item', undefined,
-                StateBuilder.withHand(0, [{ templateId: 'supporter-discard', type: 'item' }]),
+                StateBuilder.withHand(0, [ itemCard('supporter-discard') ]),
                 StateBuilder.withHand(1, [ researchSupporter, basicItem ]),
             );
 

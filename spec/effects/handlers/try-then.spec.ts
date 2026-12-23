@@ -3,6 +3,7 @@ import { AttackResponseMessage } from '../../../src/messages/response/attack-res
 import { StateBuilder } from '../../helpers/state-builder.js';
 import { runTestGame } from '../../helpers/test-helpers.js';
 import { MockCardRepository } from '../../mock-repository.js';
+import { creatureCard, damageOn } from '../../helpers/card-fixtures.js';
 
 describe('Try-Then Effect', () => {
     const testRepository = new MockCardRepository({
@@ -51,12 +52,12 @@ describe('Try-Then Effect', () => {
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'try-then-attacker'),
                 StateBuilder.withCreatures(1, 'defender'),
-                StateBuilder.withHand(0, [{ templateId: 'defender', type: 'creature' }]),
+                StateBuilder.withHand(0, [ creatureCard('defender') ]),
             ),
         });
 
         // Attempt (discard 1) succeeded → then (70 damage) fires
-        expect(state.field.creatures[1][0].damageTaken).to.equal(70, 'Should deal 70 damage when hand has cards');
+        expect(damageOn(state, 1)).to.equal(70, 'Should deal 70 damage when hand has cards');
         // Attacker's hand should be empty after discarding
         expect(state.hand[0].length).to.equal(0, 'Should have discarded the card from hand');
     });
@@ -73,6 +74,6 @@ describe('Try-Then Effect', () => {
         });
 
         // Attempt (discard 1) failed → neither effect fires
-        expect(state.field.creatures[1][0].damageTaken).to.equal(0, 'Should deal no damage when hand is empty');
+        expect(damageOn(state, 1)).to.equal(0, 'Should deal no damage when hand is empty');
     });
 });

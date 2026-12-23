@@ -8,6 +8,7 @@ import { ToolDiscardEffectHandler } from '../../../src/effects/handlers/tool-dis
 import { CardPlayedEffectContext } from '../../../src/effects/effect-context.js';
 import { ToolDiscardEffect } from '../../../src/repository/effect-types.js';
 import { getFieldInstanceId } from '../../../src/utils/field-card-utils.js';
+import { itemCard } from '../../helpers/card-fixtures.js';
 
 describe('Tool Discard Effect', () => {
     describe('canApply', () => {
@@ -88,7 +89,7 @@ describe('Tool Discard Effect', () => {
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'basic-creature'),
                 StateBuilder.withCreatures(1, 'basic-creature'),
-                StateBuilder.withHand(0, [{ templateId: 'tool-discard-item', type: 'item' }]),
+                StateBuilder.withHand(0, [ itemCard('tool-discard-item') ]),
                 StateBuilder.withTool('basic-creature-1', 'test-tool'),
             ),
         });
@@ -125,7 +126,7 @@ describe('Tool Discard Effect', () => {
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'basic-creature'),
                 StateBuilder.withCreatures(1, 'basic-creature'),
-                StateBuilder.withHand(0, [{ templateId: 'tool-discard-item', type: 'item' }]),
+                StateBuilder.withHand(0, [ itemCard('tool-discard-item') ]),
             ),
         });
 
@@ -160,7 +161,7 @@ describe('Tool Discard Effect', () => {
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'basic-creature'),
                 StateBuilder.withCreatures(1, 'basic-creature', [ 'basic-creature', 'basic-creature' ]),
-                StateBuilder.withHand(0, [{ templateId: 'tool-discard-filter-item', type: 'item' }]),
+                StateBuilder.withHand(0, [ itemCard('tool-discard-filter-item') ]),
                 StateBuilder.withTool('basic-creature-1', 'test-tool'),
                 StateBuilder.withTool('basic-creature-1-0', 'test-tool'),
             ),

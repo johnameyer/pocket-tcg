@@ -5,6 +5,7 @@ import { PlayCardResponseMessage } from '../../src/messages/response/play-card-r
 import { MockCardRepository } from '../mock-repository.js';
 import { CreatureData, SupporterData } from '../../src/repository/card-types.js';
 import { AttachableEnergyType } from '../../src/repository/energy-types.js';
+import { creatureCard, damageOn, supporterCard } from '../helpers/card-fixtures.js';
 
 // Helper to create damage-triggered creature
 const createDamageReactiveCreature = (id: string, name: string, counterDamage: number): CreatureData => ({
@@ -66,12 +67,12 @@ describe('Effect Queue - Effects Triggering Other Effects', () => {
                 stateCustomizer: StateBuilder.combine(
                     StateBuilder.withCreatures(0, 'basic-creature'),
                     StateBuilder.withCreatures(1, 'reactive'),
-                    StateBuilder.withHand(0, [{ templateId: 'dmg-sup', type: 'supporter' }]),
+                    StateBuilder.withHand(0, [ supporterCard('dmg-sup') ]),
                 ),
             });
 
-            expect(state.field.creatures[1][0].damageTaken).to.equal(20);
-            expect(state.field.creatures[0][0].damageTaken).to.equal(10);
+            expect(damageOn(state, 1)).to.equal(20);
+            expect(damageOn(state, 0)).to.equal(10);
         });
 
         it('should handle cascading damage effects', () => {
@@ -88,12 +89,12 @@ describe('Effect Queue - Effects Triggering Other Effects', () => {
                 stateCustomizer: StateBuilder.combine(
                     StateBuilder.withCreatures(0, 'basic-creature'),
                     StateBuilder.withCreatures(1, 'reactor'),
-                    StateBuilder.withHand(0, [{ templateId: 'dmg', type: 'supporter' }]),
+                    StateBuilder.withHand(0, [ supporterCard('dmg') ]),
                 ),
             });
 
-            expect(state.field.creatures[1][0].damageTaken).to.equal(20);
-            expect(state.field.creatures[0][0].damageTaken).to.equal(5);
+            expect(damageOn(state, 1)).to.equal(20);
+            expect(damageOn(state, 0)).to.equal(5);
         });
     });
 
@@ -129,11 +130,11 @@ describe('Effect Queue - Effects Triggering Other Effects', () => {
                 stateCustomizer: StateBuilder.combine(
                     StateBuilder.withCreatures(0, 'energy-react'),
                     StateBuilder.withCreatures(1, 'basic-creature'),
-                    StateBuilder.withHand(0, [{ templateId: 'e-sup', type: 'supporter' }]),
+                    StateBuilder.withHand(0, [ supporterCard('e-sup') ]),
                 ),
             });
 
-            expect(state.field.creatures[1][0].damageTaken).to.equal(10);
+            expect(damageOn(state, 1)).to.equal(10);
         });
 
         it('should trigger energy-attachment for any energy type when not specified', () => {
@@ -162,8 +163,8 @@ describe('Effect Queue - Effects Triggering Other Effects', () => {
                 stateCustomizer: StateBuilder.combine(
                     StateBuilder.withCreatures(0, 'any-energy'),
                     StateBuilder.withCreatures(1, 'basic-creature'),
-                    StateBuilder.withHand(0, [{ templateId: 'w-sup', type: 'supporter' }]),
-                    StateBuilder.withDeck(0, [{ templateId: 'basic-creature', type: 'creature' }]),
+                    StateBuilder.withHand(0, [ supporterCard('w-sup') ]),
+                    StateBuilder.withDeck(0, [ creatureCard('basic-creature') ]),
                 ),
             });
 
@@ -201,12 +202,12 @@ describe('Effect Queue - Effects Triggering Other Effects', () => {
                 stateCustomizer: StateBuilder.combine(
                     StateBuilder.withCreatures(0, 'basic-creature'),
                     StateBuilder.withCreatures(1, 'multi'),
-                    StateBuilder.withHand(0, [{ templateId: 'dmg', type: 'supporter' }]),
+                    StateBuilder.withHand(0, [ supporterCard('dmg') ]),
                 ),
             });
 
-            expect(state.field.creatures[1][0].damageTaken).to.equal(15);
-            expect(state.field.creatures[0][0].damageTaken).to.equal(5);
+            expect(damageOn(state, 1)).to.equal(15);
+            expect(damageOn(state, 0)).to.equal(5);
         });
     });
 });

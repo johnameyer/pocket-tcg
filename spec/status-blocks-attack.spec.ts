@@ -2,6 +2,7 @@ import { expect } from 'chai';
 import { AttackResponseMessage } from '../src/messages/response/attack-response-message.js';
 import { expectRejected, runTestGame } from './helpers/test-helpers.js';
 import { StateBuilder } from './helpers/state-builder.js';
+import { damageOn } from './helpers/card-fixtures.js';
 
 /*
  * Regression coverage for a real bug found via lambda-simulator: sleep/paralysis
@@ -23,7 +24,7 @@ describe('Sleep/paralysis blocks attacking (event-handler validation)', () => {
         });
 
         expect(getExecutedCount()).to.equal(0, 'the attack should have been rejected by validation');
-        expect(state.field.creatures[1][0].damageTaken).to.equal(0, 'no damage should have been dealt');
+        expect(damageOn(state, 1)).to.equal(0, 'no damage should have been dealt');
     });
 
     it('rejects an attack attempt from a paralyzed active creature', () => {
@@ -38,7 +39,7 @@ describe('Sleep/paralysis blocks attacking (event-handler validation)', () => {
         });
 
         expect(getExecutedCount()).to.equal(0, 'the attack should have been rejected by validation');
-        expect(state.field.creatures[1][0].damageTaken).to.equal(0, 'no damage should have been dealt');
+        expect(damageOn(state, 1)).to.equal(0, 'no damage should have been dealt');
     });
 
     it('still allows the same attack once no status effect is active (sanity baseline)', () => {
@@ -52,6 +53,6 @@ describe('Sleep/paralysis blocks attacking (event-handler validation)', () => {
         });
 
         expect(getExecutedCount()).to.equal(1);
-        expect(state.field.creatures[1][0].damageTaken).to.equal(20, 'basic-creature\'s attack deals 20 damage');
+        expect(damageOn(state, 1)).to.equal(20, 'basic-creature\'s attack deals 20 damage');
     });
 });

@@ -2,182 +2,74 @@ import { expect } from 'chai';
 import { AttackResponseMessage } from '../../../../src/messages/response/attack-response-message.js';
 import { StateBuilder } from '../../../helpers/state-builder.js';
 import { runTestGame } from '../../../helpers/test-helpers.js';
+import { CreatureData } from '../../../../src/repository/card-types.js';
+import { ModifierEffect } from '../../../../src/repository/effect-types.js';
 import { MockCardRepository } from '../../../mock-repository.js';
+import { constant, damageOn, passiveAbility, testCreature, whileInPlay } from '../../../helpers/card-fixtures.js';
 
 describe('Damage Reduction Effect', () => {
+    // The reduction every defender below shares: the opponent's damage to the active is reduced by 20
+    type DamageReduction = Extract<ModifierEffect, { type: 'damage-reduction' }>;
+    const reduceBy20 = (target: DamageReduction['target']): DamageReduction => ({
+        type: 'damage-reduction',
+        amount: constant(20),
+        damageSource: { player: 'opponent' },
+        target,
+        duration: whileInPlay,
+    });
+    const defender = (templateId: string, overrides: Partial<CreatureData>, abilityName: string, modifier: DamageReduction) => testCreature(templateId, {
+        type: 'metal',
+        weakness: 'water',
+        ability: passiveAbility(abilityName, modifier),
+        ...overrides,
+    });
+    const active = { player: 'self', position: 'active' } as const;
+    const retreatCost3 = { ...active, fieldCriteria: { cardCriteria: { retreatCost: { min: 3 }}}} as const;
+
     const testRepository = new MockCardRepository({
         creatures: {
-            'defensive-creature': {
-                templateId: 'defensive-creature',
-                name: 'Defensive Creature',
-                maxHp: 100,
-                type: 'metal',
-                weakness: 'water', // Changed from 'fire' to avoid weakness with fire attacker
+            'defensive-creature': defender('defensive-creature', {
                 retreatCost: 2,
                 attacks: [{ name: 'Steel Strike', damage: 30, energyRequirements: [{ type: 'metal', amount: 2 }] }],
-                ability: {
-                    name: 'Steel Armor',
-                    trigger: { type: 'passive' },
-                    effects: [{
-                        type: 'passive',
-                        modifier: {
-                            type: 'damage-reduction',
-                            amount: { type: 'constant', value: 20 },
-                            damageSource: { player: 'opponent' },
-                            target: { player: 'self', position: 'active' },
-                            duration: { type: 'while-in-play' },
-                        },
-                    }],
-                },
-            },
-            'high-hp-defensive-creature': {
-                templateId: 'high-hp-defensive-creature',
+            }, 'Steel Armor', reduceBy20(active)),
+            'high-hp-defensive-creature': defender('high-hp-defensive-creature', {
                 name: 'High HP Defensive Creature',
                 maxHp: 180,
-                type: 'metal',
-                weakness: 'water',
                 retreatCost: 3,
                 attacks: [{ name: 'Heavy Strike', damage: 40, energyRequirements: [{ type: 'metal', amount: 3 }] }],
-                ability: {
-                    name: 'Reinforced Armor',
-                    trigger: { type: 'passive' },
-                    effects: [{
-                        type: 'passive',
-                        modifier: {
-                            type: 'damage-reduction',
-                            amount: { type: 'constant', value: 20 },
-                            damageSource: { player: 'opponent' },
-                            target: { player: 'self', position: 'active' },
-                            duration: { type: 'while-in-play' },
-                        },
-                    }],
-                },
-            },
-            'variable-defense-creature': {
-                templateId: 'variable-defense-creature',
-                name: 'Variable Defense Creature',
+            }, 'Reinforced Armor', reduceBy20(active)),
+            'variable-defense-creature': defender('variable-defense-creature', {
                 maxHp: 90,
                 type: 'fighting',
                 weakness: 'psychic',
-                retreatCost: 1,
                 attacks: [{ name: 'Counter', damage: 20, energyRequirements: [{ type: 'fighting', amount: 1 }] }],
-                ability: {
-                    name: 'Adaptive Defense',
-                    trigger: { type: 'passive' },
-                    effects: [{
-                        type: 'passive',
-                        modifier: {
-                            type: 'damage-reduction',
-                            amount: { type: 'player-context-resolved', source: 'current-points', playerContext: 'self' },
-                            damageSource: { player: 'opponent' },
-                            target: { player: 'self', position: 'active' },
-                            duration: { type: 'while-in-play' },
-                        },
-                    }],
-                },
-            },
-            'high-hp-creature': {
-                templateId: 'high-hp-creature',
+            }, 'Adaptive Defense', { ...reduceBy20(active), amount: { type: 'player-context-resolved', source: 'current-points', playerContext: 'self' }}),
+            'high-hp-creature': testCreature('high-hp-creature', {
                 name: 'High HP Creature',
                 maxHp: 140,
                 type: 'fighting',
                 weakness: 'psychic',
                 retreatCost: 3,
                 attacks: [
-                    {
-                        name: 'Heavy Blow',
-                        damage: 60,
-                        energyRequirements: [{ type: 'fighting', amount: 2 }],
-                    },
-                    {
-                        name: 'Mega Punch',
-                        damage: 150,
-                        energyRequirements: [{ type: 'fighting', amount: 4 }],
-                    },
+                    { name: 'Heavy Blow', damage: 60, energyRequirements: [{ type: 'fighting', amount: 2 }] },
+                    { name: 'Mega Punch', damage: 150, energyRequirements: [{ type: 'fighting', amount: 4 }] },
                 ],
-            },
-            'criteria-defensive-creature': {
-                templateId: 'criteria-defensive-creature',
-                name: 'Criteria Defensive Creature',
-                maxHp: 100,
-                type: 'metal',
-                weakness: 'water',
+            }),
+            // Only defends when its own retreat cost is at least 3
+            'criteria-defensive-creature': defender('criteria-defensive-creature', {
                 retreatCost: 3,
                 attacks: [{ name: 'Steel Strike', damage: 30, energyRequirements: [{ type: 'metal', amount: 2 }] }],
-                ability: {
-                    name: 'Weight Armor',
-                    trigger: { type: 'passive' },
-                    effects: [{
-                        type: 'passive',
-                        modifier: {
-                            type: 'damage-reduction',
-                            amount: { type: 'constant', value: 20 },
-                            damageSource: { player: 'opponent' },
-                            target: {
-                                player: 'self',
-                                position: 'active',
-                                fieldCriteria: { cardCriteria: { retreatCost: { min: 3 }}},
-                            },
-                            duration: { type: 'while-in-play' },
-                        },
-                    }],
-                },
-            },
-            'criteria-defensive-creature-low': {
-                templateId: 'criteria-defensive-creature-low',
-                name: 'Criteria Defensive Creature Low',
-                maxHp: 100,
-                type: 'metal',
-                weakness: 'water',
+            }, 'Weight Armor', reduceBy20(retreatCost3)),
+            'criteria-defensive-creature-low': defender('criteria-defensive-creature-low', {
                 retreatCost: 2,
                 attacks: [{ name: 'Steel Strike', damage: 30, energyRequirements: [{ type: 'metal', amount: 2 }] }],
-                ability: {
-                    name: 'Weight Armor',
-                    trigger: { type: 'passive' },
-                    effects: [{
-                        type: 'passive',
-                        modifier: {
-                            type: 'damage-reduction',
-                            amount: { type: 'constant', value: 20 },
-                            damageSource: { player: 'opponent' },
-                            target: {
-                                player: 'self',
-                                position: 'active',
-                                fieldCriteria: { cardCriteria: { retreatCost: { min: 3 }}},
-                            },
-                            duration: { type: 'while-in-play' },
-                        },
-                    }],
-                },
-            },
-            'source-filter-defender': {
-                templateId: 'source-filter-defender',
-                name: 'Source Filter Defender',
-                maxHp: 100,
-                type: 'metal',
-                weakness: 'water',
+            }, 'Weight Armor', reduceBy20(retreatCost3)),
+            // Only defends against ex attackers
+            'source-filter-defender': defender('source-filter-defender', {
                 retreatCost: 2,
                 attacks: [{ name: 'Guard Hit', damage: 20, energyRequirements: [{ type: 'metal', amount: 1 }] }],
-                ability: {
-                    name: 'Ex Shield',
-                    trigger: { type: 'passive' },
-                    effects: [{
-                        type: 'passive',
-                        modifier: {
-                            type: 'damage-reduction',
-                            amount: { type: 'constant', value: 20 },
-                            damageSource: {
-                                player: 'opponent',
-                                fieldCriteria: { cardCriteria: { attributes: { ex: true }}},
-                            },
-                            target: { player: 'self', position: 'active' },
-                            duration: { type: 'while-in-play' },
-                        },
-                    }],
-                },
-            },
-            'ex-attacker': {
-                templateId: 'ex-attacker',
+            }, 'Ex Shield', { ...reduceBy20(active), damageSource: { player: 'opponent', fieldCriteria: { cardCriteria: { attributes: { ex: true }}}}}),
+            'ex-attacker': testCreature('ex-attacker', {
                 name: 'EX Attacker',
                 maxHp: 130,
                 type: 'fighting',
@@ -185,7 +77,7 @@ describe('Damage Reduction Effect', () => {
                 retreatCost: 2,
                 attributes: { ex: true },
                 attacks: [{ name: 'Ex Punch', damage: 60, energyRequirements: [{ type: 'fighting', amount: 2 }] }],
-            },
+            }),
         },
     });
 
@@ -202,7 +94,7 @@ describe('Damage Reduction Effect', () => {
         });
 
         expect(getExecutedCount()).to.equal(1, 'Should have executed attack');
-        expect(state.field.creatures[1][0].damageTaken).to.equal(40, 'Should deal 40 damage (60 base - 20 reduction)');
+        expect(damageOn(state, 1)).to.equal(40, 'Should deal 40 damage (60 base - 20 reduction)');
     });
 
     it('should reduce different amounts (variable based on points)', () => {
@@ -220,7 +112,7 @@ describe('Damage Reduction Effect', () => {
         });
 
         expect(getExecutedCount()).to.equal(1, 'Should have executed attack');
-        expect(state.field.creatures[1][0].damageTaken).to.equal(18, 'Should deal 18 damage (20 base - 2 points reduction)');
+        expect(damageOn(state, 1)).to.equal(18, 'Should deal 18 damage (20 base - 2 points reduction)');
     });
 
     it('should cap reduction at damage dealt (no negative damage)', () => {
@@ -236,7 +128,7 @@ describe('Damage Reduction Effect', () => {
         });
 
         expect(getExecutedCount()).to.equal(1, 'Should have executed attack');
-        expect(state.field.creatures[1][0].damageTaken).to.equal(0, 'Should deal 0 damage (reduction equals attack)');
+        expect(damageOn(state, 1)).to.equal(0, 'Should deal 0 damage (reduction equals attack)');
     });
 
     it('should not reduce damage when no reduction effect is present', () => {
@@ -250,7 +142,7 @@ describe('Damage Reduction Effect', () => {
         });
 
         expect(getExecutedCount()).to.equal(1, 'Should have executed attack');
-        expect(state.field.creatures[1][0].damageTaken).to.equal(20, 'Should deal full damage (no reduction)');
+        expect(damageOn(state, 1)).to.equal(20, 'Should deal full damage (no reduction)');
     });
 
     it('should work with high damage attacks', () => {
@@ -265,7 +157,7 @@ describe('Damage Reduction Effect', () => {
         });
 
         expect(getExecutedCount()).to.equal(1, 'Should have executed attack');
-        expect(state.field.creatures[1][0].damageTaken).to.equal(130, 'Should deal 130 damage (150 base - 20 reduction)');
+        expect(damageOn(state, 1)).to.equal(130, 'Should deal 130 damage (150 base - 20 reduction)');
     });
 
     it('should apply reduction only when target card criteria match', () => {
@@ -280,7 +172,7 @@ describe('Damage Reduction Effect', () => {
         });
 
         expect(getExecutedCount()).to.equal(1, 'Should have executed attack');
-        expect(state.field.creatures[1][0].damageTaken).to.equal(40, 'Should apply reduction when defender matches retreatCost criteria');
+        expect(damageOn(state, 1)).to.equal(40, 'Should apply reduction when defender matches retreatCost criteria');
     });
 
     it('should not apply reduction when target card criteria do not match', () => {
@@ -295,7 +187,7 @@ describe('Damage Reduction Effect', () => {
         });
 
         expect(getExecutedCount()).to.equal(1, 'Should have executed attack');
-        expect(state.field.creatures[1][0].damageTaken).to.equal(60, 'Should not reduce when defender fails retreatCost criteria');
+        expect(damageOn(state, 1)).to.equal(60, 'Should not reduce when defender fails retreatCost criteria');
     });
 
     it('should apply reduction only when damage source criteria match', () => {
@@ -310,7 +202,7 @@ describe('Damage Reduction Effect', () => {
         });
 
         expect(getExecutedCount()).to.equal(1, 'Should have executed attack');
-        expect(state.field.creatures[1][0].damageTaken).to.equal(40, 'Should reduce damage from EX attackers');
+        expect(damageOn(state, 1)).to.equal(40, 'Should reduce damage from EX attackers');
     });
 
     it('should not apply reduction when damage source criteria do not match', () => {
@@ -325,6 +217,6 @@ describe('Damage Reduction Effect', () => {
         });
 
         expect(getExecutedCount()).to.equal(1, 'Should have executed attack');
-        expect(state.field.creatures[1][0].damageTaken).to.equal(60, 'Should not reduce damage from non-EX attackers');
+        expect(damageOn(state, 1)).to.equal(60, 'Should not reduce damage from non-EX attackers');
     });
 });

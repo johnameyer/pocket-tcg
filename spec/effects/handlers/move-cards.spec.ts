@@ -7,11 +7,12 @@ import { expectRejected, runTestGame } from '../../helpers/test-helpers.js';
 import { MockCardRepository } from '../../mock-repository.js';
 import { isPendingCardSelection } from '../../../src/effects/pending-selection-types.js';
 import { TurnStateController } from '../../../src/controllers/turn-state-controller.js';
+import { creatureCard, damageOn, itemCard } from '../../helpers/card-fixtures.js';
 
 describe('Move Cards Effect', () => {
-    const creature = { templateId: 'basic-creature', type: 'creature' as const };
-    const item = { templateId: 'basic-item', type: 'item' as const };
-    const thief = { templateId: 'item-thief', type: 'item' as const };
+    const creature = creatureCard('basic-creature');
+    const item = itemCard('basic-item');
+    const thief = itemCard('item-thief');
     const supporter = (templateId: string) => ({ templateId, type: 'supporter' as const });
     const templates = (cards: Array<{ templateId: string }>) => cards.map(card => card.templateId).sort();
 
@@ -503,7 +504,7 @@ describe('Move Cards Effect', () => {
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'basic-creature'),
-                StateBuilder.withHand(0, [{ templateId: 'top-item-grabber', type: 'item' }]),
+                StateBuilder.withHand(0, [ itemCard('top-item-grabber') ]),
                 // The top card is a creature, so nothing matches; the draw still happens
                 StateBuilder.withDeck(0, [ item, creature ]),
             ),
@@ -544,7 +545,7 @@ describe('Move Cards Effect', () => {
     });
 
     describe('acting once for each card moved', () => {
-        const highHp = { templateId: 'high-hp-creature', type: 'creature' as const };
+        const highHp = creatureCard('high-hp-creature');
         const run = (deck: Array<{ templateId: string; type: 'creature' | 'item' }>, selected: string[] | undefined) => runTestGame({
             actions: [
                 new PlayCardResponseMessage('creature-swap-supporter', 'supporter'),
@@ -627,7 +628,7 @@ describe('Move Cards Effect', () => {
     });
 
     describe('counting only the cards moved by the same card', () => {
-        const grabPerMoved = { templateId: 'grab-per-moved-item', type: 'item' as const };
+        const grabPerMoved = itemCard('grab-per-moved-item');
 
         it('does not count cards moved by a card played earlier', () => {
             const { state, getExecutedCount } = runTestGame({
@@ -639,7 +640,7 @@ describe('Move Cards Effect', () => {
                 customRepository: testRepository,
                 stateCustomizer: StateBuilder.combine(
                     StateBuilder.withCreatures(0, 'basic-creature'),
-                    StateBuilder.withHand(0, [ supporter('creature-swap-supporter'), { templateId: 'high-hp-creature', type: 'creature' }, grabPerMoved ]),
+                    StateBuilder.withHand(0, [ supporter('creature-swap-supporter'), creatureCard('high-hp-creature'), grabPerMoved ]),
                     StateBuilder.withDeck(0, [ creature, item, creature ]),
                 ),
             });
@@ -658,7 +659,7 @@ describe('Move Cards Effect', () => {
                 customRepository: testRepository,
                 stateCustomizer: StateBuilder.combine(
                     StateBuilder.withCreatures(0, 'basic-creature'),
-                    StateBuilder.withHand(0, [ supporter('deck-grab-supporter'), { templateId: 'grab-per-moved-then-grab-item', type: 'item' }]),
+                    StateBuilder.withHand(0, [ supporter('deck-grab-supporter'), itemCard('grab-per-moved-then-grab-item') ]),
                     StateBuilder.withDeck(0, [ item, item, item, item, item, item ]),
                 ),
             });
@@ -699,7 +700,7 @@ describe('Move Cards Effect', () => {
         it('does more damage when the top card is an item, then discards it', () => {
             const { state } = run([ creature, item ]);
 
-            expect(state.field.creatures[1][0].damageTaken).to.equal(30, 'Should do 10 + 20 for the item on top');
+            expect(damageOn(state, 1)).to.equal(30, 'Should do 10 + 20 for the item on top');
             expect(state.discard[0].map(card => card.instanceId)).to.deep.equal([ 'basic-item-deck-1' ], 'The top card should be discarded');
             expect(state.deck[0].length).to.equal(1, 'One card should be left in the deck');
         });
@@ -707,7 +708,7 @@ describe('Move Cards Effect', () => {
         it('does base damage when the top card is not an item', () => {
             const { state } = run([ item, creature ]);
 
-            expect(state.field.creatures[1][0].damageTaken).to.equal(10, 'Should only do the base 10');
+            expect(damageOn(state, 1)).to.equal(10, 'Should only do the base 10');
             expect(state.discard[0].map(card => card.instanceId)).to.deep.equal([ 'basic-creature-deck-1' ], 'The top card should be discarded');
         });
     });
