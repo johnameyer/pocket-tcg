@@ -10,6 +10,7 @@ export { EnergyAttachedMessage } from './energy-attached-message.js';
 export { EnergyAttachMessage, type EnergyAttachFailure } from './energy-attach-message.js';
 export { DrawMessage, type DrawOutcome } from './draw-message.js';
 export { MoveCardsMessage } from './move-cards-message.js';
+export { CreateCardsMessage } from './create-cards-message.js';
 export { ShuffleMessage, type ShuffledCards } from './shuffle-message.js';
 export { StatusConditionMessage, type StatusConditionOutcome } from './status-condition-message.js';
 export { StatusRecoveryMessage, type CuredConditions } from './status-recovery-message.js';

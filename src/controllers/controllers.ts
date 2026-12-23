@@ -5,6 +5,7 @@ import { ResponseMessage } from '../messages/response-message.js';
 import { CardRepository } from '../repository/card-repository.js';
 import { FieldControllerProvider } from './field-controller.js';
 import { CardRepositoryControllerProvider } from './card-repository-controller.js';
+import { CardInstanceControllerProvider } from './card-instance-controller.js';
 import { DeckControllerProvider } from './deck-controller.js';
 import { HandControllerProvider } from './hand-controller.js';
 import { TurnStateControllerProvider } from './turn-state-controller.js';
@@ -27,6 +28,7 @@ export const buildProviders = (cardRepository: CardRepository) => {
         cardRepository: new CardRepositoryControllerProvider(cardRepository),
         turn: new TurnControllerProvider(),
         points: new PointsControllerProvider(),
+        cardInstances: new CardInstanceControllerProvider(),
         deck: new DeckControllerProvider(),
         hand: new HandControllerProvider(),
         turnState: new TurnStateControllerProvider(),

@@ -224,7 +224,7 @@ export class ActionValidator {
         }
         hand.splice(index, 1);
         const sizes = handlerData.hand.sizes.map((size, player) => player === playerId ? size - 1 : size);
-        return { ...handlerData, hand: { hand, sizes }};
+        return { ...handlerData, hand: { ...handlerData.hand, hand, sizes }};
     }
 
     /**

@@ -52,7 +52,12 @@ describe('Full Game Conservation', () => {
                 type: 'water',
                 weakness: 'lightning',
                 retreatCost: 1,
-                attacks: [{ name: 'Strike', damage: 20, energyRequirements: [{ type: 'colorless', amount: 2 }] }],
+                attacks: [{
+                    name: 'Rent',
+                    damage: 20,
+                    energyRequirements: [{ type: 'colorless', amount: 2 }],
+                    effects: [{ type: 'move-cards', source: { type: 'create', templateIds: [ 'rental-item' ] }, destination: { location: 'hand' }}],
+                }],
             },
         },
         supporters: {
@@ -62,6 +67,7 @@ describe('Full Game Conservation', () => {
             'hand-return': { templateId: 'hand-return', name: 'Hand Return', effects: [{ type: 'move-cards', source: { type: 'multi-choice', chooser: 'self', player: 'self', location: 'hand', count: 1 }, destination: { location: 'deck', placement: 'shuffle' }}] },
         },
         items: {
+            'rental-item': { templateId: 'rental-item', name: 'Rental Item', effects: [{ type: 'hp', amount: { type: 'constant', value: 10 }, target: { type: 'fixed', player: 'self', position: 'active' }, operation: 'heal' }] },
             'skip-evolution': { templateId: 'skip-evolution', name: 'Skip Evolution', effects: [{
                 type: 'evolution-skip',
                 fieldBase: { type: 'single-choice', chooser: 'self', criteria: { player: 'self', location: 'field', fieldCriteria: { cardCriteria: { stage: 0 }}}},
@@ -92,6 +98,13 @@ describe('Full Game Conservation', () => {
             'skip-evolution', 'swap-item', 'search-item', 'tool-removal',
             'test-tool', 'stadium-one', 'bench-pull',
         ];
+    }
+
+    /**
+     * The cards a player has been given that were not in their deck list, from the ledger of created cards
+     */
+    function collectCreatedInstanceIds(state: ControllerState<Controllers>, playerId: number): string[] {
+        return state.cardInstances.created.filter(record => record.playerId === playerId).map(record => record.instanceId);
     }
 
     /**
@@ -212,6 +225,9 @@ describe('Full Game Conservation', () => {
         };
     }
 
+    // The most cards created for one player in any game played, to be sure the ledger is being exercised
+    let createdCardCount = 0;
+
     function playGameCheckingConservation(): void {
         // Store initial instance IDs - these should NEVER change during the game
         let initialPlayer1InstanceIds: string[] | null = null;
@@ -234,14 +250,16 @@ describe('Full Game Conservation', () => {
                 expect.fail(`${playerName} has duplicate instance IDs at step ${step}: ${duplicates.join(', ')}`);
             }
             
-            // Check card count
-            expect(currentInstanceIds.length).to.equal(20, 
-                `${playerName} card count violated at step ${step}: expected 20, got ${currentInstanceIds.length}`);
+            // Cards in play and in every zone are the deck list plus whatever has been created
+            const createdInstanceIds = collectCreatedInstanceIds(currentState, playerId);
+            createdCardCount = Math.max(createdCardCount, createdInstanceIds.length);
+            expect(currentInstanceIds.length).to.equal(20 + createdInstanceIds.length, 
+                `${playerName} card count violated at step ${step}: expected 20 + ${createdInstanceIds.length} created, got ${currentInstanceIds.length}`);
             
             // Verify instance IDs never change from the start of the game
             if (initialInstanceIds) {
                 const currentSet = new Set(currentInstanceIds);
-                const initialSet = new Set(initialInstanceIds);
+                const initialSet = new Set([ ...initialInstanceIds, ...createdInstanceIds ]);
                 
                 const added = currentInstanceIds.filter(id => !initialSet.has(id));
                 const missing = initialInstanceIds.filter(id => !currentSet.has(id));
@@ -319,5 +337,7 @@ describe('Full Game Conservation', () => {
                 throw new Error(`Game with seed ${seed}: ${error instanceof Error ? error.message : error}`);
             }
         }
+
+        expect(createdCardCount).to.be.greaterThan(0, 'Some game should have created a card, or the ledger was not checked');
     });
 });

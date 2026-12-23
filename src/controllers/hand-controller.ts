@@ -31,6 +31,8 @@ export class HandControllerProvider implements GenericControllerProvider<GameCar
 export type HandHandlerData = {
     hand: GameCard[];
     sizes: number[];
+    /** The most cards a hand can hold, which every player's hand is held to */
+    maxSize: number;
 };
 
 export class HandController extends AbstractController<GameCard[][], HandDependencies, HandHandlerData> {
@@ -142,6 +144,7 @@ export class HandController extends AbstractController<GameCard[][], HandDepende
         return {
             hand: this.getHand(position),
             sizes: this.state.map(h => h.length),
+            maxSize: this.controllers.params.get().maxHandSize,
         };
     }
     
