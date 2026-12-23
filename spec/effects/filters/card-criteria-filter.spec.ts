@@ -48,12 +48,14 @@ describe('CardCriteriaFilter', () => {
             expect(result.every(c => c.type === 'item')).to.be.true;
         });
 
-        it('should filter trainer cards (item or supporter)', () => {
+        it('should filter trainer cards (items, supporters, tools and stadiums, but not creatures)', () => {
             const cardRepository = new MockCardRepository();
             const cards: GameCard[] = [
                 { instanceId: '1', type: 'item', templateId: 'item-1' },
                 { instanceId: '2', type: 'supporter', templateId: 'supporter-1' },
                 { instanceId: '3', type: 'creature', templateId: 'basic-creature' },
+                { instanceId: '4', type: 'tool', templateId: 'tool-1' },
+                { instanceId: '5', type: 'stadium', templateId: 'stadium-1' },
             ];
 
             const result = CardCriteriaFilter.filter(
@@ -62,8 +64,7 @@ describe('CardCriteriaFilter', () => {
                 cardRepository,
             );
 
-            expect(result.length).to.equal(2);
-            expect(result.every(c => c.type === 'item' || c.type === 'supporter')).to.be.true;
+            expect(result.map(c => c.instanceId)).to.deep.equal([ '1', '2', '4', '5' ]);
         });
 
         it('should return empty array when no cards match criteria', () => {

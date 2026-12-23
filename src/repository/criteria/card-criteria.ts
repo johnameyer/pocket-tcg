@@ -79,7 +79,7 @@ export type CreatureCardTypeCriteria = CreatureCardCriteria & {
 };
 
 /**
- * Criteria for trainer cards (items or supporters).
+ * Criteria for trainer cards (items, supporters, tools or stadiums: every card that is not a creature).
  */
 export type TrainerCardCriteria = BaseCardCriteria & {
     cardType: 'trainer';

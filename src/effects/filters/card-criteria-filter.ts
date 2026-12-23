@@ -19,7 +19,7 @@ const CARD_TYPE_MATCHERS: Record<Extract<CardCriteria, { cardType: string }>['ca
     supporter: card => card.type === 'supporter',
     item: card => card.type === 'item',
     stadium: card => card.type === 'stadium',
-    trainer: card => card.type === 'item' || card.type === 'supporter',
+    trainer: card => card.type !== 'creature',
 };
 
 const ATTRIBUTE_KEYS = [ 'ex', 'mega', 'ultraBeast', 'future', 'ancient' ] as const;
