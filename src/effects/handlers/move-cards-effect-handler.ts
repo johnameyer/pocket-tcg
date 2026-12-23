@@ -1,4 +1,6 @@
 import { Controllers } from '../../controllers/controllers.js';
+import { HandlerData } from '../../game-handler.js';
+import { handHasRoom } from '../../utils/hand-utils.js';
 import { getRelativePlayer } from '../../utils/player-target-utils.js';
 import { MoveCardsEffect } from '../../repository/effect-types.js';
 import { EffectContext, EffectOutcome } from '../effect-context.js';
@@ -18,6 +20,30 @@ export class MoveCardsEffectHandler extends AbstractEffectHandler<MoveCardsEffec
             return [];
         }
         return [{ targetProperty: 'source', target: effect.source, required: true }];
+    }
+
+    /**
+     * An effect that puts cards into a hand has nothing to do when that hand is full, so it is not usable then.
+     * Where the cards land is only known when `destination.player` says so or the source is a fixed or random pick
+     * from one player; for any other source (a choice, or both players pooled) the effect is left usable.
+     */
+    canApply(handlerData: HandlerData, effect: MoveCardsEffect, context: EffectContext): boolean {
+        const toPlayer = this.knownDestinationPlayer(effect, context);
+        return effect.destination.location !== 'hand' || toPlayer === undefined || handHasRoom(handlerData, toPlayer);
+    }
+
+    private knownDestinationPlayer({ source, destination }: MoveCardsEffect, context: EffectContext): number | undefined {
+        if (destination.player !== undefined) {
+            return getRelativePlayer(destination.player, context.sourcePlayer);
+        }
+        if (source.type === 'create') {
+            return context.sourcePlayer;
+        }
+        // Cards go back to the zone of the player they were taken from
+        if ((source.type === 'fixed' || source.type === 'random' || source.type === 'single-choice' || source.type === 'multi-choice') && source.player !== 'both') {
+            return getRelativePlayer(source.player, context.sourcePlayer);
+        }
+        return undefined;
     }
 
     apply(controllers: Controllers, effect: MoveCardsEffect, context: EffectContext): EffectOutcome {

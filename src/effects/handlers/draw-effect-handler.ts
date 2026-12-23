@@ -4,6 +4,7 @@ import { EffectContext } from '../effect-context.js';
 import { AbstractEffectHandler, ResolutionRequirement } from '../interfaces/effect-handler-interface.js';
 import { getEffectValue } from '../effect-utils.js';
 import { HandlerData } from '../../game-handler.js';
+import { handHasRoom } from '../../utils/hand-utils.js';
 import { DrawMessage } from '../../messages/status/draw-message.js';
 
 /**
@@ -12,7 +13,7 @@ import { DrawMessage } from '../../messages/status/draw-message.js';
 export class DrawEffectHandler extends AbstractEffectHandler<DrawEffect> {
     /**
      * Optional validation method to check if a draw effect can be applied.
-     * Checks if the deck has enough cards to draw.
+     * Checks that there is a card to draw and room in the hand for it.
      * 
      * @param handlerData Handler data view
      * @param effect The draw effect to validate
@@ -29,7 +30,7 @@ export class DrawEffectHandler extends AbstractEffectHandler<DrawEffect> {
          * If the deck is completely empty, don't allow playing draw effects that require drawing
          * TODO probably we should print a message to the user somehow
          */
-        return deckSize !== 0;
+        return deckSize !== 0 && handHasRoom(handlerData, playerId);
     }
 
     // TODO make this optional in the interface and remove for all it would be [] for?

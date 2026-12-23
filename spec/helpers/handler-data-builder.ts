@@ -41,7 +41,7 @@ export class HandlerDataBuilder {
          */
         const data = {
             deck: { sizes: [ 0, 0 ] },
-            hand: { hand: [], sizes: [ 0, 0 ] },
+            hand: { hand: [], sizes: [ 0, 0 ], maxSize: 10 },
             discard: [[], []],
             field: { creatures: [[], []], activeDepartures: [{ type: 'none' }, { type: 'none' }] },
             turnCounter: { turnNumber: 2, playerCount: 2 },
@@ -121,7 +121,7 @@ export class HandlerDataBuilder {
                 templateId: card.templateId,
                 type: card.type || 'creature' as GameCard['type'],
             }));
-            data.hand = { hand, sizes: [ hand.length, 0 ] };
+            data.hand = { hand, sizes: [ hand.length, 0 ], maxSize: data.hand.maxSize };
         };
     }
 

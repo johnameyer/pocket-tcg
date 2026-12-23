@@ -80,18 +80,36 @@ describe('Create Cards Effect', () => {
         expect(state.cardInstances.created.map(record => record.playerId)).to.deep.equal([ 1 ]);
     });
 
-    it('does not create a card for a full hand', () => {
+    it('cannot be used when the hand is full', () => {
         const { state, getExecutedCount } = runTestGame({
-            actions: [ new UseAbilityResponseMessage(0) ],
+            actions: [ expectRejected(new UseAbilityResponseMessage(0), 'Cannot use ability') ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(withGatherer('honey-gatherer'), StateBuilder.withHand(0, Array(10).fill(item))),
         });
 
-        expect(getExecutedCount()).to.equal(1, 'The ability is still used');
+        expect(getExecutedCount()).to.equal(0, 'The ability is not used');
         expect(state.hand[0]).to.have.length(10);
-        expect(state.hand[0].some(card => card.templateId === SWEET_HONEY)).to.equal(false);
-        expect(state.cardInstances.created).to.deep.equal([], 'A card that was never made is not in the ledger');
+        expect(state.cardInstances.created).to.deep.equal([], 'Nothing was made');
         expect(state.cardInstances.nextInstanceId).to.equal(1, 'No instance was minted');
+    });
+
+    it('can be used again once the hand has room', () => {
+        const { state } = runTestGame({
+            actions: [ new UseAbilityResponseMessage(0) ],
+            customRepository: testRepository,
+            stateCustomizer: StateBuilder.combine(withGatherer('honey-gatherer'), StateBuilder.withHand(0, Array(9).fill(item))),
+        });
+
+        expect(state.hand[0]).to.have.length(10);
+        expect(state.hand[0].filter(card => card.templateId === SWEET_HONEY)).to.have.length(1);
+    });
+
+    it('cannot be used when the other player\'s hand is full and the card is made for them', () => {
+        runTestGame({
+            actions: [ expectRejected(new UseAbilityResponseMessage(0), 'Cannot use ability') ],
+            customRepository: testRepository,
+            stateCustomizer: StateBuilder.combine(withGatherer('honey-giver'), StateBuilder.withHand(1, Array(10).fill(item))),
+        });
     });
 
     it('gives every created card its own instance id', () => {
