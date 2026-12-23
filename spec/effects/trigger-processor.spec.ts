@@ -29,6 +29,7 @@ function buildMinimalControllers(overrides: {
             getAttachedTool: overrides.getAttachedTool ?? (() => null),
         },
         cardRepository: {
+            cardRepository: repo,
             getTool: (templateId: string) => {
                 try {
                     return repo.getTool(templateId); 
@@ -58,6 +59,7 @@ function buildMinimalControllers(overrides: {
             getTurnNumber: () => overrides.turnNumber ?? 2,
         },
         effects: {
+            getAllPassiveEffects: () => [],
             pushPendingEffect: (effects: Effect[], context: unknown) => {
                 pushed.push({ effects, context: context as EndOfTurnTriggerEffectContext });
             },
@@ -67,9 +69,11 @@ function buildMinimalControllers(overrides: {
         },
         field: {
             getCards: () => overrides.fieldCards ?? [],
+            getAllCreatures: () => [ overrides.fieldCards ?? [], []],
             // The stubbed creatures have not evolved, so their field instance id is their instance id
             getFieldInstanceId: (_: number, fieldIndex: number) => overrides.fieldCards?.[fieldIndex]?.instanceId,
         },
+        energy: { getAttachedEnergyMap: () => ({}) },
         players: { count: 2 },
     } as unknown as Controllers;
 

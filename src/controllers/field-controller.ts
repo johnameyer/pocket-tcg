@@ -374,10 +374,13 @@ export class FieldController extends GlobalController<FieldState, FieldDependenc
 
     // Max HP of the card at a field position, including passive HP bonus effects
     public getMaxHp(playerId: number, fieldIndex: number): number {
+        const cardRepository = this.controllers.cardRepository.cardRepository;
+        const attachedEnergy = this.controllers.energy.getAttachedEnergyMap();
+        const scope = { registered: this.controllers.effects.getAllPassiveEffects(), creatures: this.state.creatures, attachedEnergy };
         return getEffectiveMaxHp(
-            this.controllers.cardRepository.cardRepository,
-            getPassiveEffectsInEffect(this.controllers.effects.getPassiveEffectsByType('hp-bonus'), this.state.creatures, this.controllers.cardRepository.cardRepository),
-            this.controllers.energy.getAttachedEnergyMap(),
+            cardRepository,
+            getPassiveEffectsInEffect(this.controllers.effects.getPassiveEffectsByType('hp-bonus'), scope, cardRepository),
+            attachedEnergy,
             this.state.creatures[playerId][fieldIndex],
             playerId,
             fieldIndex,

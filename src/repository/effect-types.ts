@@ -322,6 +322,33 @@ export type HpBonusEffect = {
 };
 
 /**
+ * Represents an effect that shuts off the abilities of the creatures it targets.
+ *
+ * "Ability" means the creature's own `ability` — manual, triggered and passive. A suppressed creature's
+ * ability can't be used, its triggers don't fire and the passive effects it registered stop applying.
+ * Attacks, Tools and Stadiums are not abilities and keep working. Effects that an ability already
+ * resolved with their own duration (e.g. "this turn" from a manual ability) are not undone.
+ *
+ * Suppression is evaluated whenever it is queried, so it starts and stops applying as the suppressor
+ * (or the target) enters, leaves or moves on the field. Suppression itself is never suppressed: whether
+ * an ability-suppression effect is in effect does not depend on any other creature's ability being
+ * active, so two creatures that suppress each other both stay suppressed.
+ *
+ * Unlike the other modifiers it can't take a `condition`: it is consulted wherever abilities are
+ * checked, which can't evaluate effect values.
+ * @property {string} type - Always 'ability-suppression' to identify this effect type
+ * @property {FieldTargetCriteria} target - Criteria for which creatures have no abilities (evaluated passively)
+ * @property {Duration} duration - How long the abilities are shut off
+ * @example { type: 'ability-suppression', target: { player: 'opponent' }, duration: { type: 'while-in-play' } }
+ * // While this creature is in play, the opponent's creatures have no abilities
+ */
+export type AbilitySuppressionEffect = {
+    type: 'ability-suppression';
+    target: FieldTargetCriteria;
+    duration: Duration;
+};
+
+/**
  * Represents an effect that modifies the energy cost of retreating.
  *
  * Precedence: every applicable 'increase' and 'decrease' is added to the creature's printed retreat
@@ -660,7 +687,7 @@ export type ModifierCondition = {
 };
 
 /**
- * Modifier effects that can be limited by a `condition`. HP bonuses can't be: they are applied by the field
+ * Modifier effects that can be limited by a `condition`. HP bonuses and ability suppression can't be: they are applied by the field
  * controller (for knockouts and damage caps), which can't evaluate effect values - which is also why an HP
  * bonus's amount has to be a constant.
  */
@@ -684,7 +711,8 @@ type ConditionalModifierEffect =
  */
 export type ModifierEffect =
     | (ConditionalModifierEffect & ModifierCondition)
-    | HpBonusEffect;
+    | HpBonusEffect
+    | AbilitySuppressionEffect;
 
 /**
  * Represents an effect that registers a passive modifier effect.

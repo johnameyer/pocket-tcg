@@ -13,6 +13,7 @@ import {
     OnRetreatTriggerEffectContext,
 } from './effect-context.js';
 import { isInRequiredPosition } from './position-gate.js';
+import { PassiveEffectMatcher } from './passive-effect-matcher.js';
 
 type MatchingEffect<T extends Trigger['type']> = {
     effects: Effect[];
@@ -31,7 +32,8 @@ export class TriggerProcessor {
      * narrowed to the specific variant so callers can access type-specific properties
      * (e.g. ownTurnOnly, filterEvolution) without further narrowing.
      *
-     * A source only triggers while its creature is in the source's required position.
+     * A source only triggers while its creature is in the source's required position, and a creature's
+     * ability not while it is suppressed (a tool is not an ability).
      *
      * @param creatureFieldInstanceId The creature's stable field instance id (persists through evolution),
      *   which its tool is attached by and which effects it registers are bound to
@@ -61,7 +63,8 @@ export class TriggerProcessor {
         }
 
         const creatureData = controllers.cardRepository.getCreature(creatureCardId);
-        if (creatureData?.ability?.effects?.length && creatureData.ability.trigger?.type === triggerType && isInRequiredPosition(creatureData.ability, fieldIndex)) {
+        if (creatureData?.ability?.effects?.length && creatureData.ability.trigger?.type === triggerType && isInRequiredPosition(creatureData.ability, fieldIndex)
+            && PassiveEffectMatcher.isAbilityActiveIn(controllers, playerId, fieldIndex)) {
             matches.push({
                 trigger: creatureData.ability.trigger as Extract<Trigger, { type: T }>,
                 effects: creatureData.ability.effects,

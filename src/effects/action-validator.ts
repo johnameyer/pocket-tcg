@@ -356,6 +356,10 @@ export class ActionValidator {
             return false;
         }
 
+        if (!PassiveEffectMatcher.isAbilityActive(handlerData, cardRepository, playerId, position)) {
+            return false;
+        }
+
         if (!ability.trigger.unlimited && handlerData.turnState.usedAbilitiesThisTurn.includes(`${getCurrentInstanceId(creature)}-${ability.name}`)) {
             return false;
         }

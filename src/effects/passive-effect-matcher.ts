@@ -14,7 +14,7 @@ import { toFieldCard, getFieldInstanceId } from '../utils/field-card-utils.js';
 import { FieldTargetCriteriaFilter } from './filters/field-target-criteria-filter.js';
 import { getEffectValue, getEffectValueFromView } from './effect-utils.js';
 import { PassiveEffectContext } from './effect-context.js';
-import { getPassiveEffectsInEffect } from './position-gate.js';
+import { getPassiveEffectsInEffect, isAbilityActive, PassiveScope } from './position-gate.js';
 
 /**
  * Utility class for finding and filtering applicable passive effects.
@@ -30,7 +30,7 @@ export class PassiveEffectMatcher {
      */
     static getPassiveEffects(handlerData: HandlerData, cardRepository: CardRepository): PassiveEffect[] {
         return this.whoseConditionHolds(
-            getPassiveEffectsInEffect(handlerData.effects.activePassiveEffects, handlerData.field.creatures, cardRepository),
+            getPassiveEffectsInEffect(handlerData.effects.activePassiveEffects, this.getViewScope(handlerData), cardRepository),
             (value, passiveEffect) => getEffectValueFromView(value, handlerData, cardRepository, passiveEffect),
         );
     }
@@ -48,10 +48,64 @@ export class PassiveEffectMatcher {
     ): Array<PassiveEffect & { effect: Extract<ModifierEffect, { type: T }> }> {
         return this.whoseConditionHolds(
             getPassiveEffectsInEffect(
-                controllers.effects.getPassiveEffectsByType(effectType), controllers.field.getAllCreatures(), controllers.cardRepository.cardRepository,
+                controllers.effects.getPassiveEffectsByType(effectType), this.getScope(controllers), controllers.cardRepository.cardRepository,
             ),
             (value, passiveEffect) => getEffectValue(value, controllers, this.getValueContext(passiveEffect)),
         );
+    }
+
+    /**
+     * What a query of passive effects needs to know about the game, as seen from a handler view.
+     *
+     * @param handlerData View of the game state
+     * @returns The registered passive effects and the field
+     */
+    static getViewScope(handlerData: HandlerData): PassiveScope {
+        return {
+            registered: handlerData.effects.activePassiveEffects,
+            creatures: handlerData.field.creatures,
+            attachedEnergy: handlerData.energy.attachedEnergyByInstance,
+        };
+    }
+
+    /**
+     * What a query of passive effects needs to know about the game.
+     *
+     * @param controllers Game controllers
+     * @returns The registered passive effects and the field
+     */
+    static getScope(controllers: Controllers): PassiveScope {
+        return {
+            registered: controllers.effects.getAllPassiveEffects(),
+            creatures: controllers.field.getAllCreatures(),
+            attachedEnergy: controllers.energy.getAttachedEnergyMap(),
+        };
+    }
+
+    /**
+     * Whether the ability of the creature at a player's field position is active (not suppressed),
+     * as seen from a handler view.
+     *
+     * @param handlerData View of the game state
+     * @param cardRepository Card repository for looking up abilities
+     * @param playerId The player whose creature it is
+     * @param fieldIndex The creature's field position (0 = active, 1+ = bench)
+     * @returns True if there is a creature there and its ability is not suppressed
+     */
+    static isAbilityActive(handlerData: HandlerData, cardRepository: CardRepository, playerId: number, fieldIndex: number): boolean {
+        return isAbilityActive(this.getViewScope(handlerData), cardRepository, playerId, fieldIndex);
+    }
+
+    /**
+     * Whether the ability of the creature at a player's field position is active (not suppressed).
+     *
+     * @param controllers Game controllers
+     * @param playerId The player whose creature it is
+     * @param fieldIndex The creature's field position (0 = active, 1+ = bench)
+     * @returns True if there is a creature there and its ability is not suppressed
+     */
+    static isAbilityActiveIn(controllers: Controllers, playerId: number, fieldIndex: number): boolean {
+        return isAbilityActive(this.getScope(controllers), controllers.cardRepository.cardRepository, playerId, fieldIndex);
     }
 
     /**
