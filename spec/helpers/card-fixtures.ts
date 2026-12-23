@@ -18,7 +18,8 @@ export const whileInPlay = { type: 'while-in-play' } as const;
 export const constant = (value: number) => ({ type: 'constant', value }) as const;
 
 /** 'poison-attacker' -> 'Poison Attacker', so a card does not need its display name spelled out. */
-const toDisplayName = (templateId: string) => templateId.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
+const toDisplayName = (templateId: string) => templateId.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
 
 /**
  * A creature with one cost-free attack, overridable property by property.

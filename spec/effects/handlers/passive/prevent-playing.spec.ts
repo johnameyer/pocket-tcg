@@ -8,7 +8,6 @@ import { constant, whileInPlay, creatureCard, itemCard, passiveItem, supporterCa
 
 describe('Prevent Playing Effect', () => {
     const basicCreature = creatureCard('basic-creature');
-    const highHpCreature = creatureCard('high-hp-creature');
     const preventItem = itemCard('prevent-item');
     const normalItem = itemCard('normal-item');
     const supporter = supporterCard('supporter');
@@ -33,14 +32,14 @@ describe('Prevent Playing Effect', () => {
             'normal-item': {
                 templateId: 'normal-item',
                 name: 'Normal Item',
-                effects: [{ type: 'draw', amount: constant(1)}],
+                effects: [{ type: 'draw', amount: constant(1) }],
             },
         },
         supporters: {
             supporter: {
                 templateId: 'supporter',
                 name: 'Supporter',
-                effects: [{ type: 'draw', amount: constant(2)}],
+                effects: [{ type: 'draw', amount: constant(2) }],
             },
         },
         tools: {

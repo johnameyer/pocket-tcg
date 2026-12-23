@@ -220,7 +220,7 @@ describe('Passive effects as cards enter, evolve and move', () => {
             customRepository: repository,
             stateCustomizer: StateBuilder.combine(
                 board,
-                StateBuilder.withHand(0, [toolCard('rally-tool'), { templateId: 'evolved-plain' }]),
+                StateBuilder.withHand(0, [ toolCard('rally-tool'), { templateId: 'evolved-plain' }]),
             ),
         });
 

@@ -16,7 +16,7 @@ import { StateBuilder } from './helpers/state-builder.js';
 import { expectRejected, runTestGame } from './helpers/test-helpers.js';
 import { mockRepository, MockCardRepository } from './mock-repository.js';
 import { HandlerDataBuilder } from './helpers/handler-data-builder.js';
-import { creatureCard, damageOn, statusEffectsOf } from './helpers/card-fixtures.js';
+import { creatureCard, damageOn } from './helpers/card-fixtures.js';
 
 describe('Creature Pocket TCG Game', () => {
     const factory = gameFactory(mockRepository);

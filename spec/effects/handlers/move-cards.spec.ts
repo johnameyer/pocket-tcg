@@ -659,7 +659,7 @@ describe('Move Cards Effect', () => {
                 customRepository: testRepository,
                 stateCustomizer: StateBuilder.combine(
                     StateBuilder.withCreatures(0, 'basic-creature'),
-                    StateBuilder.withHand(0, [ supporter('deck-grab-supporter'), itemCard('grab-per-moved-then-grab-item')]),
+                    StateBuilder.withHand(0, [ supporter('deck-grab-supporter'), itemCard('grab-per-moved-then-grab-item') ]),
                     StateBuilder.withDeck(0, [ item, item, item, item, item, item ]),
                 ),
             });
