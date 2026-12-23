@@ -742,7 +742,7 @@ describe('Energy Transfer from a Benched Creature of Choice', () => {
         expect(energyState.attachedEnergyByInstance['basic-creature-0'].fire).to.equal(0, 'Active should not have gained fire energy');
     });
 
-    it('should reject a benched creature choice naming an energy type the creature does not hold', () => {
+    it('should replace a benched creature choice naming an energy type the creature does not hold with the first offered option', () => {
         const { state, getExecutedCount } = runTestGame({
             actions: [
                 new PlayCardResponseMessage('bench-energy-transfer-supporter', 'supporter'),
@@ -760,7 +760,9 @@ describe('Energy Transfer from a Benched Creature of Choice', () => {
         expect(getExecutedCount()).to.equal(1, 'Only the supporter should have been executed');
 
         const energyState = state.energy;
-        expect(energyState.attachedEnergyByInstance['high-hp-creature-0-1'].water).to.equal(1, 'Bench creature should keep its water energy');
-        expect(energyState.attachedEnergyByInstance['basic-creature-0']?.water ?? 0).to.equal(0, 'Active should not have gained energy');
+        expect(energyState.attachedEnergyByInstance['high-hp-creature-0-1'].water).to.equal(1, 'The creature named by the invalid choice should keep its water energy');
+        expect(energyState.attachedEnergyByInstance['basic-creature-0-0'].fire).to.equal(0, 'The first offered bench creature should give up its fire energy');
+        expect(energyState.attachedEnergyByInstance['basic-creature-0'].fire).to.equal(1, 'Active should have gained that fire energy');
+        expect(state.turnState.pendingSelection).to.be.undefined;
     });
 });

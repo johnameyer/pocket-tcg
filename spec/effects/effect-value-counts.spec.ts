@@ -78,7 +78,7 @@ describe('Effect value counts', () => {
             expect(resolved.field.creatures[1].map(creature => creature.damageTaken)).to.deep.equal([ 0, 20, 0, 20 ]);
         });
 
-        it('rejects a selection of a different size than the evaluated count', () => {
+        it('replaces a selection of a different size than the evaluated count with the first two targets', () => {
             const { state } = runTestGame({
                 actions: [ new PlayCardResponseMessage('bench-count-damage', 'supporter') ],
                 customRepository: repository,
@@ -95,7 +95,8 @@ describe('Effect value counts', () => {
                 resumeFrom: state,
             });
 
-            expect(rejected.field.creatures[1].every(creature => creature.damageTaken === 0)).to.be.true;
+            expect(rejected.turnState.pendingSelection).to.be.undefined;
+            expect(rejected.field.creatures[1].map(creature => creature.damageTaken)).to.deep.equal([ 20, 20, 0, 0 ]);
         });
 
         it('flips once, prompting for and accepting the number of heads', () => {
@@ -124,7 +125,7 @@ describe('Effect value counts', () => {
             expect(resolved.coinFlip.mockedResults.length).to.equal(3, 'Only the three flips for the count should have been used');
         });
 
-        it('rejects a selection of a different size than the number of heads', () => {
+        it('replaces a selection of a different size than the number of heads with the first two targets', () => {
             const { state } = runTestGame({
                 actions: [ new PlayCardResponseMessage('heads-count-damage', 'supporter') ],
                 customRepository: repository,
@@ -142,7 +143,8 @@ describe('Effect value counts', () => {
                 resumeFrom: state,
             });
 
-            expect(rejected.field.creatures[1].every(creature => creature.damageTaken === 0)).to.be.true;
+            expect(rejected.turnState.pendingSelection).to.be.undefined;
+            expect(rejected.field.creatures[1].map(creature => creature.damageTaken)).to.deep.equal([ 20, 20, 0, 0 ]);
             expect(rejected.coinFlip.mockedResults.length).to.equal(3, 'Only the three flips for the count should have been used');
         });
 

@@ -16,7 +16,8 @@ import { EffectQueueProcessor } from './effects/effect-queue-processor.js';
 import { EnergyTargetResolver } from './effects/target-resolvers/energy-target-resolver.js';
 import { registerPassiveAbility } from './effects/passive-ability.js';
 import { getCurrentTemplateId } from './utils/field-card-utils.js';
-import { isPendingEnergySelection, isPendingCardSelection, isPendingChoiceSelection, isPendingFieldSelection } from './effects/pending-selection-types.js';
+import { defaultTargetSelection, defaultEnergySelection, defaultCardSelection, defaultChoiceSelection } from './effects/default-selection.js';
+import { PendingSelection, isPendingEnergySelection, isPendingCardSelection, isPendingChoiceSelection, isPendingFieldSelection } from './effects/pending-selection-types.js';
 import { PassiveEffectMatcher } from './effects/passive-effect-matcher.js';
 import { isBasicCreature } from './utils/creature-utils.js';
 import { MAX_BENCH_SIZE } from './controllers/field-controller.js';
@@ -54,7 +55,38 @@ const canTakeTurnAction = [
  * - SelectActivecreatureResponseMessage: Corrects invalid bench index to valid one
  * - SetupCompleteResponseMessage: Provides fallback creature selection
  * - EndTurnResponseMessage: Always valid, no correction needed
+ * - Select target/energy/card/choice responses: Replaced with a default selection of the first offered options
+ *   (see selectionFallback below for when that is impossible)
  */
+
+/**
+ * Fallback for an invalid selection response: replaces it with the default selection built from the pending
+ * selection, so the effect that asked for the selection still resolves.
+ *
+ * When no valid default exists (the pending selection offers too few options, or is not the kind of selection
+ * the response answers), the selection is abandoned and the responder forfeits. Forfeiting ends the turn
+ * only when the responder is the turn player: opponents can be asked to select during the active player's
+ * turn, and setShouldEndTurn would end that active player's turn for the opponent's mistake.
+ */
+const selectionFallback = <T extends ResponseMessage>(
+    controllers: Controllers,
+    source: number,
+    buildDefault: (pending: PendingSelection) => T | undefined,
+): T => {
+    const pending = controllers.turnState.getPendingSelection();
+    const defaultSelection = pending && buildDefault(pending);
+    if (defaultSelection) {
+        return defaultSelection;
+    }
+    controllers.waiting.removePosition(source);
+    controllers.turnState.clearPendingSelection();
+    if (source === controllers.turn.get()) {
+        controllers.turnState.setShouldEndTurn(true);
+    }
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Intentional fallback to discard invalid event - framework pattern
+    return undefined as any;
+};
+
 export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
     'select-active-card-response': {
         // Only a player whose Active has left the field may promote
@@ -986,12 +1018,7 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                     return false; // Valid selection
                 }),
             ],
-            fallback: (controllers: Controllers, source: number, message: SelectTargetResponseMessage) => {
-                controllers.waiting.removePosition(source);
-                controllers.turnState.clearPendingSelection(); // Clear pending selection on validation failure
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Intentional fallback to discard invalid event and end turn - framework pattern
-                return undefined as any;
-            },
+            fallback: (controllers: Controllers, source: number) => selectionFallback(controllers, source, defaultTargetSelection),
         },
         merge: (controllers: Controllers, sourceHandler: number, message: SelectTargetResponseMessage) => {
             controllers.waiting.removePosition(sourceHandler);
@@ -1040,12 +1067,7 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                     return false; // Valid selection
                 }),
             ],
-            fallback: (controllers: Controllers, source: number, message: SelectEnergyResponseMessage) => {
-                controllers.waiting.removePosition(source);
-                controllers.turnState.clearPendingSelection();
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Intentional fallback to discard invalid event and end turn - framework pattern
-                return undefined as any;
-            },
+            fallback: (controllers: Controllers, source: number) => selectionFallback(controllers, source, defaultEnergySelection),
         },
         merge: (controllers: Controllers, sourceHandler: number, message: SelectEnergyResponseMessage) => {
             controllers.waiting.removePosition(sourceHandler);
@@ -1099,12 +1121,7 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                     return false; // Valid selection
                 }),
             ],
-            fallback: (controllers: Controllers, source: number, message: SelectCardResponseMessage) => {
-                controllers.waiting.removePosition(source);
-                controllers.turnState.clearPendingSelection();
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Intentional fallback to discard invalid event and end turn - framework pattern
-                return undefined as any;
-            },
+            fallback: (controllers: Controllers, source: number) => selectionFallback(controllers, source, defaultCardSelection),
         },
         merge: (controllers: Controllers, sourceHandler: number, message: SelectCardResponseMessage) => {
             controllers.waiting.removePosition(sourceHandler);
@@ -1154,12 +1171,7 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                     return false; // Valid selection
                 }),
             ],
-            fallback: (controllers: Controllers, source: number, message: SelectChoiceResponseMessage) => {
-                controllers.waiting.removePosition(source);
-                controllers.turnState.clearPendingSelection();
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Intentional fallback to discard invalid event and end turn - framework pattern
-                return undefined as any;
-            },
+            fallback: (controllers: Controllers, source: number) => selectionFallback(controllers, source, defaultChoiceSelection),
         },
         merge: (controllers: Controllers, sourceHandler: number, message: SelectChoiceResponseMessage) => {
             controllers.waiting.removePosition(sourceHandler);

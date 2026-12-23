@@ -485,16 +485,18 @@ describe('Move Cards Effect', () => {
             expect(state.discard[0].length).to.equal(3, 'The supporter and both chosen cards should be in the discard pile');
         });
 
-        it('rejects fewer than the minimum', () => {
+        it('replaces fewer than the minimum with the default number of cards', () => {
             const { state } = run([], 'Invalid card selection');
 
-            expect(state.hand[0].length).to.equal(3, 'No card should be discarded');
+            expect(state.hand[0].map(card => card.templateId)).to.deep.equal([ 'basic-item' ], 'The first two offered cards should be discarded instead');
+            expect(state.turnState.pendingSelection).to.be.undefined;
         });
 
-        it('rejects more than the maximum', () => {
+        it('replaces more than the maximum with the default number of cards', () => {
             const { state } = run([ 'basic-item', 'basic-item', 'basic-creature' ], 'Invalid card selection');
 
-            expect(state.hand[0].length).to.equal(3, 'No card should be discarded');
+            expect(state.hand[0].map(card => card.templateId)).to.deep.equal([ 'basic-item' ], 'The first two offered cards should be discarded instead');
+            expect(state.turnState.pendingSelection).to.be.undefined;
         });
     });
 

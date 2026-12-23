@@ -662,7 +662,7 @@ describe('Energy Effect', () => {
                 expect(energyState.attachedEnergyByInstance['psychic-creature-0'].psychic).to.equal(3, 'The lone Psychic creature should get all 3 units');
             });
 
-            it('rejects a response with more than 3 targets or a target outside the available list', () => {
+            it('replaces a response with more than 3 targets or a target outside the available list with one energy on each of the first three available targets', () => {
                 const { state, getExecutedCount } = runTestGame({
                     actions: [
                         new PlayCardResponseMessage('distribute-psychic-supporter', 'supporter'),
@@ -680,10 +680,13 @@ describe('Energy Effect', () => {
                     ),
                 });
 
-                // Invalid selection is discarded by the fallback; no energy should have been attached.
+                // The fallback picks the first three available targets: the active creature and both benched ones
                 expect(getExecutedCount()).to.equal(1);
+                expect(state.turnState.pendingSelection).to.be.undefined;
                 const energyState = state.energy;
-                expect(energyState.attachedEnergyByInstance['psychic-creature-0'].psychic).to.equal(0);
+                expect(energyState.attachedEnergyByInstance['psychic-creature-0'].psychic).to.equal(1);
+                expect(energyState.attachedEnergyByInstance['psychic-creature-0-0'].psychic).to.equal(1);
+                expect(energyState.attachedEnergyByInstance['psychic-creature-0-1'].psychic).to.equal(1);
             });
         });
 
@@ -771,8 +774,8 @@ describe('Energy Effect', () => {
         });
     });
 
-    describe('Regression: multi-choice without allowRepeats still rejects duplicate targets', () => {
-        it('discards a response that selects the same bench creature twice', () => {
+    describe('Regression: multi-choice without allowRepeats still treats duplicate targets as invalid', () => {
+        it('replaces a response that selects the same bench creature twice with the first two bench creatures', () => {
             const attachTwoBenchSupporter = { templateId: 'attach-two-bench-supporter', type: 'supporter' as const };
             const { state, getExecutedCount } = runTestGame({
                 actions: [
@@ -784,12 +787,15 @@ describe('Energy Effect', () => {
                     StateBuilder.withCreatures(0, 'basic-creature-distribution', [ 'basic-creature-distribution', 'basic-creature-distribution', 'basic-creature-distribution' ]),
                     StateBuilder.withHand(0, [ attachTwoBenchSupporter ]),
                     StateBuilder.withEnergy('basic-creature-distribution-0-0', {}),
+                    StateBuilder.withEnergy('basic-creature-distribution-0-2', {}),
                 ),
             });
 
-            expect(getExecutedCount()).to.equal(1, 'The duplicate selection is invalid and discarded by the fallback');
+            expect(getExecutedCount()).to.equal(1, 'The duplicate selection is invalid and replaced by the fallback');
             const energyState = state.energy;
-            expect(energyState.attachedEnergyByInstance['basic-creature-distribution-0-0'].fire).to.equal(0);
+            expect(energyState.attachedEnergyByInstance['basic-creature-distribution-0-0'].fire).to.equal(1);
+            expect(energyState.attachedEnergyByInstance['basic-creature-distribution-0-1'].fire).to.equal(1);
+            expect(energyState.attachedEnergyByInstance['basic-creature-distribution-0-2'].fire).to.equal(0);
         });
     });
 });

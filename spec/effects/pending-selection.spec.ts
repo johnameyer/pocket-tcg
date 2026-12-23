@@ -242,7 +242,7 @@ describe('Pending Target Selection', () => {
     });
 
     describe('Invalid Target Selection', () => {
-        it('should handle invalid target selection gracefully', () => {
+        it('should replace an invalid target selection with the first available target', () => {
             const testRepository = new MockCardRepository({
                 supporters: {
                     'invalid-target': {
@@ -275,7 +275,8 @@ describe('Pending Target Selection', () => {
                 ),
             });
 
-            expect(state.field.creatures[0][0].damageTaken).to.equal(30, 'Rejected selection should not heal');
+            expect(state.field.creatures[0][0].damageTaken).to.equal(10, 'The default target should be healed instead');
+            expect(state.turnState.pendingSelection).to.be.undefined;
         });
 
         it('should handle selection with no valid targets', () => {

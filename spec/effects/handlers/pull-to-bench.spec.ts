@@ -394,11 +394,11 @@ describe('Bench From Deck Effect', () => {
             expect(pending && isPendingCardSelection(pending) && pending.maxCount).to.equal(1, 'Only one bench slot is free');
         });
 
-        it('rejects choosing more than there is room for', () => {
+        it('benches only the first creature offered when more is chosen than there is room for', () => {
             const { state } = run([ 'basic-creature', 'bench-puller' ], [ 'basic-creature', 'basic-creature' ], { response: 'select', reason: 'Invalid card selection' });
 
-            expect(benched(state)).to.deep.equal([ 'basic-creature', 'basic-creature' ], 'The bench should be unchanged');
-            expect(state.hand[1].length).to.equal(4, 'The opponent\'s hand should be unchanged');
+            expect(benched(state)).to.deep.equal([ 'basic-creature', 'basic-creature', 'basic-creature' ], 'The one free bench slot should be filled by the first offered creature');
+            expect(state.hand[1].length).to.equal(3, 'The benched creature should leave the opponent\'s hand');
         });
 
         it('can\'t be played when the opponent\'s bench is full', () => {
