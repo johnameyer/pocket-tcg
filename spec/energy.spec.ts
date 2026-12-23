@@ -4,6 +4,7 @@ import { AttachEnergyResponseMessage } from '../src/messages/response/attach-ene
 import { EnergyController } from '../src/controllers/energy-controller.js';
 import { StateBuilder } from './helpers/state-builder.js';
 import { expectRejected, runTestGame } from './helpers/test-helpers.js';
+import { damageOn } from './helpers/card-fixtures.js';
 
 describe('Energy System', () => {
     describe('Energy Validation', () => {
@@ -42,7 +43,7 @@ describe('Energy System', () => {
             });
 
             // Verify no damage was dealt since the attack should be blocked
-            expect(state.field.creatures[1][0].damageTaken).to.equal(0, 'Should block attack with incompatible energy type');
+            expect(damageOn(state, 1)).to.equal(0, 'Should block attack with incompatible energy type');
         });
     });
 
@@ -118,7 +119,7 @@ describe('Energy System', () => {
             });
             
             expect(getExecutedCount()).to.equal(1, 'Should have executed Fire Storm');
-            expect(state.field.creatures[1][0].damageTaken).to.equal(50, 'Should deal 50 damage from Fire Storm');
+            expect(damageOn(state, 1)).to.equal(50, 'Should deal 50 damage from Fire Storm');
         });
 
         it('should use Fire Storm with excess fire energy', () => {
@@ -132,7 +133,7 @@ describe('Energy System', () => {
             });
             
             expect(getExecutedCount()).to.equal(1, 'Should have executed Fire Storm with excess fire');
-            expect(state.field.creatures[1][0].damageTaken).to.equal(50, 'Should deal same damage regardless of excess energy');
+            expect(damageOn(state, 1)).to.equal(50, 'Should deal same damage regardless of excess energy');
         });
 
         it('should use Flare to prepare for evolution', () => {
@@ -146,7 +147,7 @@ describe('Energy System', () => {
             });
             
             expect(getExecutedCount()).to.equal(1, 'Should have executed Flare');
-            expect(state.field.creatures[1][0].damageTaken).to.equal(20, 'Should deal 20 damage from Flare');
+            expect(damageOn(state, 1)).to.equal(20, 'Should deal 20 damage from Flare');
         });
     });
 });

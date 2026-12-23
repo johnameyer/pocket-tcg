@@ -4,6 +4,7 @@ import { PlayCardResponseMessage } from '../../../../src/messages/response/play-
 import { StateBuilder } from '../../../helpers/state-builder.js';
 import { runTestGame } from '../../../helpers/test-helpers.js';
 import { MockCardRepository } from '../../../mock-repository.js';
+import { damageOn, supporterCard } from '../../../helpers/card-fixtures.js';
 
 describe('Damage Boost Effect', () => {
     const testRepository = new MockCardRepository({
@@ -50,12 +51,12 @@ describe('Damage Boost Effect', () => {
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'basic-attacker'),
                 StateBuilder.withCreatures(1, 'high-hp-creature'), // Target
-                StateBuilder.withHand(0, [{ templateId: 'damage-boost-supporter', type: 'supporter' }]),
+                StateBuilder.withHand(0, [ supporterCard('damage-boost-supporter') ]),
                 StateBuilder.withEnergy('basic-attacker-0', { fire: 1 }),
             ),
         });
 
-        expect(state.field.creatures[1][0].damageTaken).to.equal(50, 'Should deal 50 damage (30 base + 20 boost)');
+        expect(damageOn(state, 1)).to.equal(50, 'Should deal 50 damage (30 base + 20 boost)');
     });
 });
 
@@ -79,16 +80,16 @@ describe('Calculated damage boost', () => {
         },
     });
 
-    const damageAfterPlaying = (card: string) => runTestGame({
+    const damageAfterPlaying = (card: string) => damageOn(runTestGame({
         actions: [ new PlayCardResponseMessage(card, 'supporter'), new AttackResponseMessage(0) ],
         customRepository: repository,
         stateCustomizer: StateBuilder.combine(
             StateBuilder.withCreatures(0, 'basic-creature'),
             StateBuilder.withCreatures(1, 'high-hp-creature'),
             StateBuilder.withEnergy('basic-creature-0', { fire: 1 }),
-            StateBuilder.withHand(0, [{ templateId: card, type: 'supporter' }]),
+            StateBuilder.withHand(0, [ supporterCard(card) ]),
         ),
-    }).state.field.creatures[1][0].damageTaken;
+    }).state, 1);
 
     it('adds a damage boost that has to be calculated', () => {
         expect(damageAfterPlaying('bench-boost')).to.equal(50);

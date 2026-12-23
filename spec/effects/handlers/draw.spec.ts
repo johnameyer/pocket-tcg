@@ -7,6 +7,7 @@ import { DrawEffectHandler } from '../../../src/effects/handlers/draw-effect-han
 import { CardPlayedEffectContext } from '../../../src/effects/effect-context.js';
 import { DrawEffect } from '../../../src/repository/effect-types.js';
 import { HandlerDataBuilder } from '../../helpers/handler-data-builder.js';
+import { creatureCard, supporterCard } from '../../helpers/card-fixtures.js';
 
 describe('Draw Effect', () => {
     describe('canApply', () => {
@@ -60,8 +61,8 @@ describe('Draw Effect', () => {
             actions: [ new PlayCardResponseMessage('draw-supporter', 'supporter') ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
-                StateBuilder.withHand(0, [{ templateId: 'draw-supporter', type: 'supporter' }]),
-                StateBuilder.withDeck(0, Array(5).fill({ templateId: 'basic-creature', type: 'creature' })),
+                StateBuilder.withHand(0, [ supporterCard('draw-supporter') ]),
+                StateBuilder.withDeck(0, Array(5).fill(creatureCard('basic-creature'))),
             ),
         });
 
@@ -84,8 +85,8 @@ describe('Draw Effect', () => {
             actions: [ new PlayCardResponseMessage('big-draw', 'supporter') ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
-                StateBuilder.withHand(0, [{ templateId: 'big-draw', type: 'supporter' }]),
-                StateBuilder.withDeck(0, Array(10).fill({ templateId: 'basic-creature', type: 'creature' })),
+                StateBuilder.withHand(0, [ supporterCard('big-draw') ]),
+                StateBuilder.withDeck(0, Array(10).fill(creatureCard('basic-creature'))),
             ),
         });
 
@@ -107,8 +108,8 @@ describe('Draw Effect', () => {
             actions: [ new PlayCardResponseMessage('big-draw', 'supporter') ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
-                StateBuilder.withHand(0, [{ templateId: 'big-draw', type: 'supporter' }]),
-                StateBuilder.withDeck(0, Array(2).fill({ templateId: 'basic-creature', type: 'creature' })),
+                StateBuilder.withHand(0, [ supporterCard('big-draw') ]),
+                StateBuilder.withDeck(0, Array(2).fill(creatureCard('basic-creature'))),
             ),
         });
 
@@ -131,7 +132,7 @@ describe('Draw Effect', () => {
             actions: [ expectRejected(new PlayCardResponseMessage('draw-supporter', 'supporter'), 'Supporter effects cannot be applied') ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
-                StateBuilder.withHand(0, [{ templateId: 'draw-supporter', type: 'supporter' }]),
+                StateBuilder.withHand(0, [ supporterCard('draw-supporter') ]),
                 StateBuilder.withDeck(0, []),
             ),
         });
@@ -158,11 +159,11 @@ describe('Draw Effect', () => {
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withHand(0, [
-                    { templateId: 'context-draw', type: 'supporter' },
-                    { templateId: 'basic-creature', type: 'creature' },
-                    { templateId: 'basic-creature', type: 'creature' },
+                    supporterCard('context-draw'),
+                    creatureCard('basic-creature'),
+                    creatureCard('basic-creature'),
                 ]),
-                StateBuilder.withDeck(0, Array(10).fill({ templateId: 'basic-creature', type: 'creature' })),
+                StateBuilder.withDeck(0, Array(10).fill(creatureCard('basic-creature'))),
             ),
         });
 

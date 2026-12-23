@@ -6,6 +6,7 @@ import { getCurrentTemplateId } from '../src/utils/field-card-utils.js';
 import { StatusEffectType } from '../src/controllers/status-effect-controller.js';
 import { StateBuilder } from './helpers/state-builder.js';
 import { expectRejected, runTestGame } from './helpers/test-helpers.js';
+import { creatureCard, damageOn, statusEffectsOf } from './helpers/card-fixtures.js';
 
 describe('Evolution Mechanics', () => {
     it('should evolve basic creature to evolution', () => {
@@ -13,7 +14,7 @@ describe('Evolution Mechanics', () => {
             actions: [ new EvolveResponseMessage('evolution-creature', 0) ],
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'basic-creature'),
-                StateBuilder.withHand(0, [{ templateId: 'evolution-creature', type: 'creature' }]),
+                StateBuilder.withHand(0, [ creatureCard('evolution-creature') ]),
                 StateBuilder.withDamage('basic-creature-0', 20),
                 StateBuilder.withCanEvolve(0, 0),
             ),
@@ -27,7 +28,7 @@ describe('Evolution Mechanics', () => {
             actions: [ new EvolveResponseMessage('evolution-creature', 0) ],
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'basic-creature'),
-                StateBuilder.withHand(0, [{ templateId: 'evolution-creature', type: 'creature' }]),
+                StateBuilder.withHand(0, [ creatureCard('evolution-creature') ]),
                 StateBuilder.withCanEvolve(0, 0),
             ),
         });
@@ -52,7 +53,7 @@ describe('Evolution Mechanics', () => {
             actions: [ new EvolveResponseMessage('evolution-creature', 1) ],
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'basic-creature', [ 'basic-creature' ]),
-                StateBuilder.withHand(0, [{ templateId: 'evolution-creature', type: 'creature' }]),
+                StateBuilder.withHand(0, [ creatureCard('evolution-creature') ]),
                 StateBuilder.withCanEvolve(0, 0),
             ),
         });
@@ -73,7 +74,7 @@ describe('Evolution Mechanics', () => {
             actions: [ new PlayCardResponseMessage('basic-creature', 'creature') ],
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'high-hp-creature'),
-                StateBuilder.withHand(0, [{ templateId: 'basic-creature', type: 'creature' }]),
+                StateBuilder.withHand(0, [ creatureCard('basic-creature') ]),
             ),
         });
 
@@ -88,7 +89,7 @@ describe('Evolution Mechanics', () => {
             actions: [ expectRejected(new EvolveResponseMessage('evolution-creature', 1), 'Cannot evolve creature played this turn') ],
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'high-hp-creature', [ 'basic-creature' ]),
-                StateBuilder.withHand(0, [{ templateId: 'evolution-creature', type: 'creature' }]),
+                StateBuilder.withHand(0, [ creatureCard('evolution-creature') ]),
                 // Set turnLastPlayed to the current turn (2) to simulate a same-turn play
                 (s) => {
                     s.field.creatures[0][1].turnLastPlayed = s.turnCounter.turnNumber; 
@@ -106,7 +107,7 @@ describe('Evolution Mechanics', () => {
             actions: [ new EvolveResponseMessage('evolution-creature', 1) ],
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'high-hp-creature', [ 'basic-creature' ]),
-                StateBuilder.withHand(0, [{ templateId: 'evolution-creature', type: 'creature' }]),
+                StateBuilder.withHand(0, [ creatureCard('evolution-creature') ]),
                 // turnLastPlayed < current turn (2), so evolution should be allowed
                 (s) => {
                     s.field.creatures[0][1].turnLastPlayed = 1; 
@@ -124,7 +125,7 @@ describe('Evolution Mechanics', () => {
             actions: [ expectRejected(new EvolveResponseMessage('evolution-creature', 0), 'Cannot evolve on first turn') ],
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'basic-creature'),
-                StateBuilder.withHand(0, [{ templateId: 'evolution-creature', type: 'creature' }]),
+                StateBuilder.withHand(0, [ creatureCard('evolution-creature') ]),
                 StateBuilder.withTurnNumber(1),
             ),
         });
@@ -144,8 +145,8 @@ describe('Evolution Mechanics', () => {
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'basic-creature', [ 'high-hp-creature' ]),
                 StateBuilder.withHand(0, [
-                    { templateId: 'evolution-creature', type: 'creature' },
-                    { templateId: 'evolution-creature', type: 'creature' },
+                    creatureCard('evolution-creature'),
+                    creatureCard('evolution-creature'),
                 ]),
                 StateBuilder.withCanEvolve(0, 0),
                 StateBuilder.withEnergy('basic-creature-0', { fire: 3 }),
@@ -172,7 +173,7 @@ describe('Evolution Mechanics', () => {
                 ],
                 stateCustomizer: StateBuilder.combine(
                     StateBuilder.withCreatures(0, 'basic-creature'),
-                    StateBuilder.withHand(0, [{ templateId: 'evolution-creature', type: 'creature' }]),
+                    StateBuilder.withHand(0, [ creatureCard('evolution-creature') ]),
                     StateBuilder.withCanEvolve(0, 0),
                     (state) => {
                         state.statusEffects.activeStatusEffects[0] = [{ type: StatusEffectType.POISONED, appliedTurn: 0 }];
@@ -184,7 +185,7 @@ describe('Evolution Mechanics', () => {
                 ),
             });
 
-            const statusEffects = state.statusEffects.activeStatusEffects[0];
+            const statusEffects = statusEffectsOf(state, 0);
             expect(statusEffects).to.have.length(0, 'Status effects should be cleared after evolution');
             expect(getCurrentTemplateId(state.field.creatures[0][0])).to.equal('evolution-creature', 'Creature should be evolved');
         });
@@ -196,7 +197,7 @@ describe('Evolution Mechanics', () => {
                 ],
                 stateCustomizer: StateBuilder.combine(
                     StateBuilder.withCreatures(0, 'basic-creature'),
-                    StateBuilder.withHand(0, [{ templateId: 'evolution-creature', type: 'creature' }]),
+                    StateBuilder.withHand(0, [ creatureCard('evolution-creature') ]),
                     StateBuilder.withCanEvolve(0, 0),
                     (state) => {
                         state.statusEffects.activeStatusEffects[0] = [{ type: StatusEffectType.POISONED, appliedTurn: 0 }];
@@ -209,9 +210,9 @@ describe('Evolution Mechanics', () => {
                 ),
             });
 
-            expect(state.field.creatures[0][0].damageTaken).to.equal(60, 'Damage should be preserved during evolution');
+            expect(damageOn(state, 0)).to.equal(60, 'Damage should be preserved during evolution');
              
-            expect((state.statusEffects.activeStatusEffects[0]).length).to.equal(0, 'Status effects should be cleared');
+            expect((statusEffectsOf(state, 0)).length).to.equal(0, 'Status effects should be cleared');
             expect(getCurrentTemplateId(state.field.creatures[0][0])).to.equal('evolution-creature', 'Creature should be evolved');
         });
 
@@ -228,7 +229,7 @@ describe('Evolution Mechanics', () => {
                 ),
             });
 
-            const statusEffects = state.statusEffects.activeStatusEffects[0];
+            const statusEffects = statusEffectsOf(state, 0);
             expect(statusEffects).to.have.length(0, 'Retreat should clear status effects');
             expect(getCurrentTemplateId(state.field.creatures[0][0])).to.equal('high-hp-creature', 'Should have retreated successfully');
         });
@@ -241,7 +242,7 @@ describe('Evolution Mechanics', () => {
                 },
             });
 
-            const effects = state.statusEffects.activeStatusEffects[0];
+            const effects = statusEffectsOf(state, 0);
             expect(effects.length).to.be.at.least(1, 'Status effects should persist through normal actions');
         });
 
@@ -272,7 +273,7 @@ describe('Evolution Mechanics', () => {
                 actions: [ new EvolveResponseMessage('evolution-creature', 0) ],
                 stateCustomizer: StateBuilder.combine(
                     StateBuilder.withCreatures(0, 'basic-creature'),
-                    StateBuilder.withHand(0, [{ templateId: 'evolution-creature', type: 'creature' }]),
+                    StateBuilder.withHand(0, [ creatureCard('evolution-creature') ]),
                     StateBuilder.withCanEvolve(0, 0),
                 ),
             });
@@ -286,7 +287,7 @@ describe('Evolution Mechanics', () => {
                 actions: [ new EvolveResponseMessage('evolution-creature', 0) ],
                 stateCustomizer: StateBuilder.combine(
                     StateBuilder.withCreatures(0, 'basic-creature'),
-                    StateBuilder.withHand(0, [{ templateId: 'evolution-creature', type: 'creature' }]),
+                    StateBuilder.withHand(0, [ creatureCard('evolution-creature') ]),
                     StateBuilder.withCanEvolve(0, 0),
                 ),
             });

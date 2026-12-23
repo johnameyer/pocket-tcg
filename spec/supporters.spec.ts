@@ -3,9 +3,10 @@ import { PlayCardResponseMessage } from '../src/messages/response/play-card-resp
 import { GameCard } from '../src/controllers/card-types.js';
 import { StateBuilder } from './helpers/state-builder.js';
 import { expectRejected, runTestGame } from './helpers/test-helpers.js';
+import { creatureCard, supporterCard } from './helpers/card-fixtures.js';
 
 describe('Supporters', () => {
-    const basicSupporter = { templateId: 'basic-supporter', type: 'supporter' as const };
+    const basicSupporter = supporterCard('basic-supporter');
 
     it('should prevent playing multiple supporters in one turn', () => {
         const { state, getExecutedCount } = runTestGame({
@@ -18,10 +19,10 @@ describe('Supporters', () => {
                 StateBuilder.withCreatures(0, 'basic-creature'), // Add active creature for HP effect target
                 StateBuilder.withDamage('basic-creature-0', 30), // Add damage so healing can work
                 StateBuilder.withDeck(0, [
-                    { templateId: 'basic-creature', type: 'creature' }, 
-                    { templateId: 'basic-creature', type: 'creature' }, 
-                    { templateId: 'basic-creature', type: 'creature' }, 
-                    { templateId: 'basic-creature', type: 'creature' },
+                    creatureCard('basic-creature'), 
+                    creatureCard('basic-creature'), 
+                    creatureCard('basic-creature'), 
+                    creatureCard('basic-creature'),
                 ]),
             ),
         });

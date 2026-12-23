@@ -8,6 +8,7 @@ import { EffectValidator } from '../../../src/effects/effect-validator.js';
 import { CardPlayedEffectContext } from '../../../src/effects/effect-context.js';
 import { MoveCardsEffect } from '../../../src/repository/effect-types.js';
 import { HandlerDataBuilder } from '../../helpers/handler-data-builder.js';
+import { creatureCard, itemCard, supporterCard, toolCard } from '../../helpers/card-fixtures.js';
 
 /*
  * Looking at the top of the deck and taking the matching cards is a move-cards effect with a deck window,
@@ -33,12 +34,12 @@ describe('Peeking with move-cards', () => {
         });
     });
 
-    const basicCreature = { templateId: 'basic-creature', type: 'creature' as const };
-    const stage1Creature = { templateId: 'stage-1-creature', type: 'creature' as const };
-    const basicItem = { templateId: 'basic-item', type: 'item' as const };
-    const basicTool = { templateId: 'basic-tool', type: 'tool' as const };
-    const basicSupporter = { templateId: 'basic-supporter-card', type: 'supporter' as const };
-    const attackCreature = { templateId: 'attack-creature', type: 'creature' as const };
+    const basicCreature = creatureCard('basic-creature');
+    const stage1Creature = creatureCard('stage-1-creature');
+    const basicItem = itemCard('basic-item');
+    const basicTool = toolCard('basic-tool');
+    const basicSupporter = supporterCard('basic-supporter-card');
+    const attackCreature = creatureCard('attack-creature');
 
     const testRepository = new MockCardRepository({
         creatures: {
@@ -170,7 +171,7 @@ describe('Peeking with move-cards', () => {
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'basic-creature'),
-                StateBuilder.withHand(0, [{ templateId: 'item-peek-supporter', type: 'supporter' }]),
+                StateBuilder.withHand(0, [ supporterCard('item-peek-supporter') ]),
                 // deck order: top = last element; items are at positions 2 and 3 (top 4 = all 4)
                 StateBuilder.withDeck(0, [ basicCreature, basicSupporter, basicItem, basicItem ]),
             ),
@@ -187,7 +188,7 @@ describe('Peeking with move-cards', () => {
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'basic-creature'),
-                StateBuilder.withHand(0, [{ templateId: 'item-peek-supporter', type: 'supporter' }]),
+                StateBuilder.withHand(0, [ supporterCard('item-peek-supporter') ]),
                 // item is at position 0 (bottom), outside the top 4 window
                 StateBuilder.withDeck(0, [ basicItem, basicCreature, basicCreature, basicCreature, basicCreature ]),
             ),
@@ -205,7 +206,7 @@ describe('Peeking with move-cards', () => {
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'basic-creature'),
-                StateBuilder.withHand(0, [{ templateId: 'item-peek-supporter', type: 'supporter' }]),
+                StateBuilder.withHand(0, [ supporterCard('item-peek-supporter') ]),
                 StateBuilder.withDeck(0, [ basicCreature, basicCreature, basicItem, basicCreature ]),
             ),
         });
@@ -220,7 +221,7 @@ describe('Peeking with move-cards', () => {
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'basic-creature'),
-                StateBuilder.withHand(0, [{ templateId: 'item-peek-supporter', type: 'supporter' }]),
+                StateBuilder.withHand(0, [ supporterCard('item-peek-supporter') ]),
                 StateBuilder.withDeck(0, [ basicCreature, basicCreature, basicCreature, basicCreature ]),
             ),
         });
@@ -236,7 +237,7 @@ describe('Peeking with move-cards', () => {
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'basic-creature'),
-                StateBuilder.withHand(0, [{ templateId: 'tool-peek-supporter', type: 'supporter' }]),
+                StateBuilder.withHand(0, [ supporterCard('tool-peek-supporter') ]),
                 StateBuilder.withDeck(0, [ basicCreature, basicItem, basicTool, basicCreature ]),
             ),
         });
@@ -252,7 +253,7 @@ describe('Peeking with move-cards', () => {
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'basic-creature'),
-                StateBuilder.withHand(0, [{ templateId: 'stage1-peek-supporter', type: 'supporter' }]),
+                StateBuilder.withHand(0, [ supporterCard('stage1-peek-supporter') ]),
                 StateBuilder.withDeck(0, [ basicCreature, basicItem, stage1Creature, basicCreature ]),
             ),
         });
@@ -268,7 +269,7 @@ describe('Peeking with move-cards', () => {
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'basic-creature'),
-                StateBuilder.withHand(0, [{ templateId: 'attack-peek-supporter', type: 'supporter' }]),
+                StateBuilder.withHand(0, [ supporterCard('attack-peek-supporter') ]),
                 StateBuilder.withDeck(0, [ basicCreature, stage1Creature, attackCreature, basicItem ]),
             ),
         });
@@ -284,7 +285,7 @@ describe('Peeking with move-cards', () => {
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'basic-creature'),
-                StateBuilder.withHand(0, [{ templateId: 'item-peek-supporter', type: 'supporter' }]),
+                StateBuilder.withHand(0, [ supporterCard('item-peek-supporter') ]),
                 StateBuilder.withDeck(0, []),
             ),
         });
@@ -300,7 +301,7 @@ describe('Peeking with move-cards', () => {
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'basic-creature'),
                 StateBuilder.withCreatures(1, 'basic-creature'),
-                StateBuilder.withHand(0, [{ templateId: 'on-play-peek-creature', type: 'creature' }]),
+                StateBuilder.withHand(0, [ creatureCard('on-play-peek-creature') ]),
                 StateBuilder.withDeck(0, [ basicCreature, basicItem, basicItem, basicCreature ]),
                 StateBuilder.withCanEvolve(0, 0),
             ),

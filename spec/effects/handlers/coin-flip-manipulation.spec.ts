@@ -4,6 +4,7 @@ import { AttackResponseMessage } from '../../../src/messages/response/attack-res
 import { StateBuilder } from '../../helpers/state-builder.js';
 import { runTestGame } from '../../helpers/test-helpers.js';
 import { MockCardRepository } from '../../mock-repository.js';
+import { damageOn, supporterCard } from '../../helpers/card-fixtures.js';
 
 describe('Coin Flip Manipulation Effect', () => {
     const testRepository = new MockCardRepository({
@@ -61,7 +62,7 @@ describe('Coin Flip Manipulation Effect', () => {
         },
     });
 
-    const coinFlipSupporter = { templateId: 'coin-flip-supporter', type: 'supporter' as const };
+    const coinFlipSupporter = supporterCard('coin-flip-supporter');
 
     it('should set next coin flip to heads (basic operation)', () => {
         const { state, getExecutedCount } = runTestGame({
@@ -93,7 +94,7 @@ describe('Coin Flip Manipulation Effect', () => {
         });
 
         expect(getExecutedCount()).to.equal(2, 'Should have executed Will and attack');
-        expect(state.field.creatures[1][0].damageTaken).to.equal(50, 'Should deal 50 damage (guaranteed heads)');
+        expect(damageOn(state, 1)).to.equal(50, 'Should deal 50 damage (guaranteed heads)');
         expect(state.coinFlip.nextFlipGuaranteedHeads).to.be.false;
     });
 
@@ -110,7 +111,7 @@ describe('Coin Flip Manipulation Effect', () => {
         });
 
         expect(getExecutedCount()).to.equal(1, 'Should have executed attack');
-        expect(state.field.creatures[1][0].damageTaken).to.equal(0, 'Should deal 0 damage (tails)');
+        expect(damageOn(state, 1)).to.equal(0, 'Should deal 0 damage (tails)');
     });
 
     it('should deal damage on heads (without Will)', () => {
@@ -126,7 +127,7 @@ describe('Coin Flip Manipulation Effect', () => {
         });
 
         expect(getExecutedCount()).to.equal(1, 'Should have executed attack');
-        expect(state.field.creatures[1][0].damageTaken).to.equal(50, 'Should deal 50 damage (heads)');
+        expect(damageOn(state, 1)).to.equal(50, 'Should deal 50 damage (heads)');
     });
 
     it('should guarantee the first heads when flipping until tails', () => {
@@ -145,7 +146,7 @@ describe('Coin Flip Manipulation Effect', () => {
         });
 
         // Only the first flip is guaranteed; later flips are random
-        const damage = state.field.creatures[1][0].damageTaken;
+        const damage = damageOn(state, 1);
         expect(getExecutedCount()).to.equal(2, 'Should have executed Will and attack');
         expect(damage).to.be.at.least(10, 'Should deal at least 10 damage (guaranteed first heads)');
         expect(damage % 10).to.equal(0, 'Should deal 10 damage per heads');

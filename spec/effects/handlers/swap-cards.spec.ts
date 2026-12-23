@@ -7,6 +7,7 @@ import { HandlerDataBuilder } from '../../helpers/handler-data-builder.js';
 import { SwapCardsEffectHandler } from '../../../src/effects/handlers/swap-cards-effect-handler.js';
 import { CardPlayedEffectContext } from '../../../src/effects/effect-context.js';
 import { SwapCardsEffect } from '../../../src/repository/effect-types.js';
+import { creatureCard, itemCard } from '../../helpers/card-fixtures.js';
 
 describe('Swap Cards Effect', () => {
     describe('canApply', () => {
@@ -15,7 +16,7 @@ describe('Swap Cards Effect', () => {
 
         it('should return true when player has cards in hand and deck', () => {
             const handlerData = HandlerDataBuilder.default(
-                HandlerDataBuilder.withHand([{ templateId: 'test-card', type: 'item' }]),
+                HandlerDataBuilder.withHand([ itemCard('test-card') ]),
                 HandlerDataBuilder.withDeck(5),
             );
 
@@ -52,7 +53,7 @@ describe('Swap Cards Effect', () => {
 
         it('should return false when player has no cards in deck', () => {
             const handlerData = HandlerDataBuilder.default(
-                HandlerDataBuilder.withHand([{ templateId: 'test-card', type: 'item' }]),
+                HandlerDataBuilder.withHand([ itemCard('test-card') ]),
                 HandlerDataBuilder.withDeck(0),
             );
 
@@ -111,12 +112,12 @@ describe('Swap Cards Effect', () => {
                 StateBuilder.withCreatures(0, 'basic-creature'),
                 StateBuilder.withCreatures(1, 'basic-creature'),
                 StateBuilder.withHand(0, [
-                    { templateId: 'swap-item', type: 'item' },
-                    { templateId: 'basic-creature', type: 'creature' },
-                    { templateId: 'basic-creature', type: 'creature' },
-                    { templateId: 'basic-creature', type: 'creature' },
+                    itemCard('swap-item'),
+                    creatureCard('basic-creature'),
+                    creatureCard('basic-creature'),
+                    creatureCard('basic-creature'),
                 ]),
-                StateBuilder.withDeck(0, Array(5).fill({ templateId: 'basic-creature', type: 'creature' })),
+                StateBuilder.withDeck(0, Array(5).fill(creatureCard('basic-creature'))),
             ),
         });
 
@@ -154,11 +155,11 @@ describe('Swap Cards Effect', () => {
                 StateBuilder.withCreatures(0, 'basic-creature'),
                 StateBuilder.withCreatures(1, 'basic-creature'),
                 StateBuilder.withHand(0, [
-                    { templateId: 'capped-swap-item', type: 'item' },
-                    { templateId: 'basic-creature', type: 'creature' },
-                    { templateId: 'basic-creature', type: 'creature' },
+                    itemCard('capped-swap-item'),
+                    creatureCard('basic-creature'),
+                    creatureCard('basic-creature'),
                 ]),
-                StateBuilder.withDeck(0, Array(5).fill({ templateId: 'basic-creature', type: 'creature' })),
+                StateBuilder.withDeck(0, Array(5).fill(creatureCard('basic-creature'))),
             ),
         });
 
@@ -196,8 +197,8 @@ describe('Swap Cards Effect', () => {
                 StateBuilder.withCreatures(0, 'basic-creature'),
                 StateBuilder.withCreatures(1, 'basic-creature'),
                 StateBuilder.withHand(0, [
-                    { templateId: 'swap-item', type: 'item' },
-                    { templateId: 'basic-creature', type: 'creature' },
+                    itemCard('swap-item'),
+                    creatureCard('basic-creature'),
                 ]),
                 StateBuilder.withDeck(0, []), // Empty deck
             ),

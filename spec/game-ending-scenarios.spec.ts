@@ -5,6 +5,7 @@ import { GameCard } from '../src/controllers/card-types.js';
 import { StateBuilder } from './helpers/state-builder.js';
 import { runTestGame } from './helpers/test-helpers.js';
 import { MockCardRepository, mockRepository } from './mock-repository.js';
+import { damageOn } from './helpers/card-fixtures.js';
 
 describe('Game-Ending Scenarios', () => {
     describe('No Bench Creatures Available', () => {
@@ -74,8 +75,8 @@ describe('Game-Ending Scenarios', () => {
             });
 
             // Both evolution-creatures should be knocked out (200 damage to defender, 50 self-damage to attacker)
-            const attackerKO = state.field.creatures[0][0].damageTaken >= 180;
-            const defenderKO = state.field.creatures[1][0].damageTaken >= 180;
+            const attackerKO = damageOn(state, 0) >= 180;
+            const defenderKO = damageOn(state, 1) >= 180;
             
             if (attackerKO && defenderKO) {
                 // Both should be promoted from bench

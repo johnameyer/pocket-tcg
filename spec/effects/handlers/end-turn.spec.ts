@@ -4,10 +4,11 @@ import { AttackResponseMessage } from '../../../src/messages/response/attack-res
 import { StateBuilder } from '../../helpers/state-builder.js';
 import { expectRejected, runTestGame } from '../../helpers/test-helpers.js';
 import { MockCardRepository } from '../../mock-repository.js';
+import { creatureCard, damageOn, itemCard } from '../../helpers/card-fixtures.js';
 
 describe('End Turn Effect', () => {
-    const basicCreature = { templateId: 'basic-creature', type: 'creature' as const };
-    const endTurnItem = { templateId: 'end-turn-item', type: 'item' as const };
+    const basicCreature = creatureCard('basic-creature');
+    const endTurnItem = itemCard('end-turn-item');
 
     const testRepository = new MockCardRepository({
         creatures: {
@@ -44,7 +45,7 @@ describe('End Turn Effect', () => {
         },
     });
 
-    const endTurnCreature = { templateId: 'end-turn-creature', type: 'creature' as const };
+    const endTurnCreature = creatureCard('end-turn-creature');
 
     it('should prevent further actions after end-turn item (basic operation)', () => {
         const { state, getExecutedCount } = runTestGame({
@@ -62,7 +63,7 @@ describe('End Turn Effect', () => {
 
         expect(getExecutedCount()).to.equal(1, 'Should have executed end turn item only');
         expect(state.turn).to.equal(1, 'Turn should have passed to the opponent');
-        expect(state.field.creatures[1][0].damageTaken).to.equal(0, 'Player 0 should not have been able to attack');
+        expect(damageOn(state, 1)).to.equal(0, 'Player 0 should not have been able to attack');
     });
 
     /*
@@ -107,8 +108,8 @@ describe('End Turn Effect', () => {
         });
 
         expect(getExecutedCount()).to.equal(2, 'Should have executed both attacks');
-        expect(state.field.creatures[0][0].damageTaken).to.equal(30, 'Player 0 should have taken damage');
-        expect(state.field.creatures[1][0].damageTaken).to.equal(30, 'Player 1 should have taken damage');
+        expect(damageOn(state, 0)).to.equal(30, 'Player 0 should have taken damage');
+        expect(damageOn(state, 1)).to.equal(30, 'Player 1 should have taken damage');
     });
 
     it('should forfeit the turn when the end-turn item cannot be played', () => {
@@ -128,6 +129,6 @@ describe('End Turn Effect', () => {
         });
 
         expect(getExecutedCount()).to.equal(1, 'Should have executed attack only');
-        expect(state.field.creatures[0][0].damageTaken).to.equal(20, 'Player 1 should have attacked player 0');
+        expect(damageOn(state, 0)).to.equal(20, 'Player 1 should have attacked player 0');
     });
 });

@@ -16,6 +16,7 @@ import { StateBuilder } from './helpers/state-builder.js';
 import { expectRejected, runTestGame } from './helpers/test-helpers.js';
 import { mockRepository, MockCardRepository } from './mock-repository.js';
 import { HandlerDataBuilder } from './helpers/handler-data-builder.js';
+import { creatureCard, damageOn, statusEffectsOf } from './helpers/card-fixtures.js';
 
 describe('Creature Pocket TCG Game', () => {
     const factory = gameFactory(mockRepository);
@@ -118,7 +119,7 @@ describe('Creature Pocket TCG Game', () => {
                 actions: [ expectRejected(new PlayCardResponseMessage('basic-creature', 'creature'), 'Bench is full') ],
                 stateCustomizer: StateBuilder.combine(
                     StateBuilder.withCreatures(0, 'basic-creature', [ 'basic-creature', 'high-hp-creature', 'evolution-creature' ]),
-                    StateBuilder.withHand(0, [{ templateId: 'basic-creature', type: 'creature' as const }]),
+                    StateBuilder.withHand(0, [ creatureCard('basic-creature') ]),
                 ),
             });
 
@@ -130,7 +131,7 @@ describe('Creature Pocket TCG Game', () => {
                 actions: [ expectRejected(new PlayCardResponseMessage('evolution-creature', 'creature'), 'Cannot play evolved creature directly') ],
                 stateCustomizer: StateBuilder.combine(
                     StateBuilder.withCreatures(0, 'basic-creature'),
-                    StateBuilder.withHand(0, [{ templateId: 'evolution-creature', type: 'creature' as const }]),
+                    StateBuilder.withHand(0, [ creatureCard('evolution-creature') ]),
                 ),
             });
 
@@ -169,7 +170,7 @@ describe('Creature Pocket TCG Game', () => {
                 stateCustomizer: StateBuilder.withCreatures(0, 'on-play-ability'),
             });
 
-            expect(state.field.creatures[1][0].damageTaken).to.equal(0);
+            expect(damageOn(state, 1)).to.equal(0);
         });
 
         it('only offers an unused manual ability', () => {
@@ -185,7 +186,7 @@ describe('Creature Pocket TCG Game', () => {
                 stateCustomizer: StateBuilder.withCreatures(0, 'once-ability'),
             });
 
-            expect(state.field.creatures[1][0].damageTaken).to.equal(20);
+            expect(damageOn(state, 1)).to.equal(20);
         });
     });
 

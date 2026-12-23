@@ -9,6 +9,7 @@ import { ModifierEffect } from '../src/repository/effect-types.js';
 import { StateBuilder } from './helpers/state-builder.js';
 import { runTestGame } from './helpers/test-helpers.js';
 import { MockCardRepository, mockRepository } from './mock-repository.js';
+import { damageOn, toolCard } from './helpers/card-fixtures.js';
 
 describe('Creature Abilities', () => {
     const mockCreatureData: Record<string, CreatureData> = {
@@ -210,7 +211,7 @@ describe('Passive effects as cards enter, evolve and move', () => {
             ),
         });
 
-        expect(state.field.creatures[1][0].damageTaken).to.equal(40);
+        expect(damageOn(state, 1)).to.equal(40);
     });
 
     it('keeps a tool effect when its holder evolves', () => {
@@ -219,11 +220,11 @@ describe('Passive effects as cards enter, evolve and move', () => {
             customRepository: repository,
             stateCustomizer: StateBuilder.combine(
                 board,
-                StateBuilder.withHand(0, [{ templateId: 'rally-tool', type: 'tool' }, { templateId: 'evolved-plain' }]),
+                StateBuilder.withHand(0, [toolCard('rally-tool'), { templateId: 'evolved-plain' }]),
             ),
         });
 
-        expect(state.field.creatures[1][0].damageTaken).to.equal(40);
+        expect(damageOn(state, 1)).to.equal(40);
     });
 
     it('keeps a creature\'s ability after it retreats', () => {
@@ -239,7 +240,7 @@ describe('Passive effects as cards enter, evolve and move', () => {
             ),
         });
 
-        expect(state.field.creatures[1][0].damageTaken).to.equal(40);
+        expect(damageOn(state, 1)).to.equal(40);
     });
 
     it('registers the abilities of creatures placed during setup', () => {

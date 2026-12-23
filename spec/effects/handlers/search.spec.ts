@@ -8,6 +8,7 @@ import { EffectValidator } from '../../../src/effects/effect-validator.js';
 import { CardPlayedEffectContext } from '../../../src/effects/effect-context.js';
 import { MoveCardsEffect } from '../../../src/repository/effect-types.js';
 import { HandlerDataBuilder } from '../../helpers/handler-data-builder.js';
+import { creatureCard, itemCard, supporterCard } from '../../helpers/card-fixtures.js';
 
 /*
  * Searching a deck or discard pile is a move-cards effect with a random source and the hand as destination.
@@ -35,11 +36,11 @@ describe('Searching with move-cards', () => {
         });
     });
 
-    const basicCreature = { templateId: 'basic-creature', type: 'creature' as const };
-    const evolutionCreature = { templateId: 'evolution-creature', type: 'creature' as const };
-    const waterCreature = { templateId: 'water-creature', type: 'creature' as const };
-    const basicItem = { templateId: 'basic-item', type: 'item' as const };
-    const researchSupporter = { templateId: 'research-supporter', type: 'supporter' as const };
+    const basicCreature = creatureCard('basic-creature');
+    const evolutionCreature = creatureCard('evolution-creature');
+    const waterCreature = creatureCard('water-creature');
+    const basicItem = itemCard('basic-item');
+    const researchSupporter = supporterCard('research-supporter');
     const supporter = (templateId: string) => ({ templateId, type: 'supporter' as const });
 
     const deckSearch = (templateId: string, name: string, source: MoveCardsEffect['source']) => ({
@@ -221,7 +222,7 @@ describe('Searching with move-cards', () => {
     describe('searching the discard pile', () => {
         it('puts a matching card from the discard pile into hand', () => {
             const { state } = play('discard-net', 'item',
-                StateBuilder.withHand(0, [{ templateId: 'discard-net', type: 'item' }]),
+                StateBuilder.withHand(0, [ itemCard('discard-net') ]),
                 StateBuilder.withDiscard(0, [ basicCreature, waterCreature ]),
             );
 
@@ -231,7 +232,7 @@ describe('Searching with move-cards', () => {
 
         it('can\'t be played when nothing in the discard pile matches', () => {
             const { state, getExecutedCount } = playRefused('discard-net', 'item',
-                StateBuilder.withHand(0, [{ templateId: 'discard-net', type: 'item' }]),
+                StateBuilder.withHand(0, [ itemCard('discard-net') ]),
                 StateBuilder.withDiscard(0, [ basicCreature, basicItem ]),
             );
 

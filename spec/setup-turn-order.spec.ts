@@ -7,6 +7,7 @@ import { SetupCompleteResponseMessage } from '../src/messages/response/index.js'
 import { getCurrentTemplateId } from '../src/utils/field-card-utils.js';
 import { mockRepository } from './mock-repository.js';
 import { HandlerDataBuilder } from './helpers/handler-data-builder.js';
+import { creatureCard } from './helpers/card-fixtures.js';
 
 describe('Turn order after setup', () => {
     it('gives the first turn to the first player once both players have set up', () => {
@@ -31,8 +32,8 @@ describe('Turn order after setup', () => {
 
 describe('Setup places only basic creatures', () => {
     const hand = [
-        { templateId: 'evolution-creature', type: 'creature' as const },
-        { templateId: 'basic-creature', type: 'creature' as const },
+        creatureCard('evolution-creature'),
+        creatureCard('basic-creature'),
     ];
 
     for (const [ name, message ] of [

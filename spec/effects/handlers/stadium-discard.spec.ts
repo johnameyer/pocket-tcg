@@ -5,6 +5,7 @@ import { MockCardRepository } from '../../mock-repository.js';
 import { PlayCardResponseMessage } from '../../../src/messages/response/play-card-response-message.js';
 import { AttackResponseMessage } from '../../../src/messages/response/attack-response-message.js';
 import { RetreatResponseMessage } from '../../../src/messages/response/retreat-response-message.js';
+import { damageOn, itemCard } from '../../helpers/card-fixtures.js';
 
 describe('Stadium Discard Effect', () => {
     const testRepository = new MockCardRepository({
@@ -39,7 +40,7 @@ describe('Stadium Discard Effect', () => {
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'basic-creature'),
                 StateBuilder.withCreatures(1, 'basic-creature'),
-                StateBuilder.withHand(0, [{ templateId: 'stadium-discard-item', type: 'item' }]),
+                StateBuilder.withHand(0, [ itemCard('stadium-discard-item') ]),
                 StateBuilder.withStadium('basic-stadium', 0),
             ),
         });
@@ -57,7 +58,7 @@ describe('Stadium Discard Effect', () => {
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'basic-creature'),
                 StateBuilder.withCreatures(1, 'basic-creature'),
-                StateBuilder.withHand(0, [{ templateId: 'stadium-discard-item', type: 'item' }]),
+                StateBuilder.withHand(0, [ itemCard('stadium-discard-item') ]),
                 StateBuilder.withStadium('basic-stadium', 1),
             ),
         });
@@ -79,7 +80,7 @@ describe('Stadium Discard Effect', () => {
             ),
         });
 
-        expect(state.field.creatures[1][0].damageTaken).to.equal(20, 'Attack damage should still apply');
+        expect(damageOn(state, 1)).to.equal(20, 'Attack damage should still apply');
         expect(state.stadium.activeStadium).to.be.undefined;
         expect(state.discard[1].some(card => card.templateId === 'basic-stadium')).to.be.true;
     });
@@ -96,7 +97,7 @@ describe('Stadium Discard Effect', () => {
                 StateBuilder.withCreatures(0, 'tank-creature', [ 'basic-creature' ]),
                 StateBuilder.withCreatures(1, 'basic-creature'),
                 StateBuilder.withEnergy('tank-creature-0', { fighting: 3 }),
-                StateBuilder.withHand(0, [{ templateId: 'stadium-discard-item', type: 'item' }]),
+                StateBuilder.withHand(0, [ itemCard('stadium-discard-item') ]),
                 StateBuilder.withStadium('retreat-cost-stadium', 0),
             ),
         });
@@ -123,7 +124,7 @@ describe('Stadium Discard Effect', () => {
         });
 
         expect(getExecutedCount()).to.equal(1, 'Attack should be usable without a stadium in play');
-        expect(state.field.creatures[1][0].damageTaken).to.equal(20, 'Attack damage should still apply');
+        expect(damageOn(state, 1)).to.equal(20, 'Attack damage should still apply');
         expect(state.discard[0]).to.have.length(0);
         expect(state.discard[1]).to.have.length(0);
     });
@@ -135,7 +136,7 @@ describe('Stadium Discard Effect', () => {
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'basic-creature'),
                 StateBuilder.withCreatures(1, 'basic-creature'),
-                StateBuilder.withHand(0, [{ templateId: 'stadium-discard-item', type: 'item' }]),
+                StateBuilder.withHand(0, [ itemCard('stadium-discard-item') ]),
             ),
         });
 

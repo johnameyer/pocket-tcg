@@ -4,10 +4,11 @@ import { AttackResponseMessage } from '../../../../src/messages/response/attack-
 import { StateBuilder } from '../../../helpers/state-builder.js';
 import { expectRejected, runTestGame } from '../../../helpers/test-helpers.js';
 import { MockCardRepository } from '../../../mock-repository.js';
+import { creatureCard, damageOn, toolCard } from '../../../helpers/card-fixtures.js';
 
 describe('HP Bonus Effect', () => {
-    const basicCreature = { templateId: 'basic-creature', type: 'creature' as const };
-    const hpTool = { templateId: 'hp-tool', type: 'tool' as const };
+    const basicCreature = creatureCard('basic-creature');
+    const hpTool = toolCard('hp-tool');
 
     const testRepository = new MockCardRepository({
         creatures: {
@@ -47,7 +48,7 @@ describe('HP Bonus Effect', () => {
         },
     });
 
-    const lowHpCreature = { templateId: 'low-hp-creature', type: 'creature' as const };
+    const lowHpCreature = creatureCard('low-hp-creature');
 
     it('should allow creature to survive attacks that would normally KO (basic operation)', () => {
         const { state, getExecutedCount } = runTestGame({
@@ -63,7 +64,7 @@ describe('HP Bonus Effect', () => {
         });
 
         expect(getExecutedCount()).to.equal(1, 'Should have executed attack');
-        expect(state.field.creatures[1][0].damageTaken).to.equal(100, 'Should have taken 100 total damage (40 + 60)');
+        expect(damageOn(state, 1)).to.equal(100, 'Should have taken 100 total damage (40 + 60)');
         expect(state.field.creatures[1][0]).to.exist; // Should survive with HP bonus (50 + 30 = 80 HP)
     });
 
@@ -97,7 +98,7 @@ describe('HP Bonus Effect', () => {
 
         expect(getExecutedCount()).to.equal(1, 'Should have executed attack');
         expect(state.field.creatures[1][0]).to.exist; // Should survive with HP bonus
-        expect(state.field.creatures[1][0].damageTaken).to.equal(70, 'Should have taken 70 damage and survived with 10 HP');
+        expect(damageOn(state, 1)).to.equal(70, 'Should have taken 70 damage and survived with 10 HP');
     });
 
     it('should work with bench creature', () => {
@@ -141,7 +142,7 @@ describe('HP Bonus Effect', () => {
         });
 
         expect(getExecutedCount()).to.equal(1, 'Should have executed attack');
-        expect(state.field.creatures[1][0].damageTaken).to.equal(80, 'Should have taken 80 total damage');
+        expect(damageOn(state, 1)).to.equal(80, 'Should have taken 80 total damage');
         expect(state.points[0]).to.equal(1, 'Player 0 should have knocked out the active creature - it must not inherit the benched tool holder\'s HP bonus');
     });
 

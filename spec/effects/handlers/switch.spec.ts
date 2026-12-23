@@ -9,6 +9,7 @@ import { SwitchEffectHandler } from '../../../src/effects/handlers/switch-effect
 import { CardPlayedEffectContext } from '../../../src/effects/effect-context.js';
 import { SwitchEffect } from '../../../src/repository/effect-types.js';
 import { HandlerDataBuilder } from '../../helpers/handler-data-builder.js';
+import { creatureCard, damageOn, supporterCard } from '../../helpers/card-fixtures.js';
 
 describe('Switch Effect', () => {
     describe('canApply', () => {
@@ -122,16 +123,16 @@ describe('Switch Effect', () => {
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'basic-creature'),
                 StateBuilder.withCreatures(1, 'basic-creature', [ 'high-hp-creature' ]),
-                StateBuilder.withHand(0, [{ templateId: 'switch-supporter', type: 'supporter' }]),
-                StateBuilder.withDeck(0, [{ templateId: 'basic-creature', type: 'creature' }]),
-                StateBuilder.withDeck(1, [{ templateId: 'basic-creature', type: 'creature' }]),
+                StateBuilder.withHand(0, [ supporterCard('switch-supporter') ]),
+                StateBuilder.withDeck(0, [ creatureCard('basic-creature') ]),
+                StateBuilder.withDeck(1, [ creatureCard('basic-creature') ]),
                 StateBuilder.withDamage('high-hp-creature-1-0', 20),
             ),
         });
 
         expect(getCurrentTemplateId(state.field.creatures[1][0])).to.equal('high-hp-creature', 'Opponent bench should be active');
         expect(getCurrentTemplateId(state.field.creatures[1][1])).to.equal('basic-creature', 'Opponent active should be on bench');
-        expect(state.field.creatures[1][0].damageTaken).to.equal(20, 'Damage should transfer');
+        expect(damageOn(state, 1)).to.equal(20, 'Damage should transfer');
     });
 
     it('should switch damaged creature (different target criteria)', () => {
@@ -143,15 +144,15 @@ describe('Switch Effect', () => {
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'basic-creature'),
                 StateBuilder.withCreatures(1, 'basic-creature', [ 'high-hp-creature' ]),
-                StateBuilder.withHand(0, [{ templateId: 'damage-switch-supporter', type: 'supporter' }]),
-                StateBuilder.withDeck(0, [{ templateId: 'basic-creature', type: 'creature' }]),
-                StateBuilder.withDeck(1, [{ templateId: 'basic-creature', type: 'creature' }]),
+                StateBuilder.withHand(0, [ supporterCard('damage-switch-supporter') ]),
+                StateBuilder.withDeck(0, [ creatureCard('basic-creature') ]),
+                StateBuilder.withDeck(1, [ creatureCard('basic-creature') ]),
                 StateBuilder.withDamage('high-hp-creature-1-0', 30),
             ),
         });
 
         expect(getCurrentTemplateId(state.field.creatures[1][0])).to.equal('high-hp-creature', 'Damaged bench should be active');
-        expect(state.field.creatures[1][0].damageTaken).to.equal(30, 'Should preserve damage');
+        expect(damageOn(state, 1)).to.equal(30, 'Should preserve damage');
     });
 
     it('should preserve energy when switching', () => {
@@ -182,7 +183,7 @@ describe('Switch Effect', () => {
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'basic-creature'),
                 StateBuilder.withCreatures(1, 'basic-creature', [ 'high-hp-creature', 'evolution-creature' ]), // Multiple bench creatures for choice
-                StateBuilder.withHand(0, [{ templateId: 'switch-supporter', type: 'supporter' }]),
+                StateBuilder.withHand(0, [ supporterCard('switch-supporter') ]),
             ),
         });
 
@@ -196,9 +197,9 @@ describe('Switch Effect', () => {
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'basic-creature'),
                 StateBuilder.withCreatures(1, 'basic-creature'),
-                StateBuilder.withHand(0, [{ templateId: 'switch-supporter', type: 'supporter' }]),
-                StateBuilder.withDeck(0, [{ templateId: 'basic-creature', type: 'creature' }]),
-                StateBuilder.withDeck(1, [{ templateId: 'basic-creature', type: 'creature' }]),
+                StateBuilder.withHand(0, [ supporterCard('switch-supporter') ]),
+                StateBuilder.withDeck(0, [ creatureCard('basic-creature') ]),
+                StateBuilder.withDeck(1, [ creatureCard('basic-creature') ]),
                 // No bench creature for opponent
             ),
         });
@@ -221,17 +222,17 @@ describe('Switch Effect', () => {
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'basic-creature'),
                 StateBuilder.withCreatures(1, 'basic-creature', [ 'high-hp-creature', 'evolution-creature' ]),
-                StateBuilder.withHand(0, [{ templateId: 'switch-supporter', type: 'supporter' }]),
-                StateBuilder.withDeck(0, [{ templateId: 'basic-creature', type: 'creature' }]),
-                StateBuilder.withDeck(1, [{ templateId: 'basic-creature', type: 'creature' }]),
+                StateBuilder.withHand(0, [ supporterCard('switch-supporter') ]),
+                StateBuilder.withDeck(0, [ creatureCard('basic-creature') ]),
+                StateBuilder.withDeck(1, [ creatureCard('basic-creature') ]),
                 StateBuilder.withDamage('high-hp-creature-1-0', 10),
                 StateBuilder.withDamage('evolution-creature-1-1', 20),
             ),
         });
 
         expect(getCurrentTemplateId(state.field.creatures[1][0])).to.equal('high-hp-creature', 'Should switch to chosen creature');
-        expect(state.field.creatures[1][0].damageTaken).to.equal(10, 'Should preserve chosen creature damage');
-        expect(state.field.creatures[1][0].damageTaken).to.equal(10, 'Should preserve chosen creature damage');
+        expect(damageOn(state, 1)).to.equal(10, 'Should preserve chosen creature damage');
+        expect(damageOn(state, 1)).to.equal(10, 'Should preserve chosen creature damage');
     });
 
     it('should handle multiple switches in sequence', () => {
@@ -244,9 +245,9 @@ describe('Switch Effect', () => {
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'basic-creature'),
                 StateBuilder.withCreatures(1, 'basic-creature', [ 'high-hp-creature' ]),
-                StateBuilder.withHand(0, [{ templateId: 'switch-supporter', type: 'supporter' }]),
-                StateBuilder.withDeck(0, [{ templateId: 'basic-creature', type: 'creature' }]),
-                StateBuilder.withDeck(1, [{ templateId: 'basic-creature', type: 'creature' }]),
+                StateBuilder.withHand(0, [ supporterCard('switch-supporter') ]),
+                StateBuilder.withDeck(0, [ creatureCard('basic-creature') ]),
+                StateBuilder.withDeck(1, [ creatureCard('basic-creature') ]),
             ),
         });
 

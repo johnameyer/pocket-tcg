@@ -7,11 +7,12 @@ import { expectRejected, runTestGame } from '../../helpers/test-helpers.js';
 import { MockCardRepository } from '../../mock-repository.js';
 import { getCurrentTemplateId } from '../../../src/utils/field-card-utils.js';
 import { EvolutionSkipEffect } from '../../../src/repository/effect-types.js';
+import { creatureCard, itemCard } from '../../helpers/card-fixtures.js';
 
 describe('Evolution Skip Effect', () => {
-    const stage2A = { templateId: 'stage2-creature-a', type: 'creature' as const };
-    const stage2B = { templateId: 'stage2-creature-b', type: 'creature' as const };
-    const evolutionSkipItem = { templateId: 'evolution-skip-item', type: 'item' as const };
+    const stage2A = creatureCard('stage2-creature-a');
+    const stage2B = creatureCard('stage2-creature-b');
+    const evolutionSkipItem = itemCard('evolution-skip-item');
 
     const fieldBase: EvolutionSkipEffect['fieldBase'] = {
         type: 'single-choice',
@@ -153,7 +154,7 @@ describe('Evolution Skip Effect', () => {
     });
 
     it('requires an explicit hand selection when the chosen creature has 2+ matching Stage 2 cards in hand', () => {
-        const secondStage2A = { templateId: 'stage2-creature-a', type: 'creature' as const };
+        const secondStage2A = creatureCard('stage2-creature-a');
 
         const { state, getExecutedCount } = runTestGame({
             actions: [
