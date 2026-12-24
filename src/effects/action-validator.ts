@@ -327,7 +327,8 @@ export class ActionValidator {
             }
         }
 
-        return true;
+        // Not worth offering when nothing it does can be applied
+        return EffectValidator.canApplyAnyEffect(stadiumData.effects, handlerData, playerId, stadiumData.name, cardRepository);
     }
 
     /**

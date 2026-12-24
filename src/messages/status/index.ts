@@ -18,6 +18,7 @@ export { SwapCardsMessage, type SwapDraw } from './swap-cards-message.js';
 export { SwitchMessage, type SwitchDetails } from './switch-message.js';
 export { ToolDiscardMessage } from './tool-discard-message.js';
 export { StadiumDiscardMessage } from './stadium-discard-message.js';
+export { EnergyZoneDiscardMessage } from './energy-zone-discard-message.js';
 export { PassiveEffectActivatedMessage } from './passive-effect-activated-message.js';
 export { TurnEndedMessage, type TurnEndCause } from './turn-ended-message.js';
 export { ChoiceDelegationMessage } from './choice-delegation-message.js';

@@ -455,6 +455,7 @@ export type ImmediateEffect<TContextualRefs extends string = string> =
     | EndTurnEffect
     | ToolDiscardEffect<TContextualRefs>
     | StadiumDiscardEffect
+    | EnergyZoneDiscardEffect
     | StatusRecoveryEffect<TContextualRefs>
     | SwapCardsEffect
     | RemoveFieldCardEffect<TContextualRefs>
@@ -546,6 +547,18 @@ export type ToolDiscardEffect<TContextualRefs extends string = string> = {
  */
 export type StadiumDiscardEffect = {
     type: 'stadium-discard';
+};
+
+/**
+ * Represents an effect that discards the Energy that has been generated in the Energy Zone of the player
+ * the effect is for (the player using the card), so that the next Energy is produced.
+ * Does nothing, and cannot be used, when there is no generated Energy, e.g. once it has been attached.
+ * @property {string} type - Always 'energy-zone-discard' to identify this effect type
+ * @example { type: 'energy-zone-discard' }
+ * // Discard the Energy in your Energy Zone; the next Energy is produced
+ */
+export type EnergyZoneDiscardEffect = {
+    type: 'energy-zone-discard';
 };
 
 /**

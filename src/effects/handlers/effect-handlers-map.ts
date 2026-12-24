@@ -20,6 +20,7 @@ import { removeFieldCardEffectHandler } from './remove-field-card-effect-handler
 import { pullEvolutionEffectHandler } from './pull-evolution-effect-handler.js';
 import { conditionalDelegationEffectHandler } from './conditional-delegation-effect-handler.js';
 import { choiceDelegationEffectHandler } from './choice-delegation-effect-handler.js';
+import { energyZoneDiscardEffectHandler } from './energy-zone-discard-effect-handler.js';
 import { passiveEffectHandler } from './passive-effect-handler.js';
 import { delayedEffectHandler } from './delayed-effect-handler.js';
 import { tryThenEffectHandler } from './try-then-effect-handler.js';
@@ -43,6 +44,7 @@ export const effectHandlers: EffectHandlerMap = {
     'coin-flip-manipulation': coinFlipManipulationEffectHandler,
     'tool-discard': toolDiscardEffectHandler,
     'stadium-discard': stadiumDiscardEffectHandler,
+    'energy-zone-discard': energyZoneDiscardEffectHandler,
     'status-recovery': statusRecoveryEffectHandler,
     'swap-cards': swapCardsEffectHandler,
     'remove-field-card': removeFieldCardEffectHandler,

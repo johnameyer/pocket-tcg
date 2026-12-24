@@ -187,6 +187,28 @@ export class EnergyController extends GlobalController<EnergyState, EnergyDepend
         return generated;
     }
 
+    /** Whether a player's Energy Zone holds Energy that can be discarded, i.e. it was not attached yet */
+    static canDiscardCurrentEnergy(energyState: EnergyState, playerId: number): boolean {
+        return energyState.currentEnergy[playerId] !== null && energyState.currentEnergy[playerId] !== undefined;
+    }
+
+    /**
+     * Discard the Energy generated in a player's Energy Zone, without attaching it, so that the next Energy is produced.
+     * The Energy was never a card, so it does not go to the discarded Energy.
+     *
+     * @param playerId The player whose Energy Zone it is
+     * @returns The Energy that was discarded and the one produced in its place, or undefined if there was none to discard
+     */
+    public discardCurrentEnergy(playerId: number): { discarded: AttachableEnergyType, produced: AttachableEnergyType } | undefined {
+        if (!EnergyController.canDiscardCurrentEnergy(this.state, playerId)) {
+            return undefined;
+        }
+
+        const discarded = this.state.currentEnergy[playerId]!;
+        const produced = this.generateEnergy(playerId);
+        return { discarded, produced };
+    }
+
     // Get current energy of specific type
     public getCurrentEnergy(playerId: number, energyType: AttachableEnergyType): number {
         const current = this.state.currentEnergy[playerId];
