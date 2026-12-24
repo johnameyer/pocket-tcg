@@ -1,5 +1,6 @@
 import { Controllers } from '../controllers/controllers.js';
 import { Effect } from '../repository/effect-types.js';
+import { DamageSource } from '../repository/damage-source-types.js';
 import { Trigger } from '../repository/card-types.js';
 import {
     DamagedTriggerEffectContext,
@@ -202,10 +203,14 @@ export class TriggerProcessor {
         playerId: number,
         creatureInstanceId: string,
         creatureCardId: string,
+        damageSource: DamageSource,
         attackerInstanceId?: string,
         attackerPlayerId?: number,
     ): void {
-        for (const { effects, name, sourceInstanceId, sourceToolInstanceId } of this.getMatchingEffects(controllers, creatureInstanceId, creatureCardId, 'before-knockout')) {
+        for (const { effects, name, trigger, sourceInstanceId, sourceToolInstanceId } of this.getMatchingEffects(controllers, creatureInstanceId, creatureCardId, 'before-knockout')) {
+            if (trigger.damageSources && !trigger.damageSources.includes(damageSource)) {
+                continue;
+            }
             const context: BeforeKnockoutTriggerEffectContext = { type: 'before-knockout-trigger', sourcePlayer: playerId, effectName: name, sourceInstanceId, sourceToolInstanceId, attackerInstanceId, attackerPlayerId };
             controllers.effects.pushPendingEffect(effects, context);
         }

@@ -1,5 +1,6 @@
 import { Effect, RegisterPassiveEffect } from './effect-types.js';
 import { EffectValue } from './effect-value-types.js';
+import { DamageSource } from './damage-source-types.js';
 import { CreatureType } from './energy-types.js';
 
 /**
@@ -20,7 +21,8 @@ export type Trigger =
     | { type: 'on-evolution' }
     | { type: 'start-of-turn', ownTurnOnly?: boolean }
     | { type: 'on-play', filterEvolution?: boolean }
-    | { type: 'before-knockout' }
+    /** `damageSources`: only when the creature's last damage came from one of these, as "Knocked Out by damage from an attack"; any knockout when absent */
+    | { type: 'before-knockout', damageSources?: DamageSource[] }
     | { type: 'on-checkup', ownTurnOnly?: boolean }
     | { type: 'on-retreat' }
     | { type: 'on-attack' };

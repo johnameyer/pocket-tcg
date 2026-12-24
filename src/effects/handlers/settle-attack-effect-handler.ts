@@ -38,7 +38,7 @@ export class SettleAttackEffectHandler extends AbstractEffectHandler<SettleAttac
         for (let playerId = 0; playerId < controllers.players.count; playerId++) {
             for (const [ fieldIndex, card ] of controllers.field.getCards(playerId).entries()) {
                 if (card.damageTaken >= controllers.field.getMaxHp(playerId, fieldIndex)) {
-                    TriggerProcessor.processBeforeKnockout(controllers, playerId, card.instanceId, card.templateId, context.attackerInstanceId, context.sourcePlayer);
+                    TriggerProcessor.processBeforeKnockout(controllers, playerId, card.instanceId, card.templateId, controllers.field.getLastDamageSource(playerId, fieldIndex), context.attackerInstanceId, context.sourcePlayer);
                 }
             }
         }

@@ -542,7 +542,7 @@ const gameTurn = loop<Controllers>({
                 for (let playerId = 0; playerId < controllers.players.count; playerId++) {
                     for (const [ fieldIndex, card ] of controllers.field.getCards(playerId).entries()) {
                         if (card.damageTaken >= controllers.field.getMaxHp(playerId, fieldIndex)) {
-                            TriggerProcessor.processBeforeKnockout(controllers, playerId, card.instanceId, card.templateId);
+                            TriggerProcessor.processBeforeKnockout(controllers, playerId, card.instanceId, card.templateId, controllers.field.getLastDamageSource(playerId, fieldIndex));
                         }
                     }
                 }
