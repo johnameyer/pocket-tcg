@@ -516,12 +516,12 @@ const gameTurn = loop<Controllers>({
                         const activeCard = controllers.field.getCardByPosition(playerId, 0);
                         if (activeCard) {
                             if (damageResult.poisonDamage > 0) {
-                                const actualDamage = controllers.field.applyDamage(playerId, damageResult.poisonDamage, 0, 'other');
+                                const actualDamage = controllers.field.applyDamage(playerId, damageResult.poisonDamage, 0, 'status');
                                 controllers.players.messageAll(new StatusEffectDamageMessage(playerId, 'poison', damageResult.poisonDamage));
                             }
                         
                             if (damageResult.burnDamage > 0) {
-                                const actualDamage = controllers.field.applyDamage(playerId, damageResult.burnDamage, 0, 'other');
+                                const actualDamage = controllers.field.applyDamage(playerId, damageResult.burnDamage, 0, 'status');
                                 controllers.players.messageAll(new StatusEffectDamageMessage(playerId, 'burn', damageResult.burnDamage));
                             }
                         }

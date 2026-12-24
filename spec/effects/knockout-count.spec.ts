@@ -48,6 +48,17 @@ const repository = new MockCardRepository({
         'dark-revenge-attacker': attacker('dark-revenge-attacker', bonusIfAny({ ...ownKnockouts(opponentLastTurn), criteria: { cardType: 'creature', isType: 'darkness' }} as EffectValue, 20, 60)),
         // 20 damage, +60 if any of the opponent's creatures were knocked out by an attack during the owner's last turn
         'opponent-ko-attacker': attacker('opponent-ko-attacker', bonusIfAny({ type: 'count', countType: 'knockout', player: 'opponent', window: { type: 'last-turn', of: 'self' }, damageSource: 'attack' }, 20, 60)),
+        // Hurts itself with its own attack
+        'recoil-creature': {
+            ...attacker('recoil-creature', { type: 'constant', value: 10 }),
+            maxHp: 20,
+            attacks: [{
+                name: 'Recoil',
+                damage: 10,
+                energyRequirements: [{ type: 'colorless' as const, amount: 1 }],
+                effects: [{ type: 'hp', operation: 'damage', amount: { type: 'constant', value: 20 }, target: { type: 'fixed', player: 'self', position: 'active' }}],
+            }],
+        },
         'dark-creature': { ...attacker('dark-creature', { type: 'constant', value: 20 }, 'darkness'), maxHp: 60 },
         'sturdy-creature': { ...attacker('sturdy-creature', { type: 'constant', value: 20 }), maxHp: 200 },
         'fragile-creature': { ...attacker('fragile-creature', { type: 'constant', value: 20 }), maxHp: 20 },
@@ -93,7 +104,21 @@ describe('Knockout count', () => {
             });
 
             expect(state.statusEffects.activeStatusEffects[1].every(effect => effect.type !== StatusEffectType.POISONED)).to.be.true;
-            expect(records(state, 1)).to.deep.equal([{ templateId: 'sturdy-creature', turnNumber: 2, damageSource: 'other' }]);
+            expect(records(state, 1)).to.deep.equal([{ templateId: 'sturdy-creature', turnNumber: 2, damageSource: 'status' }]);
+        });
+
+        it('records a knockout by the creature\'s own attack as self-inflicted rather than from an attack', () => {
+            const { state } = runTestGame({
+                actions: [ new AttackResponseMessage(0), new SelectActiveCardResponseMessage(0) ],
+                customRepository: repository,
+                stateCustomizer: StateBuilder.combine(
+                    StateBuilder.withCreatures(0, 'recoil-creature', [ 'sturdy-creature' ]),
+                    StateBuilder.withCreatures(1, 'sturdy-creature'),
+                    StateBuilder.withEnergy('recoil-creature-0', { fire: 1 }),
+                ),
+            });
+
+            expect(records(state, 0)).to.deep.equal([{ templateId: 'recoil-creature', turnNumber: 2, damageSource: 'self' }]);
         });
 
         it('records a knockout by an effect as not from an attack', () => {
@@ -107,7 +132,7 @@ describe('Knockout count', () => {
                 ),
             });
 
-            expect(records(state, 1)).to.deep.equal([{ templateId: 'fragile-creature', turnNumber: 2, damageSource: 'other' }]);
+            expect(records(state, 1)).to.deep.equal([{ templateId: 'fragile-creature', turnNumber: 2, damageSource: 'effect' }]);
         });
 
         it('keeps the attack as the source when damage from an attack follows damage from elsewhere', () => {
@@ -121,7 +146,7 @@ describe('Knockout count', () => {
                     StateBuilder.withEnergy('sturdy-creature-0', { fire: 1 }),
                     // The creature was last damaged by something other than an attack before the attack finishes it
                     state => {
-                        state.field.lastDamageSources['sturdy-creature-1'] = 'other';
+                        state.field.lastDamageSources['sturdy-creature-1'] = 'effect';
                     },
                 ),
             });
@@ -191,7 +216,7 @@ describe('Knockout count', () => {
                     StateBuilder.withCreatures(1, 'sturdy-creature'),
                     StateBuilder.withEnergy('revenge-attacker-0', { fire: 1 }),
                     state => {
-                        state.knockouts[0] = [{ instanceId: 'x', templateId: 'basic-creature', turnNumber: 1, damageSource: 'other' }];
+                        state.knockouts[0] = [{ instanceId: 'x', templateId: 'basic-creature', turnNumber: 1, damageSource: 'effect' }];
                     },
                 ),
             });
@@ -210,7 +235,7 @@ describe('Knockout count', () => {
                     state => {
                         state.knockouts[0] = [
                             { instanceId: 'a', templateId: 'basic-creature', turnNumber: 0, damageSource: 'attack' },
-                            { instanceId: 'b', templateId: 'basic-creature', turnNumber: 1, damageSource: 'other' },
+                            { instanceId: 'b', templateId: 'basic-creature', turnNumber: 1, damageSource: 'effect' },
                         ];
                         // The opponent's losses are not the attacker's
                         state.knockouts[1] = [{ instanceId: 'c', templateId: 'basic-creature', turnNumber: 1, damageSource: 'attack' }];
@@ -326,7 +351,7 @@ describe('Knockout count', () => {
                 data.turnCounter.turnNumber = 4;
                 data.knockouts[0] = [
                     { instanceId: 'a', templateId: 'basic-creature', turnNumber: 3, damageSource: 'attack' },
-                    { instanceId: 'b', templateId: 'basic-creature', turnNumber: 1, damageSource: 'other' },
+                    { instanceId: 'b', templateId: 'basic-creature', turnNumber: 1, damageSource: 'effect' },
                 ];
                 data.knockouts[1] = [{ instanceId: 'c', templateId: 'basic-creature', turnNumber: 2, damageSource: 'attack' }];
             },

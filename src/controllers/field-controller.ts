@@ -311,9 +311,9 @@ export class FieldController extends GlobalController<FieldState, FieldDependenc
         return actualDamage;
     }
 
-    // Where the latest damage to the creature at a position came from; 'other' if it has never been damaged
+    // Where the latest damage to the creature at a position came from; 'effect' if it has never been damaged
     public getLastDamageSource(playerId: number, position: number): DamageSource {
-        return this.state.lastDamageSources[this.getFieldInstanceId(playerId, position)!] ?? 'other';
+        return this.state.lastDamageSources[this.getFieldInstanceId(playerId, position)!] ?? 'effect';
     }
     
     // Heal a card and return the actual healing done

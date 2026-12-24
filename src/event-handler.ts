@@ -131,7 +131,7 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
             if (!confusionResult.canAttack) {
                 // Attack fails due to confusion, apply self-damage
                 if (confusionResult.selfDamage > 0) {
-                    controllers.field.applyDamage(sourceHandler, confusionResult.selfDamage, 0, 'other');
+                    controllers.field.applyDamage(sourceHandler, confusionResult.selfDamage, 0, 'status');
                 }
                 controllers.players.messageAll(new ConfusionSelfDamageMessage(playerCard.data.name));
                 controllers.turnState.setShouldEndTurn(true);

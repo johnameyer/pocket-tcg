@@ -1,5 +1,6 @@
 import { Controllers } from '../controllers/controllers.js';
 import { PendingAttackDamage } from '../controllers/turn-state-controller.js';
+import { DamageSource } from '../repository/damage-source-types.js';
 import { HpEffectMessage } from '../messages/status/hp-effect-message.js';
 import { AttackDamageResolver } from './attack-damage-resolver.js';
 import { AttackEffectContext, EffectContext } from './effect-context.js';
@@ -76,6 +77,14 @@ export class CreatureDamage {
         return defenderDamage;
     }
 
+    /** What the damage a context deals to a player's creature counts as: an attack is the opponent's, or the player's own */
+    private static damageSourceOf(context: EffectContext, targetPlayerId: number): DamageSource {
+        if (context.type !== 'attack') {
+            return 'effect';
+        }
+        return context.sourcePlayer === targetPlayerId ? 'self' : 'attack';
+    }
+
     /**
      * Puts damage on a creature, and tells the players and the creature's when-damaged triggers about it.
      * The attack's result message reports the Defending creature's damage, so it is not announced here as well.
@@ -89,7 +98,7 @@ export class CreatureDamage {
         reportedByAttackResult: boolean = false,
     ): number {
         const creature = controllers.field.getCardByPosition(playerId, fieldIndex)!;
-        const dealt = controllers.field.applyDamage(playerId, amount, fieldIndex, context.type === 'attack' ? 'attack' : 'other');
+        const dealt = controllers.field.applyDamage(playerId, amount, fieldIndex, this.damageSourceOf(context, playerId));
         if (dealt <= 0) {
             return 0;
         }

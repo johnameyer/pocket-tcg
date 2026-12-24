@@ -56,7 +56,7 @@ export class MoveDamageEffectHandler extends AbstractEffectHandler<MoveDamageEff
         // Remove damage from source
         this.removeDamage(controllers, fromTarget.playerId, fromTarget.fieldIndex, amount);
         // Apply damage to destination (capped to max HP)
-        controllers.field.applyDamage(toTarget.playerId, amount, toTarget.fieldIndex, 'other');
+        controllers.field.applyDamage(toTarget.playerId, amount, toTarget.fieldIndex, 'effect');
 
         controllers.players.messageAll(new MoveDamageMessage(context.effectName, { type: 'moved', amount }));
     }
