@@ -31,6 +31,17 @@ export type PlayerContextResolvedValue = {
 };
 
 /**
+ * How many cards a player's hand is short of a size: 0 when it already has that many. The size is held to the game's
+ * maximum hand size, so the value never asks for more cards than fit.
+ * @example { type: 'hand-shortfall', size: 5, playerContext: 'self' } // "draw cards until you have 5 cards in your hand" as the amount of a draw
+ */
+export type HandShortfallValue = {
+    type: 'hand-shortfall';
+    size: number;
+    playerContext: 'self' | 'opponent';
+};
+
+/**
  * Represents a value that is calculated by multiplying a base value by a multiplier.
  */
 export type MultiplicationValue = {
@@ -205,4 +216,4 @@ export type CountValue = FieldCountValue | EnergyCountValue | CardCountValue | D
  * Union type representing all possible effect values.
  * Used to define dynamic values in effects that can be resolved at runtime.
  */
-export type EffectValue = ConstantValue | PlayerContextResolvedValue | MovedCountValue | MultiplicationValue | CoinFlipValue | FlipUntilTailsValue | AdditionValue | ConditionalValue | ComparisonValue | CountValue | StadiumInPlayValue;
+export type EffectValue = ConstantValue | PlayerContextResolvedValue | HandShortfallValue | MovedCountValue | MultiplicationValue | CoinFlipValue | FlipUntilTailsValue | AdditionValue | ConditionalValue | ComparisonValue | CountValue | StadiumInPlayValue;

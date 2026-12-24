@@ -88,6 +88,10 @@ export function getEffectValue(effectValue: EffectValue, controllers: Controller
             default:
                 return 0;
         }
+    } else if (effectValue.type === 'hand-shortfall') {
+        const playerIdToUse = getRelativePlayer(effectValue.playerContext, context.sourcePlayer);
+        const fullHand = Math.min(effectValue.size, controllers.hand.getMaxSize());
+        return Math.max(0, fullHand - controllers.hand.getHandSize(playerIdToUse));
     } else if (effectValue.type === 'multiplication') {
         const baseValue = getEffectValue(effectValue.base, controllers, context);
         const multiplierValue = getEffectValue(effectValue.multiplier, controllers, context);

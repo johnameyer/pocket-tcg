@@ -31,6 +31,7 @@ function estimateValue(value: EffectValue): number {
         case 'stadium-in-play':
         case 'moved-count':
         case 'player-context-resolved':
+        case 'hand-shortfall':
             return 1;
     }
 }

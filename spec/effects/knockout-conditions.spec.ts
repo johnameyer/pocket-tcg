@@ -140,3 +140,124 @@ describe('Knockout conditions on the before-knockout trigger', () => {
         expect(cardsDrawnByTool({ ...attackKnocksOutOpponent, holder: 0, toolOn: 'attacker-0' }, [ 'attack' ])).to.equal(0);
     });
 });
+
+describe('Lucky Egg', () => {
+    // "If the Pokemon this card is attached to is Knocked Out by damage from an attack from your opponent's Pokemon, draw cards until you have 5 cards in your hand."
+    const luckyEgg: ToolData = {
+        templateId: 'lucky-egg',
+        name: 'Lucky Egg',
+        trigger: { type: 'before-knockout', damageSources: [ 'attack' ] },
+        effects: [{ type: 'draw', amount: { type: 'hand-shortfall', size: 5, playerContext: 'self' }}],
+    };
+    const repositoryWithEgg = new MockCardRepository({ ...cards, tools: { ...cards.tools, 'lucky-egg': luckyEgg }});
+
+    // Player 1's turn follows the Knock Out, and they draw for it
+    const turnDraw = 1;
+
+    /** The state once player 1's creature, holding a Lucky Egg, has been Knocked Out by the given turn, from the given hand and deck sizes */
+    const afterKnockout = (actions: ScriptedResponse[], setup: Array<(state: ControllerState<Controllers>) => void>, handSize: number, deckSize = 10) => runTestGame({
+        actions,
+        customRepository: repositoryWithEgg,
+        stateCustomizer: StateBuilder.combine(
+            ...setup,
+            StateBuilder.withTool('fragile-1', 'lucky-egg'),
+            StateBuilder.withHand(1, Array(handSize).fill(creatureCard('sturdy'))),
+            StateBuilder.withDeck(1, Array(deckSize).fill(creatureCard('sturdy'))),
+        ),
+    }).state;
+    const knockedOutByAttack = (handSize: number, deckSize?: number) => afterKnockout(
+        [ new AttackResponseMessage(0), new SelectActiveCardResponseMessage(0) ],
+        [ StateBuilder.withCreatures(0, 'attacker'), StateBuilder.withCreatures(1, 'fragile', [ 'sturdy' ]) ],
+        handSize,
+        deckSize,
+    );
+
+    it('draws until the hand has 5 cards when its creature is Knocked Out by an opposing attack', () => {
+        const state = knockedOutByAttack(2);
+        expect(state.hand[1].length - turnDraw).to.equal(5);
+        expect(state.deck[1].length + turnDraw).to.equal(7);
+    });
+
+    it('draws a whole hand from an empty one', () => {
+        expect(knockedOutByAttack(0).hand[1].length - turnDraw).to.equal(5);
+    });
+
+    it('draws nothing when the hand already has 5 cards', () => {
+        const state = knockedOutByAttack(5);
+        expect(state.hand[1].length - turnDraw).to.equal(5);
+        expect(state.deck[1].length + turnDraw).to.equal(10);
+    });
+
+    it('draws nothing when the hand has more than 5 cards', () => {
+        const state = knockedOutByAttack(8);
+        expect(state.hand[1].length - turnDraw).to.equal(8);
+        expect(state.deck[1].length + turnDraw).to.equal(10);
+    });
+
+    it('draws what the deck has when it runs short', () => {
+        // With the deck then empty there is no draw for the turn either
+        const state = knockedOutByAttack(2, 1);
+        expect(state.hand[1].length).to.equal(3);
+        expect(state.deck[1].length).to.equal(0);
+    });
+
+    it('does nothing when its creature is Knocked Out by poison', () => {
+        const state = afterKnockout(
+            [ new EndTurnResponseMessage(), new SelectActiveCardResponseMessage(0) ],
+            [
+                StateBuilder.withCreatures(0, 'attacker'),
+                StateBuilder.withCreatures(1, 'fragile', [ 'sturdy' ]),
+                StateBuilder.withDamage('fragile-1', 10),
+                StateBuilder.withStatusEffect(1, 'poison'),
+            ],
+            2,
+        );
+        expect(state.hand[1].length - turnDraw).to.equal(2);
+    });
+
+    it('does nothing when its creature is Knocked Out by damage from another card\'s effect', () => {
+        const state = runTestGame({
+            actions: [ new AttackResponseMessage(0), new SelectActiveCardResponseMessage(0) ],
+            customRepository: repositoryWithEgg,
+            stateCustomizer: StateBuilder.combine(
+                StateBuilder.withCreatures(0, 'weak', [ 'sturdy' ]),
+                StateBuilder.withCreatures(1, 'sturdy'),
+                StateBuilder.withTool('sturdy-1', 'thorns'),
+                StateBuilder.withTool('weak-0', 'lucky-egg'),
+                StateBuilder.withHand(0, [ creatureCard('sturdy') ]),
+                StateBuilder.withDeck(0, Array(10).fill(creatureCard('sturdy'))),
+            ),
+        }).state;
+        expect(state.hand[0].length).to.equal(1);
+    });
+
+    it('does nothing when its creature is Knocked Out by recoil from its own attack', () => {
+        const state = runTestGame({
+            actions: [ new AttackResponseMessage(0), new SelectActiveCardResponseMessage(0) ],
+            customRepository: repositoryWithEgg,
+            stateCustomizer: StateBuilder.combine(
+                StateBuilder.withCreatures(0, 'recoiler', [ 'sturdy' ]),
+                StateBuilder.withCreatures(1, 'sturdy'),
+                StateBuilder.withTool('recoiler-0', 'lucky-egg'),
+                StateBuilder.withHand(0, [ creatureCard('sturdy') ]),
+                StateBuilder.withDeck(0, Array(10).fill(creatureCard('sturdy'))),
+            ),
+        }).state;
+        expect(state.hand[0].length).to.equal(1);
+    });
+
+    it('does nothing for the Lucky Egg of the player whose creature did the knocking out', () => {
+        const state = runTestGame({
+            actions: [ new AttackResponseMessage(0), new SelectActiveCardResponseMessage(0) ],
+            customRepository: repositoryWithEgg,
+            stateCustomizer: StateBuilder.combine(
+                StateBuilder.withCreatures(0, 'attacker'),
+                StateBuilder.withCreatures(1, 'fragile', [ 'sturdy' ]),
+                StateBuilder.withTool('attacker-0', 'lucky-egg'),
+                StateBuilder.withHand(0, [ creatureCard('sturdy') ]),
+                StateBuilder.withDeck(0, Array(10).fill(creatureCard('sturdy'))),
+            ),
+        }).state;
+        expect(state.hand[0].length).to.equal(1);
+    });
+});

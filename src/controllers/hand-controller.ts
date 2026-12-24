@@ -144,13 +144,18 @@ export class HandController extends AbstractController<GameCard[][], HandDepende
         return {
             hand: this.getHand(position),
             sizes: this.state.map(h => h.length),
-            maxSize: this.controllers.params.get().maxHandSize,
+            maxSize: this.getMaxSize(),
         };
     }
     
+    // The most cards a hand can hold
+    getMaxSize(): number {
+        return this.controllers.params.get().maxHandSize;
+    }
+
     // Whether a player's hand can take another card
     hasRoom(playerId: number): boolean {
-        return this.state[playerId].length < this.controllers.params.get().maxHandSize;
+        return this.state[playerId].length < this.getMaxSize();
     }
 
     // Add cards to a player's hand
