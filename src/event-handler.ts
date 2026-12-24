@@ -503,7 +503,7 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                     
                 }),
                 EventHandler.validate('Cannot evolve on first turn', (controllers: Controllers, source: number, message: EvolveResponseMessage) => {
-                    return controllers.turnCounter.isFirstTurnOf(source, controllers.turn.get());
+                    return ActionValidator.isEvolutionBlockedByFirstTurn(ControllerUtils.createPlayerView(controllers, source), controllers.cardRepository.cardRepository, source, message.position);
                 }),
                 EventHandler.validate('Creature already evolved this turn', (controllers: Controllers, source: number, message: EvolveResponseMessage) => {
                     let targetCard;
@@ -522,8 +522,7 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                     return undefined;
                 }),
                 EventHandler.validate('Cannot evolve creature played this turn', (controllers: Controllers, source: number, message: EvolveResponseMessage) => {
-                    const creature = controllers.field.state.creatures[source][message.position];
-                    return creature !== undefined && ActionValidator.wasPlayedThisTurn(creature, controllers.turnCounter.getTurnNumber());
+                    return ActionValidator.isEvolutionBlockedByPlayedThisTurn(ControllerUtils.createPlayerView(controllers, source), controllers.cardRepository.cardRepository, source, message.position);
                 }),
                 EventHandler.validate('Invalid evolution chain', (controllers: Controllers, source: number, message: EvolveResponseMessage) => {
                     let targetCard;

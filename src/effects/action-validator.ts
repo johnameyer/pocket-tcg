@@ -24,6 +24,24 @@ export class ActionValidator {
     }
 
     /**
+     * Checks if it is the player's first turn, when a creature cannot evolve unless an effect allows it.
+     */
+    static isEvolutionBlockedByFirstTurn(handlerData: HandlerData, cardRepository: CardRepository, playerId: number, position: number): boolean {
+        return TurnCounterController.isFirstTurnOf(handlerData.turnCounter, playerId, handlerData.turn)
+            && !PassiveEffectMatcher.isExemptFromEvolutionTiming(handlerData, cardRepository, playerId, position, 'first-turn');
+    }
+
+    /**
+     * Checks if a creature was played this turn, when it cannot evolve unless an effect allows it.
+     */
+    static isEvolutionBlockedByPlayedThisTurn(handlerData: HandlerData, cardRepository: CardRepository, playerId: number, position: number): boolean {
+        const creature = handlerData.field.creatures[playerId]?.[position];
+        return creature !== undefined
+            && ActionValidator.wasPlayedThisTurn(creature, handlerData.turnCounter.turnNumber)
+            && !PassiveEffectMatcher.isExemptFromEvolutionTiming(handlerData, cardRepository, playerId, position, 'turn-played');
+    }
+
+    /**
      * Checks if a creature can evolve.
      */
     static canEvolveCreature(handlerData: HandlerData, cardRepository: CardRepository, playerId: number, position: number): boolean {
@@ -32,10 +50,14 @@ export class ActionValidator {
             return false; 
         }
         
-        const currentTurn = handlerData.turnCounter.turnNumber;
-        
-        if (TurnCounterController.isFirstTurnOf(handlerData.turnCounter, playerId, handlerData.turn) || ActionValidator.wasPlayedThisTurn(creature, currentTurn)) {
+        if (ActionValidator.isEvolutionBlockedByFirstTurn(handlerData, cardRepository, playerId, position)
+            || ActionValidator.isEvolutionBlockedByPlayedThisTurn(handlerData, cardRepository, playerId, position)) {
             return false; 
+        }
+
+        // Evolving restamps the creature as played this turn, so a creature allowed to evolve the turn it was played still evolves once
+        if (handlerData.turnState.evolvedInstancesThisTurn.includes(creature.evolutionStack[0].instanceId)) {
+            return false;
         }
         
         const creatureData = cardRepository.getCreature(getCurrentTemplateId(creature));

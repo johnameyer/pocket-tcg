@@ -1,6 +1,6 @@
 import { Controllers } from '../controllers/controllers.js';
 import { PassiveEffect } from '../controllers/effect-controller.js';
-import { ModifierEffect, PreventDamageEffect } from '../repository/effect-types.js';
+import { EvolutionTimingRule, ModifierEffect, PreventDamageEffect } from '../repository/effect-types.js';
 import { EffectValue } from '../repository/effect-value-types.js';
 import { FieldTargetCriteria } from '../repository/criteria/field-target-criteria.js';
 import { ControllerUtils } from '../utils/controller-utils.js';
@@ -296,6 +296,28 @@ export class PassiveEffectMatcher {
                 getFieldInstanceId(creature),
                 cardRepository,
             ));
+    }
+
+    /**
+     * Check if a creature is exempt from an evolution timing rule by an applicable 'evolution-timing' effect.
+     *
+     * @param handlerData View of the game state
+     * @param cardRepository Card repository for criteria matching
+     * @param playerId The player ID of the creature
+     * @param fieldIndex The field position of the creature
+     * @param rule The timing rule to check
+     * @returns True if the creature may evolve despite the rule
+     */
+    static isExemptFromEvolutionTiming(
+        handlerData: HandlerData,
+        cardRepository: CardRepository,
+        playerId: number,
+        fieldIndex: number,
+        rule: EvolutionTimingRule,
+    ): boolean {
+        return this.getPassiveEffects(handlerData, cardRepository).some(passiveEffect => passiveEffect.effect.type === 'evolution-timing'
+            && passiveEffect.effect.allow.includes(rule)
+            && this.matchesWithEnergy(passiveEffect.effect.target, passiveEffect, handlerData, cardRepository, playerId, fieldIndex));
     }
 
     /**

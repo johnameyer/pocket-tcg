@@ -265,6 +265,31 @@ export type EvolutionFlexibilityEffect = {
 };
 
 /**
+ * The evolution timing rules a creature can be exempt from.
+ * - 'first-turn': evolving on the player's own first turn
+ * - 'turn-played': evolving on the turn the creature was put into play
+ */
+export type EvolutionTimingRule = 'first-turn' | 'turn-played';
+
+/**
+ * Represents an effect that lets a creature evolve when the usual timing rules would not allow it.
+ * It only lifts the timing rules; the evolution must still be a valid evolution of the creature,
+ * and a creature still cannot evolve twice in a turn.
+ * @property {string} type - Always 'evolution-timing' to identify this effect type
+ * @property {EvolutionTimingRule[]} allow - The timing rules the creatures are exempt from
+ * @property {FieldTargetCriteria} target - Criteria for which creatures are exempt (evaluated passively)
+ * @property {Duration} duration - How long the exemption persists
+ * @example { type: 'evolution-timing', allow: ['first-turn', 'turn-played'], target: { isSource: true }, duration: { type: 'while-in-play' } }
+ * // This creature can evolve during your first turn or the turn it was played
+ */
+export type EvolutionTimingEffect = {
+    type: 'evolution-timing';
+    allow: EvolutionTimingRule[];
+    target: FieldTargetCriteria;
+    duration: Duration;
+};
+
+/**
  * Represents an effect that ends the current turn immediately.
  * @property {string} type - Always 'end-turn' to identify this effect type
  * @example { type: 'end-turn' }
@@ -662,6 +687,7 @@ export type ModifierEffect =
     | DamageReductionEffect
     | RetreatPreventionEffect
     | EvolutionFlexibilityEffect
+    | EvolutionTimingEffect
     | DamageBoostEffect
     | HpBonusEffect
     | RetreatCostModificationEffect
