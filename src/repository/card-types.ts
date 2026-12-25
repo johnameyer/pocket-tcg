@@ -17,9 +17,11 @@ export type Trigger =
     | { type: 'damaged', position?: string }
     | { type: 'passive' }
     | { type: 'energy-attachment', energyType?: string }
+    /** Fires when this card is played from hand onto another of the player's Pokemon to evolve it (including via Rare Candy-style evolution-skip); not for effect-driven evolution */
     | { type: 'on-evolution' }
     | { type: 'start-of-turn', ownTurnOnly?: boolean }
-    | { type: 'on-play', filterEvolution?: boolean }
+    /** Fires when this card is played from hand onto the Bench; not when it evolves a Pokemon (see 'on-evolution') or is put in play by an effect */
+    | { type: 'on-play' }
     | { type: 'before-knockout' }
     | { type: 'on-checkup', ownTurnOnly?: boolean }
     | { type: 'on-retreat' }

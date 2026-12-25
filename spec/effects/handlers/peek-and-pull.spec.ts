@@ -71,9 +71,9 @@ describe('Peeking with move-cards', () => {
                 retreatCost: 1,
                 attacks: [{ name: 'Special Move', damage: 30, energyRequirements: [{ type: 'colorless', amount: 1 }] }],
             },
-            'on-play-peek-creature': {
-                templateId: 'on-play-peek-creature',
-                name: 'On Play Peek Creature',
+            'on-evolution-peek-creature': {
+                templateId: 'on-evolution-peek-creature',
+                name: 'On Evolution Peek Creature',
                 maxHp: 80,
                 type: 'colorless',
                 weakness: 'fighting',
@@ -83,7 +83,7 @@ describe('Peeking with move-cards', () => {
                 ability: {
                     name: 'Item Collector',
                     description: 'Once during your turn, when you play this creature from your hand to evolve 1 of your creatures, you may look at the top 4 cards of your deck and put all Item cards you find there into your hand.',
-                    trigger: { type: 'on-play' },
+                    trigger: { type: 'on-evolution' },
                     effects: [
                         {
                             type: 'move-cards',
@@ -294,14 +294,14 @@ describe('Peeking with move-cards', () => {
         expect(state.hand[0].length).to.equal(1, 'Supporter remains in hand');
     });
 
-    it('should trigger on-play ability when creature is evolved', () => {
+    it('should trigger on-evolution ability when creature is evolved', () => {
         const { state, getExecutedCount } = runTestGame({
-            actions: [ new EvolveResponseMessage('on-play-peek-creature', 0) ],
+            actions: [ new EvolveResponseMessage('on-evolution-peek-creature', 0) ],
             customRepository: testRepository,
             stateCustomizer: StateBuilder.combine(
                 StateBuilder.withCreatures(0, 'basic-creature'),
                 StateBuilder.withCreatures(1, 'basic-creature'),
-                StateBuilder.withHand(0, [ creatureCard('on-play-peek-creature') ]),
+                StateBuilder.withHand(0, [ creatureCard('on-evolution-peek-creature') ]),
                 StateBuilder.withDeck(0, [ basicCreature, basicItem, basicItem, basicCreature ]),
                 StateBuilder.withCanEvolve(0, 0),
             ),

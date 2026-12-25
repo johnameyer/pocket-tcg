@@ -478,7 +478,7 @@ describe('Trigger System', () => {
             expect(benchCard!.damageTaken).to.equal(0, 'Should have 0 damage (healing from 0 has no effect)');
         });
 
-        it('should trigger on-play ability when creature is evolved', () => {
+        it('should trigger on-evolution ability when creature is evolved', () => {
             const testRepository = new MockCardRepository({
                 creatures: {
                     'evolution-heal-creature': {
@@ -497,7 +497,7 @@ describe('Trigger System', () => {
                                 target: { type: 'fixed', player: 'self', position: 'source' },
                                 operation: 'heal',
                             }],
-                            trigger: { type: 'on-play' },
+                            trigger: { type: 'on-evolution' },
                         },
                     },
                 },
@@ -657,7 +657,7 @@ describe('Trigger System', () => {
             expect(state.field.creatures[0][0].damageTaken).to.equal(0, 'on-play should not fire during bench promotion after retreat');
         });
 
-        it('should not trigger on-play ability for evolution when filterEvolution is true', () => {
+        it('should not trigger on-play ability when the creature is played from hand to evolve', () => {
             const testRepository = new MockCardRepository({
                 creatures: {
                     'evolution-no-trigger': {
@@ -676,7 +676,7 @@ describe('Trigger System', () => {
                                 target: { type: 'fixed', player: 'self', position: 'source' },
                                 operation: 'heal',
                             }],
-                            trigger: { type: 'on-play', filterEvolution: true },
+                            trigger: { type: 'on-play' },
                         },
                     },
                 },
@@ -693,7 +693,7 @@ describe('Trigger System', () => {
                 ),
             });
 
-            expect(state.field.creatures[0][0].damageTaken).to.equal(50, 'Should not heal when evolved with filterEvolution');
+            expect(state.field.creatures[0][0].damageTaken).to.equal(50, 'on-play is for entering play from hand to the Bench; evolving uses on-evolution');
         });
     });
 

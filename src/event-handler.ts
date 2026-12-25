@@ -302,7 +302,6 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                         sourceHandler,
                         justPlayedCard.instanceId,
                         justPlayedCard.templateId,
-                        false, // Not an evolution
                     );
                     
                     // Process any effects that were triggered by on-play
@@ -583,18 +582,17 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                 controllers.field.evolveActiveCard(sourceHandler, message.evolutionTemplateId, evolutionInstanceId, turnNumber);
                 registerPassiveAbility(controllers, sourceHandler, 0);
                 
-                // Trigger on-play effects for the evolved creature (as evolution)
+                // Trigger on-evolution effects for the evolved creature
                 const evolvedCard = controllers.field.getCardByPosition(sourceHandler, 0);
                 if (evolvedCard) {
-                    TriggerProcessor.processOnPlay(
+                    TriggerProcessor.processOnEvolution(
                         controllers,
                         sourceHandler,
                         evolvedCard.instanceId,
                         evolvedCard.templateId,
-                        true, // Is an evolution
                     );
                     
-                    // Process any effects that were triggered by on-play
+                    // Process any effects that were triggered by on-evolution
                     EffectQueueProcessor.processQueue(controllers);
                 }
             } else {
@@ -616,16 +614,15 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                 controllers.field.evolveBenchedCard(sourceHandler, message.position - 1, message.evolutionTemplateId, evolutionInstanceId, turnNumber);
                 registerPassiveAbility(controllers, sourceHandler, message.position);
                 
-                // Trigger on-play effects for the evolved creature (as evolution)
+                // Trigger on-evolution effects for the evolved creature
                 const benchCards = controllers.field.getCards(sourceHandler);
                 const evolvedCard = benchCards[message.position];
                 if (evolvedCard) {
-                    TriggerProcessor.processOnPlay(
+                    TriggerProcessor.processOnEvolution(
                         controllers,
                         sourceHandler,
                         evolvedCard.instanceId,
                         evolvedCard.templateId,
-                        true, // Is an evolution
                     );
                     
                     // Process any effects that were triggered by on-play

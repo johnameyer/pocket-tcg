@@ -9,6 +9,7 @@ import {
     EndOfTurnTriggerEffectContext,
     StartOfTurnTriggerEffectContext,
     OnPlayTriggerEffectContext,
+    OnEvolutionTriggerEffectContext,
     OnCheckupTriggerEffectContext,
     OnRetreatTriggerEffectContext,
 } from './effect-context.js';
@@ -28,7 +29,7 @@ export class TriggerProcessor {
     /**
      * Returns tool and ability sources whose trigger type matches, with the trigger
      * narrowed to the specific variant so callers can access type-specific properties
-     * (e.g. ownTurnOnly, filterEvolution) without further narrowing.
+     * (e.g. ownTurnOnly) without further narrowing.
      */
     private static getMatchingEffects<T extends Trigger['type']>(
         controllers: Controllers,
@@ -172,13 +173,21 @@ export class TriggerProcessor {
         playerId: number,
         creatureInstanceId: string,
         creatureCardId: string,
-        isEvolution: boolean,
     ): void {
-        for (const { effects, name, trigger, sourceInstanceId, sourceToolInstanceId } of this.getMatchingEffects(controllers, creatureInstanceId, creatureCardId, 'on-play')) {
-            if (trigger.filterEvolution && isEvolution) {
-                continue;
-            }
+        for (const { effects, name, sourceInstanceId, sourceToolInstanceId } of this.getMatchingEffects(controllers, creatureInstanceId, creatureCardId, 'on-play')) {
             const context: OnPlayTriggerEffectContext = { type: 'on-play-trigger', sourcePlayer: playerId, effectName: name, sourceInstanceId, sourceToolInstanceId };
+            controllers.effects.pushPendingEffect(effects, context);
+        }
+    }
+
+    static processOnEvolution(
+        controllers: Controllers,
+        playerId: number,
+        creatureInstanceId: string,
+        creatureCardId: string,
+    ): void {
+        for (const { effects, name, sourceInstanceId, sourceToolInstanceId } of this.getMatchingEffects(controllers, creatureInstanceId, creatureCardId, 'on-evolution')) {
+            const context: OnEvolutionTriggerEffectContext = { type: 'on-evolution-trigger', sourcePlayer: playerId, effectName: name, sourceInstanceId, sourceToolInstanceId };
             controllers.effects.pushPendingEffect(effects, context);
         }
     }

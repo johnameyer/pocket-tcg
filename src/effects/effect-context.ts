@@ -87,6 +87,10 @@ export type OnPlayTriggerEffectContext = BaseTriggerContext & {
     type: 'on-play-trigger';
 };
 
+export type OnEvolutionTriggerEffectContext = BaseTriggerContext & {
+    type: 'on-evolution-trigger';
+};
+
 export type OnCheckupTriggerEffectContext = BaseTriggerContext & {
     type: 'on-checkup-trigger';
 };
@@ -103,6 +107,7 @@ export type TriggerEffectContext =
     | EndOfTurnTriggerEffectContext
     | StartOfTurnTriggerEffectContext
     | OnPlayTriggerEffectContext
+    | OnEvolutionTriggerEffectContext
     | OnCheckupTriggerEffectContext
     | OnRetreatTriggerEffectContext;
 

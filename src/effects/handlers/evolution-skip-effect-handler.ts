@@ -11,6 +11,7 @@ import { GameCard } from '../../controllers/card-types.js';
 import { FieldCard } from '../../controllers/field-controller.js';
 import { getCurrentTemplateId, toFieldCard } from '../../utils/field-card-utils.js';
 import { EvolutionMessage } from '../../messages/status/evolution-message.js';
+import { TriggerProcessor } from '../trigger-processor.js';
 import { removeCardFromZone } from '../card-zones.js';
 
 /**
@@ -126,6 +127,12 @@ export class EvolutionSkipEffectHandler extends AbstractEffectHandler<EvolutionS
         registerPassiveAbility(controllers, playerId, fieldIndex);
 
         removeCardFromZone(controllers, 'hand', playerId, stage2Card.instanceId);
+
+        // The Stage 2 card is played from hand to evolve, so its on-evolution trigger applies
+        const evolvedCard = controllers.field.getCards(playerId)[fieldIndex];
+        if (evolvedCard) {
+            TriggerProcessor.processOnEvolution(controllers, playerId, evolvedCard.instanceId, evolvedCard.templateId);
+        }
 
         controllers.players.messageAll(new EvolutionMessage(
             currentData.name,
