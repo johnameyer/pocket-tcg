@@ -165,25 +165,26 @@ export class EnergyController extends GlobalController<EnergyState, EnergyDepend
         }
     }
 
-    // Generate energy for a player's turn
-    public generateEnergy(playerId: number): AttachableEnergyType {
+    private randomEnergyType(playerId: number): AttachableEnergyType {
         const availableTypes = this.state.availableTypes[playerId];
         
         if (!availableTypes || availableTypes.length === 0) {
             throw new Error(`No available energy types for player ${playerId}`);
         }
         
-        // Generate random energy for current turn
-        const randomType = availableTypes[Math.floor(Math.random() * availableTypes.length)];
+        return availableTypes[Math.floor(Math.random() * availableTypes.length)];
+    }
+
+    /**
+     * Generate the Energy for a player's turn: the Energy shown as next in the Energy Zone,
+     * which is then replaced by a new preview. Only the first turn has no preview to take.
+     */
+    public generateEnergy(playerId: number): AttachableEnergyType {
+        const generated = this.state.nextEnergy[playerId] ?? this.randomEnergyType(playerId);
+        this.state.currentEnergy[playerId] = generated;
+        this.state.nextEnergy[playerId] = this.randomEnergyType(playerId);
         
-        // Set current energy
-        this.state.currentEnergy[playerId] = randomType;
-        
-        // Generate next energy preview
-        const nextRandomType = availableTypes[Math.floor(Math.random() * availableTypes.length)];
-        this.state.nextEnergy[playerId] = nextRandomType;
-        
-        return randomType;
+        return generated;
     }
 
     // Get current energy of specific type
