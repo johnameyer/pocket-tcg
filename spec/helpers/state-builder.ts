@@ -336,6 +336,12 @@ export class StateBuilder {
         };
     }
 
+    static withNextEnergy(player: number, energyType: AttachableEnergyType | null) {
+        return (state: ControllerState<Controllers>) => {
+            state.energy.nextEnergy[player] = energyType;
+        };
+    }
+
     static withDiscardedEnergy(player: number, energyTypes: PartialEnergyDict) {
         return (state: ControllerState<Controllers>) => {
             state.energy.discardedEnergy[player] = { ...createEmptyEnergyDict(), ...energyTypes };
