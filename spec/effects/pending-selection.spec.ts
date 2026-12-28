@@ -7,6 +7,8 @@ import { MockCardRepository, mockRepository } from '../mock-repository.js';
 import { EnergyState } from '../../src/controllers/energy-controller.js';
 import { AttackResponseMessage, EndTurnResponseMessage, RetreatResponseMessage, SelectChoiceResponseMessage } from '../../src/messages/response/index.js';
 import { ResponseMessage } from '../../src/messages/response-message.js';
+import { Effect } from '../../src/repository/effect-types.js';
+import { constant, supporterCard, testCreature } from '../helpers/card-fixtures.js';
 
 describe('Pending Target Selection', () => {
     describe('Dual Target Selection', () => {
@@ -510,5 +512,84 @@ describe('Turn actions while a selection is pending', () => {
 
         expect(state.hand[0]).to.have.length(2);
         expect(state.field.creatures[1][0].damageTaken).to.equal(0);
+    });
+});
+
+/** Offers to run the effects, or nothing */
+const may = (effects: Effect<never>[]): Effect<never> => ({
+    type: 'choice-delegation',
+    choice: { type: 'single-choice', chooser: 'self', choices: [{ name: 'Yes', value: 'Yes' }, { name: 'No', value: 'No' }] },
+    options: [{ name: 'Yes', effects }, { name: 'No', effects: [] }],
+});
+
+const damage = (amount: number, position: 'active' | 'bench' = 'active'): Effect<never> => ({
+    type: 'hp',
+    operation: 'damage',
+    amount: constant(amount),
+    target: position === 'active'
+        ? { type: 'fixed', player: 'opponent', position }
+        : { type: 'single-choice', chooser: 'self', criteria: { player: 'opponent', location: 'field', position }},
+});
+
+const pickBench = new SelectTargetResponseMessage([{ playerId: 1, fieldIndex: 2 }]);
+const yes = new SelectChoiceResponseMessage([ 'Yes' ]);
+
+/*
+ * A selection that pauses inside effects which are themselves resuming from an earlier selection:
+ * what was waiting on the earlier one must still happen.
+ */
+describe('Selections nested inside a resumed effect', () => {
+    const run = (attackEffects: Effect<never>[], supporterEffects: Effect<never>[], actions: Parameters<typeof runTestGame>[0]['actions']) => runTestGame({
+        actions,
+        customRepository: new MockCardRepository({
+            creatures: {
+                attacker: testCreature('attacker', { attacks: [{ name: 'Chase', damage: 10, energyRequirements: [], effects: attackEffects }] }),
+                dummy: testCreature('dummy'),
+            },
+            supporters: { sup: { templateId: 'sup', name: 'Sup', effects: supporterEffects }},
+        }),
+        stateCustomizer: StateBuilder.combine(
+            StateBuilder.withCreatures(0, 'attacker'),
+            StateBuilder.withCreatures(1, 'dummy', [ 'dummy', 'dummy' ]),
+            StateBuilder.withHand(0, [ supporterCard('sup') ]),
+        ),
+    }).state;
+
+    const damageTaken = (...args: Parameters<typeof run>) => run(...args).field.creatures[1].map(creature => creature.damageTaken);
+
+    it('should still settle the attack when the chosen option asks for a target', () => {
+        const taken = damageTaken([ may([ damage(20, 'bench'), damage(30) ]) ], [], [ new AttackResponseMessage(0), yes, pickBench ]);
+
+        expect(taken).to.deep.equal([ 40, 0, 20 ]);
+    });
+
+    it('should still settle the attack when a try-then inside the chosen option asks for a target', () => {
+        const attempted: Effect<never> = { type: 'try-then', attempt: damage(20, 'bench'), then: damage(30) };
+
+        const taken = damageTaken([ may([ attempted ]) ], [], [ new AttackResponseMessage(0), yes, pickBench ]);
+
+        expect(taken).to.deep.equal([ 40, 0, 20 ]);
+    });
+
+    it('should run the effects after a choice once its option has had its own selection', () => {
+        const taken = damageTaken([], [ may([ damage(20, 'bench'), damage(5) ]), damage(30) ], [ new PlayCardResponseMessage('sup', 'supporter'), yes, pickBench ]);
+
+        expect(taken).to.deep.equal([ 35, 0, 20 ]);
+    });
+
+    it('should run each waiting effect once when two selections follow one another', () => {
+        const pickOther = new SelectTargetResponseMessage([{ playerId: 1, fieldIndex: 1 }]);
+
+        const taken = damageTaken([], [ damage(20, 'bench'), damage(30, 'bench'), damage(5) ], [ new PlayCardResponseMessage('sup', 'supporter'), pickBench, pickOther ]);
+
+        expect(taken).to.deep.equal([ 5, 30, 20 ]);
+    });
+
+    it('should not ask again for a selection that was last in line', () => {
+        const pickOther = new SelectTargetResponseMessage([{ playerId: 1, fieldIndex: 1 }]);
+
+        const state = run([], [ damage(20, 'bench'), damage(30, 'bench') ], [ new PlayCardResponseMessage('sup', 'supporter'), pickBench, pickOther ]);
+
+        expect(state.turnState.pendingSelection).to.equal(undefined);
     });
 });

@@ -78,9 +78,10 @@ export class EffectApplier {
             const requirements = handler.getResolutionRequirements(effect);
 
             // Handle resolution for all requirements
+            const ownContext = this.withoutContinuation(context);
             const effectContext = continuationEffects && continuationEffects.length > 0
-                ? { ...context, selectionContinuationEffects: continuationEffects }
-                : context;
+                ? { ...ownContext, selectionContinuationEffects: continuationEffects }
+                : ownContext;
             const resolvedEffect = this.resolveEffectRequirements(effect, requirements, controllers, effectContext);
             if (!resolvedEffect) {
                 if (controllers.turnState.getPendingSelection()) {
@@ -92,7 +93,7 @@ export class EffectApplier {
             }
 
             // Apply effect directly - handlers are responsible for their own multi-target logic
-            context = withOutcome(context, handler.apply(controllers, resolvedEffect, effectContext));
+            context = withOutcome(context, handler.apply(controllers, resolvedEffect, ownContext));
             if (effectIndex < effects.length - 1) {
                 // Later effects are validated against the game as this one left it (e.g. a condition it now meets)
                 handlerData = ControllerUtils.createPlayerView(controllers, context.sourcePlayer);
@@ -105,6 +106,7 @@ export class EffectApplier {
              * after the player responds.
              */
             if (controllers.turnState.getPendingSelection()) {
+                this.appendContinuation(controllers, continuationEffects);
                 return;
             }
         }
@@ -567,12 +569,12 @@ export class EffectApplier {
                  */
                 const nextResolution = FieldTargetResolver.resolveTarget(target, controllers, originalContext);
                 const nextPendingSelection: PendingFieldSelection = nextResolution.type === 'requires-selection'
-                    ? this.pendingFieldSelection(resolvedEffect, nextResolution, originalContext, originalContext.selectionContinuationEffects)
+                    ? this.pendingFieldSelection(resolvedEffect, nextResolution, originalContext, context.selectionContinuationEffects)
                     : {
                         selectionType: 'field',
                         effect: resolvedEffect,
                         originalContext,
-                        continuationEffects: originalContext.selectionContinuationEffects,
+                        continuationEffects: context.selectionContinuationEffects,
                         playerId: getChoosingPlayer(target.chooser, originalContext),
                         count: 1,
                         availableTargets: [],
@@ -629,6 +631,29 @@ export class EffectApplier {
     }
 
     /**
+     * The context without the effects waiting on a selection: they belong to the list that is paused,
+     * not to anything an effect goes on to run.
+     */
+    private static withoutContinuation(context: EffectContext): EffectContext {
+        const { selectionContinuationEffects: _, ...rest } = context;
+        return rest as EffectContext;
+    }
+
+    /**
+     * Makes effects wait on the pending selection, behind whatever already does. For an effect whose own
+     * application paused (e.g. a chosen option that needs a target), the rest of its list comes after.
+     */
+    private static appendContinuation(controllers: Controllers, effects: ExecutableEffect[] | undefined): void {
+        const pendingSelection = controllers.turnState.getPendingSelection();
+        if (pendingSelection && effects && effects.length > 0) {
+            controllers.turnState.setPendingSelection({
+                ...pendingSelection,
+                continuationEffects: [ ...(pendingSelection.continuationEffects ?? []), ...effects ],
+            });
+        }
+    }
+
+    /**
      * Applies an effect resolved once a paused selection was made, then the effects after it in the
      * paused sequence - seeing what the effect reported - unless it paused on another selection.
      *
@@ -643,9 +668,10 @@ export class EffectApplier {
         originalContext: EffectContext,
         continuationEffects: ExecutableEffect[] | undefined,
     ): boolean {
-        const outcome = handler.apply(controllers, resolvedEffect, context);
+        const outcome = handler.apply(controllers, resolvedEffect, this.withoutContinuation(context));
 
         if (controllers.turnState.getPendingSelection()) {
+            this.appendContinuation(controllers, continuationEffects);
             return true;
         }
 
