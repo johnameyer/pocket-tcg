@@ -16,7 +16,7 @@ import { StateBuilder } from './helpers/state-builder.js';
 import { expectRejected, runTestGame } from './helpers/test-helpers.js';
 import { mockRepository, MockCardRepository } from './mock-repository.js';
 import { HandlerDataBuilder } from './helpers/handler-data-builder.js';
-import { creatureCard, damageOn } from './helpers/card-fixtures.js';
+import { creatureCard, damageOn, itemCard, supporterCard, toolCard } from './helpers/card-fixtures.js';
 
 describe('Creature Pocket TCG Game', () => {
     const factory = gameFactory(mockRepository);
@@ -136,6 +136,40 @@ describe('Creature Pocket TCG Game', () => {
             });
 
             expect(state.field.creatures[0].slice(1)).to.have.length(0, 'Evolved Creature should not be playable directly');
+        });
+
+        describe('playing a card as another type', () => {
+            const inHand = { 'basic-supporter': 'supporter', 'basic-item': 'item', 'basic-tool': 'tool', 'basic-creature': 'creature' } as const;
+            const types = [ 'creature', 'item', 'supporter', 'tool', 'stadium' ] as const;
+
+            for (const [ templateId, type ] of Object.entries(inHand)) {
+                for (const claimed of types.filter(claimed => claimed !== type)) {
+                    it(`should reject a ${type} played as a ${claimed}`, () => {
+                        const { state } = runTestGame({
+                            actions: [ expectRejected(new PlayCardResponseMessage(templateId, claimed, 0, 0), 'Card is not of that type') ],
+                            stateCustomizer: StateBuilder.combine(
+                                StateBuilder.withCreatures(0, 'basic-creature'),
+                                StateBuilder.withHand(0, [ supporterCard('basic-supporter'), itemCard('basic-item'), toolCard('basic-tool'), creatureCard('basic-creature') ]),
+                            ),
+                        });
+
+                        expect(state.hand[0]).to.have.length(4, 'The card should stay in hand');
+                    });
+                }
+            }
+        });
+
+        it('should reject a Tool attached to the opponent\'s creature', () => {
+            const { state } = runTestGame({
+                actions: [ expectRejected(new PlayCardResponseMessage('basic-tool', 'tool', 1, 0), 'Cannot attach a tool to another player\'s creature') ],
+                stateCustomizer: StateBuilder.combine(
+                    StateBuilder.withCreatures(0, 'basic-creature'),
+                    StateBuilder.withCreatures(1, 'basic-creature'),
+                    StateBuilder.withHand(0, [ toolCard('basic-tool') ]),
+                ),
+            });
+
+            expect(state.tools.attachedTools).to.deep.equal({});
         });
     });
 
