@@ -105,6 +105,19 @@ describe('Energy System', () => {
             const totalEnergy = attachedEnergy ? Object.values(attachedEnergy).reduce((sum, count) => sum + count, 0) : 0;
             expect(totalEnergy).to.be.at.most(1, 'Should not attach multiple energy per turn');
         });
+
+        it('should reject Energy attached to an empty field position', () => {
+            const { state } = runTestGame({
+                actions: [ expectRejected(new AttachEnergyResponseMessage(2), 'No creature at that position') ],
+                stateCustomizer: StateBuilder.combine(
+                    StateBuilder.withCreatures(0, 'basic-creature'),
+                    StateBuilder.withTurnNumber(2),
+                    StateBuilder.withCurrentEnergy(0, 'fire'),
+                ),
+            });
+
+            expect(state.energy.currentEnergy[0]).to.equal('fire', 'The Energy should not be used up');
+        });
     });
 
     describe('Mixed Energy Coverage', () => {

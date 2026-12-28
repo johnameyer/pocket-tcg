@@ -193,6 +193,13 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                     const hand = controllers.hand.getHand(source);
                     return !hand.some(card => card.templateId === message.templateId);
                 }),
+                EventHandler.validate('Card is not of that type', (controllers: Controllers, source: number, message: PlayCardResponseMessage) => {
+                    const hand = controllers.hand.getHand(source);
+                    return !hand.some(card => card.templateId === message.templateId && card.type === message.cardType);
+                }),
+                EventHandler.validate('Cannot attach a tool to another player\'s creature', (controllers: Controllers, source: number, message: PlayCardResponseMessage) => {
+                    return message.cardType === 'tool' && message.targetPlayerId !== undefined && message.targetPlayerId !== source;
+                }),
                 EventHandler.validate('Playing this card type is prevented', (controllers: Controllers, source: number, message: PlayCardResponseMessage) => {
                     const handlerData = ControllerUtils.createPlayerView(controllers, source);
                     return PassiveEffectMatcher.isPlayingPrevented(handlerData, source, message.cardType);
@@ -652,6 +659,9 @@ export const eventHandler = buildEventHandler<Controllers, ResponseMessage>({
                 }),
                 EventHandler.validate('First turn restriction', (controllers: Controllers, source: number, message: AttachEnergyResponseMessage) => {
                     return controllers.energy.isFirstTurnRestricted();
+                }),
+                EventHandler.validate('No creature at that position', (controllers: Controllers, source: number, message: AttachEnergyResponseMessage) => {
+                    return !controllers.field.getFieldInstanceId(source, message.fieldPosition);
                 }),
                 EventHandler.validate('Energy attachment is prevented', (controllers: Controllers, source: number, message: AttachEnergyResponseMessage) => {
                     const handlerData = ControllerUtils.createPlayerView(controllers, source);
